@@ -927,4 +927,25 @@ void main() {
       module.close();
     }
   });
+
+  test('dropped C1 control characters are a warning of the book', () {
+    final books = readUsfmBooks([
+      _file(
+        'a.usfm',
+        _book('GEN', verse: 'It\u2019\u0092s \u201cgood\u201d\u0094\u0094.'),
+      ),
+      _file('b.usfm', _book('EXO')),
+    ]);
+    expect(books.warnings, [
+      'GEN: control characters dropped: U+0092 1, U+0094 2',
+    ]);
+  });
+
+  test('dropped C1 control characters of the preface are a warning', () {
+    final books = readUsfmBooks([
+      _file('00-FRT.usfm', '\\id FRT\n\\ip Reader\u0094!\n'),
+      _file('01-GEN.usfm', _book('GEN')),
+    ]);
+    expect(books.warnings, ['FRT: control characters dropped: U+0094 1']);
+  });
 }

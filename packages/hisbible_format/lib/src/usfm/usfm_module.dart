@@ -164,6 +164,7 @@ UsfmBooks readUsfmBooks(
         if (usfm.verses.isNotEmpty) {
           warnings.add('$code: verses dropped: ${usfm.verses.length}');
         }
+        _noteControls(usfm, warnings);
       }
     } else if ((code == _greekDaniel || code == _psalm151) &&
         usfm.verses.isNotEmpty) {
@@ -213,7 +214,7 @@ const _danielAdditions = [
 ];
 
 // Предупреждения о прочитанной книге [usfm]: `\periph` вне `FRT`,
-// выброшенные куски и незнакомые маркеры.
+// выброшенные куски, незнакомые маркеры и управляющие знаки.
 void _noteProblems(UsfmBook usfm, List<String> warnings) {
   final code = usfm.code;
   final articles = usfm.intros
@@ -229,6 +230,25 @@ void _noteProblems(UsfmBook usfm, List<String> warnings) {
     final markers = usfm.unknownMarkers.toList()..sort();
     warnings.add('$code: unknown markers: ${markers.join(', ')}');
   }
+  _noteControls(usfm, warnings);
+}
+
+// Предупреждение об управляющих знаках, выброшенных из книги [usfm]:
+// каждый знак и сколько раз.
+void _noteControls(UsfmBook usfm, List<String> warnings) {
+  final controls = usfm.droppedControls;
+  if (controls.isEmpty) {
+    return;
+  }
+  String name(int char) =>
+      'U+${char.toRadixString(16).toUpperCase().padLeft(4, '0')}';
+  final counts = [
+    for (final char in controls.keys.toList()..sort())
+      '${name(char)} ${controls[char]}',
+  ];
+  warnings.add(
+    '${usfm.code}: control characters dropped: ${counts.join(', ')}',
+  );
 }
 
 UsfmBookEntry _entry(UsfmBook usfm) {
@@ -356,6 +376,7 @@ UsfmBook _copy(
   notes: notes ?? book.notes,
   droppedFragments: book.droppedFragments,
   unknownMarkers: book.unknownMarkers,
+  droppedControls: book.droppedControls,
   header: book.header,
   toc1: book.toc1,
   toc2: book.toc2,

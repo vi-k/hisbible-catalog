@@ -16,6 +16,7 @@ final class UsfmBook {
     this.toc2,
     this.toc3,
     this.chapterLabel,
+    this.droppedControls = const {},
   });
 
   /// Код книги из `\id`, например `GEN`; пусто, если `\id` нет.
@@ -55,6 +56,11 @@ final class UsfmBook {
 
   /// Незнакомые маркеры без обратной косой черты, например `zz`.
   final Set<String> unknownMarkers;
+
+  /// Управляющие знаки C1 (U+0080–U+009F), выброшенные из текста: код знака →
+  /// сколько раз. Текста они не несут, а чтение рисует их пустыми
+  /// квадратами; обычно это след cp1252 у настоящей кавычки (U+0094 у «”»).
+  final Map<int, int> droppedControls;
 }
 
 /// Абзац вступления книги: заглавие (`\imt`, `\is`) или текст (`\ip`, `\im`…).

@@ -41,7 +41,21 @@ import 'package:hisbible_format/hisbible_format.dart';
 /// в стих не идёт. Заголовок и строка стихов (`\q#`, `\li#`) кончают
 /// таблицу: её ждущие строки и ячейки выбрасываются. Вне глав таблица —
 /// разрыв абзаца, в сноске — её простой текст.
-UsfmBook parseUsfm(String text) => _Parser(text).parse();
+///
+/// Управляющие знаки C1 (U+0080–U+009F) выбрасываются из всего текста ещё
+/// до разбора и считаются в [UsfmBook.droppedControls].
+UsfmBook parseUsfm(String text) {
+  final controls = <int, int>{};
+  final clean = text.replaceAllMapped(_controlCharacter, (match) {
+    controls.update(match[0]!.codeUnitAt(0), (n) => n + 1, ifAbsent: () => 1);
+
+    return '';
+  });
+
+  return _Parser(clean, controls).parse();
+}
+
+final _controlCharacter = RegExp(r'[\u0080-\u009F]');
 
 // ---------------------------------------------------------------------------
 // Лексер: текст и маркеры.
@@ -919,7 +933,7 @@ final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
 
 final class _Parser {
-  _Parser(String source) : _tokens = _lex(source) {
+  _Parser(String source, this._controls) : _tokens = _lex(source) {
     for (final token in _tokens) {
       if (token case _Marker(:final name, closing: true)) {
         _closedNames.add(name);
@@ -928,6 +942,9 @@ final class _Parser {
   }
 
   final List<_Token> _tokens;
+
+  // Управляющие знаки C1, выброшенные до разбора: код → сколько раз.
+  final Map<int, int> _controls;
 
   // Маркеры, у которых в книге есть закрывающий: так незнакомый знаковый
   // отличается от незнакомого абзацного.
@@ -1055,6 +1072,7 @@ final class _Parser {
       ],
       droppedFragments: _dropped,
       unknownMarkers: _unknown,
+      droppedControls: _controls,
     );
   }
 

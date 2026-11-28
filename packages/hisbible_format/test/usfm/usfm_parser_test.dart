@@ -1035,4 +1035,26 @@ void main() {
     ]);
     expect(book.unknownMarkers, isNot(contains('rq')));
   });
+
+  test('C1 control characters are dropped and counted', () {
+    final book = parseUsfm(
+      '\\id MAT\n\\h Mat\u0094\n\\c 1\n\\p\n'
+      '\\v 1 \u201cWord\u201d\u0094 and '
+      'it\u2019\u0092s\u0080\u009f\u00a0end\\f + \\ft note\u0093\\f*\n',
+    );
+    expect(book.header, 'Mat');
+    expect(
+      plainText(book.verses.single.nodes),
+      '\u201cWord\u201d and it\u2019s\u00a0end',
+    );
+    expect(plainText(book.notes.single.nodes), 'note');
+    expect(book.droppedControls, {0x80: 1, 0x92: 1, 0x93: 1, 0x94: 2, 0x9f: 1});
+  });
+
+  test('a book without C1 control characters drops none', () {
+    final book = parseUsfm(
+      '\\id MAT\n\\c 1\n\\p\n\\v 1 \u00a0\u007f\u00a0 text',
+    );
+    expect(book.droppedControls, isEmpty);
+  });
 }
