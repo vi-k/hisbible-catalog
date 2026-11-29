@@ -179,12 +179,15 @@ Notes:
   acrostic, such as `Aleph` above Psalm 119:1 (USFM `\qa`); it is part of the
   text, and a reader shows it even where it hides other headings. `chapter` the
   label of a chapter as a printed edition numbers it from this place on, such as
-  `A` for an addition to Esther (USFM `\cp`); above the first piece of a chapter
-  it labels the chapter itself, and a reader shows it in place of the chapter
-  number. The place keeps its own numbers: references, search and lists of
-  verses use them. A heading stands above the piece that starts at its `verse`
-  and `part`; headings above one piece go in `position` order. A reader skips a
-  heading of a kind it does not know.
+  `A` for an addition to Esther (USFM `\cp`); the first `chapter` heading above
+  the first piece of a chapter labels the chapter itself, and a reader shows it
+  in place of the chapter number; any other `chapter` heading, a further one
+  above the first piece included, a reader shows as a line of its own in its
+  place. A reader shows chapter labels even where it hides other headings. The
+  place keeps its own numbers: references, search and lists of verses use them.
+  A heading stands above the piece that starts at its `verse` and `part`;
+  headings above one piece go in `position` order. A reader skips a heading of a
+  kind it does not know.
 - `intros` holds book introductions and exists only when some book has one. A
   part is a `title`, a `paragraph` or an `item`; the parts of a book go in
   `position` order and stand before the first chapter of the book. An `item`
