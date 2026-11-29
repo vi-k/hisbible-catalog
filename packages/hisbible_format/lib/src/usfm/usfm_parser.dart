@@ -1337,6 +1337,11 @@ final class _Parser {
       // Текст после заголовка внутри стиха ждёт следующего `\v`: без него
       // он выбрасывается вместе с заголовком.
       _setTarget(_Target.verse, heading.tail ??= _Content(trimStart: false));
+    } else if (heading != null && heading.kind == HeadingKind.chapter) {
+      // Подпись главы — только текст самого `\cp`: абзац после неё
+      // (`\iex`, примечание издания) в подпись не идёт и выбрасывается,
+      // как выбрасывался до подписей.
+      _setTarget(_Target.drop);
     } else if (heading != null) {
       // До первого стиха главы текст дописывается к заголовку.
       _setTarget(_Target.heading, heading.content);

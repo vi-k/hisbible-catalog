@@ -1022,6 +1022,23 @@ void main() {
       plainText(book.verses.firstWhere((v) => v.verse == 13).nodes).trim(),
       'a',
     );
+    expect(
+      plainText(book.verses.firstWhere((v) => v.verse == 14).nodes).trim(),
+      'b',
+    );
+  });
+
+  test('a paragraph after a chapter label does not join it', () {
+    final book = parseUsfm(
+      '\\id ESG\n\\c 4\n\\cp 13\n'
+      '\\iex [PLACED IN THE GREEK AFTER CH. IV. 17 OF THE HEBREW].\n'
+      '\\p\n\\v 1 a\n',
+    );
+    expect(
+      [for (final h in book.headings) (h.verse, h.kind, plainText(h.nodes))],
+      [(1, HeadingKind.chapter, '13')],
+    );
+    expect(plainText(book.verses.single.nodes).trim(), 'a');
   });
 
   test('a chapter label after a heading carried over the chapter number', () {
