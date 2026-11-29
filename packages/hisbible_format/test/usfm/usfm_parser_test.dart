@@ -988,6 +988,57 @@ void main() {
     expect(book.unknownMarkers, isNot(contains('qa')));
   });
 
+  test('a chapter label is a heading above the next verse', () {
+    final book = parseUsfm(
+      '\\id ESG\n\\c 1\n\\cp A\n\\p\n\\v 1 In\n\\v 17 end\n'
+      '\\cp 1\n\\s1 Title\n\\p\n\\v 18 Next\n',
+    );
+    expect(
+      [
+        for (final h in book.headings)
+          (h.verse, h.kind, h.level, plainText(h.nodes)),
+      ],
+      [
+        (1, HeadingKind.chapter, 1, 'A'),
+        (18, HeadingKind.chapter, 1, '1'),
+        (18, HeadingKind.section, 1, 'Title'),
+      ],
+    );
+    expect(
+      plainText(book.verses.firstWhere((v) => v.verse == 17).nodes).trim(),
+      'end',
+    );
+  });
+
+  test('a chapter label inside a paragraph stays out of the verse before', () {
+    final book = parseUsfm(
+      '\\id ESG\n\\c 3\n\\p\n\\v 13 a\n\\cp (3.14)\n\\v 14 b\n',
+    );
+    expect(
+      [for (final h in book.headings) (h.verse, h.kind, plainText(h.nodes))],
+      [(14, HeadingKind.chapter, '(3.14)')],
+    );
+    expect(
+      plainText(book.verses.firstWhere((v) => v.verse == 13).nodes).trim(),
+      'a',
+    );
+  });
+
+  test('a chapter label after a heading carried over the chapter number', () {
+    final book = parseUsfm(
+      '\\id ESG\n\\c 1\n\\p\n\\v 1 a\n\\s1 Law\n\\c 2\n\\cp B\n\\p\n\\v 1 b\n',
+    );
+    expect(
+      [for (final h in book.headings) (h.chapter, h.verse, h.kind)],
+      [(2, 1, HeadingKind.section), (2, 1, HeadingKind.chapter)],
+    );
+  });
+
+  test('a chapter label before the first chapter is dropped', () {
+    final book = parseUsfm('\\id ESG\n\\cp X\n\\c 1\n\\p\n\\v 1 a\n');
+    expect(book.headings, isEmpty);
+  });
+
   test('an acrostic letter keeps its footnote', () {
     final book = parseUsfm(
       '\\id PSA\n\\c 119\n'

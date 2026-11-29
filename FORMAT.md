@@ -177,10 +177,14 @@ Notes:
   `(Mk 1:1–8; Lk 3:1–9)`, with the places as `<x>` links (USFM `\r`, `\sr` at
   level 2 and `\mr` at level 1), `acrostic` the letter or name of a stanza of an
   acrostic, such as `Aleph` above Psalm 119:1 (USFM `\qa`); it is part of the
-  text, and a reader shows it even where it hides other headings. A heading
-  stands above the piece that starts at its `verse` and `part`; headings above
-  one piece go in `position` order. A reader skips a heading of a kind it does
-  not know.
+  text, and a reader shows it even where it hides other headings. `chapter` the
+  label of a chapter as a printed edition numbers it from this place on, such as
+  `A` for an addition to Esther (USFM `\cp`); above the first piece of a chapter
+  it labels the chapter itself, and a reader shows it in place of the chapter
+  number. The place keeps its own numbers: references, search and lists of
+  verses use them. A heading stands above the piece that starts at its `verse`
+  and `part`; headings above one piece go in `position` order. A reader skips a
+  heading of a kind it does not know.
 - `intros` holds book introductions and exists only when some book has one. A
   part is a `title`, a `paragraph` or an `item`; the parts of a book go in
   `position` order and stand before the first chapter of the book. An `item`

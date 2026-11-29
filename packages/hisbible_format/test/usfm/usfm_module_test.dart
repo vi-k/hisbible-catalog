@@ -239,6 +239,27 @@ void main() {
       }
     });
 
+    test('PS2 takes the chapter label to psalm 151', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id PSA\n\\c 150\n\\p\n\\v 1 Praise.\n'),
+        _file('b.usfm', '\\id PS2\n\\c 1\n\\cp 151\n\\p\n\\v 1 I was small.\n'),
+      ]);
+      final path = '${dir.path}/ps2cp.hb';
+      writeUsfmModule(path, _meta('en'), books);
+      final module = BibleModule.open(path);
+      try {
+        expect(
+          [
+            for (final h in module.headings(psalms, 151))
+              (h.verse, h.kind, h.text),
+          ],
+          [(1, HeadingKind.chapter, '151')],
+        );
+      } finally {
+        module.close();
+      }
+    });
+
     test('PS2 without the psalter or next to psalm 151 is skipped', () {
       const ps2 = '\\id PS2\n\\c 1\n\\p\n\\v 1 I was small.\n';
       final alone = readUsfmBooks([
@@ -695,6 +716,38 @@ void main() {
       );
     } finally {
       module.close();
+    }
+  });
+
+  test('a chapter label is a heading of its own kind', () {
+    final books = readUsfmBooks([
+      _file(
+        'a.usfm',
+        '\\id ESG\n\\toc2 Эсф\n\\c 1\n\\cp A\n\\p\n\\v 1 In the days\n',
+      ),
+    ]);
+    final path = '${dir.path}/cp.hb';
+
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    try {
+      final esther = BookCatalog.numberOfCode('ESG')!;
+      expect(
+        [
+          for (final h in module.headings(esther, 1))
+            (h.verse, h.kind, h.level, h.text),
+        ],
+        [(1, HeadingKind.chapter, 1, 'A')],
+      );
+    } finally {
+      module.close();
+    }
+    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    try {
+      expect(db.select('SELECT kind FROM headings').single['kind'], 'chapter');
+    } finally {
+      db.close();
     }
   });
 

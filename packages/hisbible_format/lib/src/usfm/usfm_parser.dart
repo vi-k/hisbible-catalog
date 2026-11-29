@@ -228,7 +228,7 @@ const _maxTableColumn = 32;
   switch (name) {
     case 'id' || 'h' || 'toc1' || 'toc2' || 'toc3' || 'cl':
       return (_Paragraph.field, null);
-    case 'rem' || 'ide' || 'usfm' || 'sts' || 'cp':
+    case 'rem' || 'ide' || 'usfm' || 'sts':
       return (_Paragraph.silent, null);
     case 'periph':
       return (_Paragraph.header, null);
@@ -255,7 +255,7 @@ const _maxTableColumn = 32;
       return (_Paragraph.continuation, null);
     case 'qr' || 'qc':
       return (_Paragraph.line, 0);
-    case 'd' || 'sp' || 'r' || 'mr' || 'sr' || 'qa':
+    case 'd' || 'sp' || 'r' || 'mr' || 'sr' || 'qa' || 'cp':
       return (_Paragraph.heading, null);
     case 'tr':
       return (_Paragraph.table, null);
@@ -1301,6 +1301,7 @@ final class _Parser {
         final (headingKind, level) = switch (name) {
           'd' => (HeadingKind.title, 1),
           'qa' => (HeadingKind.acrostic, 1),
+          'cp' => (HeadingKind.chapter, 1),
           'sp' => (HeadingKind.section, 3),
           // Места под большим разделом — первого уровня, под разделом —
           // второго.
