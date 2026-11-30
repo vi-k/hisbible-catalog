@@ -264,6 +264,23 @@ void main() {
     ]);
   });
 
+  test('articles and links of the preface are in the warnings', () {
+    final outcome = build(
+      _translation(ot: 31),
+      zip({
+        'GEN.usfm': _usfm('GEN', [31], fields: '\\h Genesis\n'),
+        'GLO.usfm':
+            '\\id GLO\n\\h Glossary\n'
+            '\\p See \\xt Genesis 1:2\\xt*; \\xt 1:3\\xt*.\n',
+      }),
+    );
+
+    expect(built(outcome).warnings, [
+      'GLO: preface articles from GLO.usfm: 1',
+      'preface links: 1',
+    ]);
+  });
+
   test('Greek Daniel and psalm 151 count in the Old Testament', () {
     // eBible считает их неканоническими, модуль держит в Данииле
     // и Псалтири.

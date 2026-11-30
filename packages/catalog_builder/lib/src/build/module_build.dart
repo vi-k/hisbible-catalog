@@ -54,7 +54,9 @@ final class Built extends BuildOutcome {
   final ({int ot, int nt, int dc}) books;
 
   /// Что сборка пропустила или выбросила: книги вне справочника,
-  /// выброшенные куски текста, незнакомые маркеры.
+  /// выброшенные куски текста, незнакомые маркеры; сколько статей
+  /// предисловия дали книги без стихов и сколько мест в предисловии стали
+  /// ссылками (`preface links: N`, если не ноль).
   final List<String> warnings;
 
   /// Сколько `\xt` (элементов, не ссылок) стали ссылками `<x r>`, в том
@@ -80,13 +82,15 @@ final class BuildFailed extends BuildOutcome {
 /// Собирает модуль Библии [outPath] из архива USFM [usfmZip] перевода [t].
 ///
 /// Каждый `*.usfm` и `*.sfm` архива разбирается [parseUsfm]; книга без
-/// номера в справочнике, без стихов или повторная пропускается и попадает
-/// в [Built.warnings]. Книги идут по номерам, у языков `ru`, `uk` и `be` —
-/// по [BookCatalog.russianOrder]. Схема нумерации каждой книги
-/// распознаётся по последним стихам её глав; книга с сомнительной схемой
-/// (`moduleSchemeDoubts`) попадает в [Built.warnings]. Сноски нумеруются
-/// по книгам подряд. Лицензия берётся из `copr.htm` архива, `created` — дата
-/// [now], `version` — [version], по умолчанию `UpdateDate` перевода.
+/// номера в справочнике, книга Библии без стихов или повторная пропускается
+/// и попадает в [Built.warnings]; книги из [periphBookCodes] (глоссарий,
+/// введения, приложения) становятся статьями предисловия. Книги идут
+/// по номерам, у языков `ru`, `uk` и `be` — по [BookCatalog.russianOrder].
+/// Схема нумерации каждой книги распознаётся по последним стихам её глав;
+/// книга с сомнительной схемой (`moduleSchemeDoubts`) попадает
+/// в [Built.warnings]. Сноски нумеруются по книгам подряд. Лицензия берётся
+/// из `copr.htm` архива, `created` — дата [now], `version` — [version],
+/// по умолчанию `UpdateDate` перевода.
 ///
 /// Файл пишется рядом, в `<outPath>.part`, проверяется [validateModule]
 /// и только потом встаёт на место [outPath]. Не прочёлся архив, не
@@ -150,6 +154,8 @@ BuildOutcome buildModule(
   final partPath = '$outPath.part';
   final part = File(partPath);
   final XtStats xt;
+  // Ссылки предисловия — отдельно: их число идёт в предупреждения.
+  final prefaceXt = XtStats();
   try {
     part.parent.createSync(recursive: true);
     xt = writeUsfmModule(
@@ -157,6 +163,7 @@ BuildOutcome buildModule(
       meta,
       books,
       schemes: overrides.schemes[t.translationId] ?? const {},
+      prefaceXt: prefaceXt,
     );
   } on Object catch (e) {
     _delete(part);
@@ -194,7 +201,11 @@ BuildOutcome buildModule(
     size: bytes.length,
     sha256: crypto.sha256.convert(bytes).toString(),
     books: _bookCounts(books.books),
-    warnings: [...books.warnings, ...doubts],
+    warnings: [
+      ...books.warnings,
+      if (prefaceXt.linked > 0) 'preface links: ${prefaceXt.linked}',
+      ...doubts,
+    ],
     xtLinked: xt.linked,
     xtByHref: xt.byHref,
     xtUnresolved: xt.unresolved,

@@ -197,16 +197,17 @@ Notes:
   version ignores the table. Footnotes of an introduction are in `footnotes`
   with `chapter` 0 and `verse` 0; the `<f id>` in the text of a part refers to
   them like any other.
-- The lines of a book title, as the edition prints it above the first
-  chapter, are parts of kind `bookTitle` and `bookSubtitle` at the start of
-  the introduction. `bookTitle` is the main line (`\mt` or `\mt1` in USFM),
-  `bookSubtitle` a smaller one (`\mt2`, `\mt3` and so on): «Первая книга
-  Моисея» above «Бытие». They go in `position` order, so a smaller line may
-  stand above or below the main one, and like other parts they may carry
-  footnotes. A reader that knows them shows them in place of `books.title`;
-  `books.title` stays the one-line title for lists and for readers of an
-  earlier version, which skip these parts. The preface has no title lines:
-  `\mt` in the `FRT` file is dropped.
+- The lines of a book title, as the edition prints it above the first chapter,
+  are parts of kind `bookTitle` and `bookSubtitle` at the start of the
+  introduction. `bookTitle` is the main line (`\mt` or `\mt1` in USFM),
+  `bookSubtitle` a smaller one (`\mt2`, `\mt3` and so on): «Первая книга Моисея»
+  above «Бытие». They go in `position` order, so a smaller line may stand above
+  or below the main one, and like other parts they may carry footnotes. A reader
+  that knows them shows them in place of `books.title`; `books.title` stays the
+  one-line title for lists and for readers of an earlier version, which skip
+  these parts. The preface has no parts `bookTitle` and `bookSubtitle`: `\mt` in
+  the `FRT` file is the title of the whole edition and is dropped, and in a book
+  without verses (below) `\mt` gives headings of kind `title`.
 - Rows of `intros` with `book` `FRT` are the preface of the module: the front
   matter of the edition, which stands before all books — a title page, a
   foreword. `FRT` is the USFM code of front matter; there is no such row in
@@ -233,9 +234,12 @@ Notes:
   after those of `FRT` and in this order: `INT`, `BAK`, `OTH`, `CNC`, `GLO`,
   `TDX`, `NDX`, `XXA` to `XXG`. The text of such a book (a glossary, an
   introduction, an appendix of the edition) is an article named by the `\h` line
-  of the book, or else by `\toc2`, `\toc1` or the code of the book; a book whose
-  text starts with `\periph` takes the name from it. `\periph` inside such a
-  book starts a new article as in `FRT`; verses of the book are dropped.
+  of the book, or else by `\toc2`, `\toc1`, the first `\mt` or `\mt1` line or
+  the code of the book; a book whose text starts with `\periph` takes the name
+  from it. Unlike in `FRT`, the `\mt` lines of such a book stay in its text as
+  parts of kind `title`; only a first part that repeats the name of the article,
+  letter case aside, is dropped. `\periph` inside such a book starts a new
+  article as in `FRT`; verses of the book are dropped.
 - A part of kind `author` right after the name of an article names its author,
   for an article that is not by the author of the module. It is not a part of
   the text of the article: a reader may show it beside the name. In USFM it is

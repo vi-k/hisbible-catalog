@@ -1036,7 +1036,11 @@ void main() {
       final books = readUsfmBooks([
         _file('a.usfm', '\\id GLO\n\\h Glossary\n\\p \\k Abba\\k* Father.\n'),
         _file('b.usfm', '\\id FRT\n\\periph Preface\n\\ip Front.\n'),
-        _file('c.usfm', '\\id INT\n\\h Introduction\n\\ip Intro.\n'),
+        _file(
+          'c.usfm',
+          '\\id INT\n\\h Introduction\n\\ip Intro.\n'
+              '\\periph Sources\n\\ip Text.\n',
+        ),
         _file('d.usfm', _book('MRK')),
       ]);
 
@@ -1044,28 +1048,91 @@ void main() {
         books.warnings,
         isNot(contains(contains('not in the book catalog'))),
       );
-      expect(books.warnings, contains('GLO: preface articles from a.usfm'));
+      // Статья с названием книги тоже считается.
+      expect(
+        books.warnings,
+        containsAll([
+          'GLO: preface articles from a.usfm: 1',
+          'INT: preface articles from c.usfm: 2',
+        ]),
+      );
       expect(withModule(books, articles), [
         ['Preface', 'Front.'],
         ['Introduction', 'Intro.'],
+        ['Sources', 'Text.'],
         ['Glossary', 'Abba Father.'],
       ]);
     });
 
-    test('an article title falls back to toc2, toc1 and the code', () {
+    test('an article title falls back to toc2, toc1, mt1 and the code', () {
       final books = readUsfmBooks([
-        _file('a.usfm', '\\id XXB\n\\toc1 Long B\n\\toc2 Short\n\\p B.\n'),
-        _file('b.usfm', '\\id XXC\n\\toc1 Long\n\\p C.\n'),
-        _file('c.usfm', '\\id XXE\n\\p E.\n'),
+        _file('a.usfm', '\\id XXA\n\\h Header\n\\toc2 Short A\n\\p A.\n'),
+        _file('b.usfm', '\\id XXB\n\\toc1 Long B\n\\toc2 Short\n\\p B.\n'),
+        _file('c.usfm', '\\id XXC\n\\toc1 Long\n\\mt1 Main C\n\\p C.\n'),
+        _file('d.usfm', '\\id XXD\n\\mt1 Main\n\\p D.\n'),
+        _file('e.usfm', '\\id XXE\n\\p E.\n'),
       ]);
 
       expect(parts(books), [
+        (IntroKind.article, 'Header'),
+        (IntroKind.paragraph, 'A.'),
         (IntroKind.article, 'Short'),
         (IntroKind.paragraph, 'B.'),
         (IntroKind.article, 'Long'),
+        (IntroKind.title, 'Main C'),
         (IntroKind.paragraph, 'C.'),
+        (IntroKind.article, 'Main'),
+        (IntroKind.paragraph, 'D.'),
         (IntroKind.article, 'XXE'),
         (IntroKind.paragraph, 'E.'),
+      ]);
+    });
+
+    test('a book with only mt is named by it without a repeated heading', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id XXA\n\\mt Essays\n\\c 1\n\\ms1 First\n\\p Text.\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Essays'),
+        (IntroKind.title, 'First'),
+        (IntroKind.paragraph, 'Text.'),
+      ]);
+    });
+
+    test('a first heading that repeats the article name is dropped', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id GLO\n\\h Glossary\n\\mt1  GLOSSARY \n'
+              '\\p \\k Abba\\k* Father.\n\\s1 Glossary\n',
+        ),
+      ]);
+
+      // Выбрасывается только первая часть, и только при совпадении.
+      expect(parts(books), [
+        (IntroKind.article, 'Glossary'),
+        (IntroKind.paragraph, 'Abba Father.'),
+        (IntroKind.title, 'Glossary'),
+      ]);
+    });
+
+    test('a first heading other than the article name stays', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id GLO\n\\h Glossary\n\\mt1 World English Bible Glossary\n'
+              '\\p \\k Abba\\k* Father.\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Glossary'),
+        (IntroKind.title, 'World English Bible Glossary'),
+        (IntroKind.paragraph, 'Abba Father.'),
       ]);
     });
 
@@ -1075,14 +1142,18 @@ void main() {
         final books = readUsfmBooks([
           _file(
             'a.usfm',
-            '\\id OTH\n\\h Other\n\\periph Epistle Dedicatory\n\\p Text.\n',
+            '\\id OTH\n\\h Other\n\\periph Epistle Dedicatory\n\\p Text.\n'
+                '\\periph The Translators to the Reader\n\\p More.\n',
           ),
         ]);
 
         expect(parts(books), [
           (IntroKind.article, 'Epistle Dedicatory'),
           (IntroKind.paragraph, 'Text.'),
+          (IntroKind.article, 'The Translators to the Reader'),
+          (IntroKind.paragraph, 'More.'),
         ]);
+        expect(books.warnings, ['OTH: preface articles from a.usfm: 2']);
       },
     );
 
@@ -1121,35 +1192,45 @@ void main() {
               '\\p A\\f + \\ft glossary one\\f* B\\f + \\ft glossary two\\f*.\n',
         ),
         _file('c.usfm', _book('MRK', verse: r'Verse\f + \ft mark\f*.')),
+        // Файл `INT` — последним по имени, а статьи его — перед `GLO`.
+        _file(
+          'd.usfm',
+          '\\id INT\n\\h Introduction\n\\ip Intro\\f + \\ft intro\\f*.\n',
+        ),
       ]);
       final mark = BookCatalog.numberOfCode('MRK')!;
 
       withModule(books, (module) {
-        final notes = module.prefaceFootnotes();
-        expect(notes.map((note) => note.id), [1, 2, 3]);
-        expect(notes[1].text, 'glossary one');
-        final glossary = module.prefaceArticles().singleWhere(
-          (article) => article.title == 'Glossary',
-        );
         expect(
-          parseMarkup(glossary.parts.single.text)
-              .whereType<FootnoteRef>()
-              .map((ref) => ref.id),
-          [2, 3],
+          [for (final note in module.prefaceFootnotes()) (note.id, note.text)],
+          [
+            (1, 'front'),
+            (2, 'intro'),
+            (3, 'glossary one'),
+            (4, 'glossary two'),
+          ],
         );
+        List<int> refs(String title) => [
+          for (final part
+              in module
+                  .prefaceArticles()
+                  .singleWhere((article) => article.title == title)
+                  .parts)
+            for (final ref in parseMarkup(part.text).whereType<FootnoteRef>())
+              ref.id,
+        ];
+        expect(refs('Introduction'), [2]);
+        expect(refs('Glossary'), [3, 4]);
         final markNote = module.footnotes(mark, 1).single;
-        expect(markNote.id, greaterThan(3));
-        expect(markNote.text, 'mark');
-        expect(
-          module.chapter(mark, 1).single.text,
-          contains('<f id="${markNote.id}"'),
-        );
+        expect((markNote.id, markNote.text), (5, 'mark'));
+        expect(module.chapter(mark, 1).single.text, contains('<f id="5"'));
       });
     });
 
+    // В сноске Марка — одна ссылка книги.
     const markUsfm =
         '\\id MRK\n\\h Mark\n\\c 1\n\\p\n\\v 1 One.\n\\v 2 Two.\n'
-        '\\v 3 Three.\n';
+        '\\v 3 Three.\\f + \\ft See \\xt 1:1\\xt*.\\f*\n';
 
     test('places in articles and their notes become links', () {
       final books = readUsfmBooks([
@@ -1157,21 +1238,24 @@ void main() {
         _file(
           'b.usfm',
           '\\id GLO\n\\h Glossary\n'
-              r'\p See \xt Mark 1:2\xt*; \xt 1:3\xt*; \xt Gen 1:1\xt*.\f + '
+              r'\p See \xt Mark 1:2\xt*; \xt 1:3\xt*; \xt Gen 1:1\xt*; '
+              r'\xt Mark 17:1\xt*.\f + '
               '\\ft Also \\xt Mark 1:3\\xt*.\\f*\n',
         ),
       ]);
       final path = '${dir.path}/links.hb';
+      final preface = XtStats();
 
-      final xt = writeUsfmModule(path, _meta('en'), books);
+      final xt = writeUsfmModule(path, _meta('en'), books, prefaceXt: preface);
 
-      // В Марке `\xt` нет: все ссылки — из статьи глоссария и её сноски.
-      expect(xt.linked, 2);
+      // Без названия книги, книги вне модуля и места вне книги — текст.
+      expect((preface.linked, preface.unresolved), (2, 3));
+      expect((xt.linked, xt.unresolved), (3, 3));
       final module = BibleModule.open(path);
       try {
         final text = module.prefaceArticles().single.parts.single.text;
         expect(text, contains('<x r="MRK.1.2">Mark 1:2</x>'));
-        expect(text, contains('; 1:3; Gen 1:1.'));
+        expect(text, contains('; 1:3; Gen 1:1; Mark 17:1.'));
         expect('<x '.allMatches(text), hasLength(1));
         expect(
           module.prefaceFootnotes().single.text,
@@ -1192,10 +1276,13 @@ void main() {
         _file('01-MRK.usfm', markUsfm),
       ]);
       final path = '${dir.path}/frt.hb';
+      final preface = XtStats();
 
-      final xt = writeUsfmModule(path, _meta('en'), books);
+      final xt = writeUsfmModule(path, _meta('en'), books, prefaceXt: preface);
 
-      expect(xt.linked, 2);
+      expect(preface.linked, 2);
+      // Ссылка из сноски Марка — только в общем числе.
+      expect(xt.linked, 3);
       final module = BibleModule.open(path);
       try {
         final text = module.preface().single.text;

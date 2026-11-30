@@ -69,7 +69,8 @@ final class UsfmBooks {
   final List<UsfmBookEntry> books;
 
   /// Стихи, которые `translations.csv` считает, а в модуль они не идут:
-  /// книг вне справочника и греческого Даниила, который повторяет `DAN`.
+  /// книг вне справочника, книг без стихов ([periphBookCodes]), где они
+  /// всё же есть, и греческого Даниила, который повторяет `DAN`.
   final int skippedVerses;
 
   /// Стихи, которые `translations.csv` считает неканоническими, а модуль
@@ -144,11 +145,13 @@ const List<String> periphBookCodes = [
 /// Файл с кодом из [periphBookCodes] — тоже не книга: его текст
 /// (`parseUsfm` с `periph: true`) — статьи предисловия после частей `FRT`.
 /// Если текст не начат `\periph`, первая статья называется строкой `\h`
-/// книги, без неё — `\toc2`, `\toc1`, иначе кодом. Стихи такой книги
-/// выбрасываются с предупреждением и считаются в
-/// [UsfmBooks.skippedVerses]; книга без текста или повторная пропускается.
-/// Номера сносок каждой такой книги идут после номеров сносок `FRT`
-/// и таких книг перед ней.
+/// книги, без неё — `\toc2`, `\toc1`, первой строкой `\mt` или `\mt1`,
+/// иначе кодом; первое заглавие книги, которое повторяет это название (без
+/// учёта регистра), выбрасывается. Сколько статей дала книга — в
+/// предупреждении. Стихи такой книги выбрасываются с предупреждением
+/// и считаются в [UsfmBooks.skippedVerses]; книга без текста или повторная
+/// пропускается. Номера сносок каждой такой книги идут после номеров сносок
+/// `FRT` и таких книг перед ней.
 ///
 /// Греческий Даниил (`DAG`) и 151-й псалом (`PS2`) своих книг
 /// в справочнике не имеют (слово владельца 2026-11-23):
@@ -171,8 +174,8 @@ UsfmBooks readUsfmBooks(
   final numbers = <int>{};
   List<UsfmIntro>? preface;
   var prefaceNotes = const <UsfmNote>[];
-  // Книги без стихов, разобранные с `periph: true`, по коду.
-  final articles = <String, UsfmBook>{};
+  // Книги без стихов по коду: части их статей и сноски.
+  final articles = <String, ({List<UsfmIntro> parts, List<UsfmNote> notes})>{};
   final greek = <String, UsfmBook>{};
   for (final (index, file) in sorted.indexed) {
     final text = decodeUsfm(file.bytes);
@@ -213,8 +216,20 @@ UsfmBooks readUsfmBooks(
         if (periph.intros.isEmpty) {
           warnings.add('$code: no text in ${file.name}, skipped');
         } else {
-          articles[code] = periph;
-          warnings.add('$code: preface articles from ${file.name}');
+          // Строку заглавия `\mt1` как таковую даёт только обычный разбор
+          // (часть `bookTitle`); с `periph: true` она — заголовок `title`.
+          final titleLine = usfm.intros
+              .where((part) => part.kind == IntroKind.bookTitle)
+              .firstOrNull;
+          final parts = _articleParts(
+            periph,
+            titleLine == null ? null : plainText(titleLine.nodes),
+          );
+          articles[code] = (parts: parts, notes: periph.notes);
+          final count = parts
+              .where((part) => part.kind == IntroKind.article)
+              .length;
+          warnings.add('$code: preface articles from ${file.name}: $count');
           _noteControls(periph, warnings);
         }
       }
@@ -256,7 +271,7 @@ UsfmBooks readUsfmBooks(
       continue;
     }
     final shift = lastNote;
-    for (final part in _articleParts(book)) {
+    for (final part in book.parts) {
       parts.add(
         UsfmIntro(kind: part.kind, nodes: _shiftNotes(part.nodes, shift)),
       );
@@ -287,23 +302,32 @@ UsfmBooks readUsfmBooks(
   );
 }
 
-// Части статей книги без стихов [book]: если текст не начат `\periph`,
-// перед ним — название статьи: `\h`, `\toc2`, `\toc1` или код книги.
-List<UsfmIntro> _articleParts(UsfmBook book) => [
-  if (book.intros.first.kind != IntroKind.article)
-    UsfmIntro(
-      kind: IntroKind.article,
-      nodes: [
-        TextRun(
-          _filled(book.header) ??
-              _filled(book.toc2) ??
-              _filled(book.toc1) ??
-              book.code,
-        ),
-      ],
-    ),
-  ...book.intros,
-];
+// Части статей книги без стихов [book] (разбор с `periph: true`). Если
+// текст не начат `\periph`, перед ним — название статьи: `\h`, `\toc2`,
+// `\toc1`, строка заглавия [titleLine] или код книги. Первая часть книги —
+// заглавие с тем же текстом (без учёта регистра) — выбрасывается: иначе
+// название шло бы дважды подряд.
+List<UsfmIntro> _articleParts(UsfmBook book, String? titleLine) {
+  final intros = book.intros;
+  if (intros.first.kind == IntroKind.article) {
+    return intros;
+  }
+  final name =
+      _filled(book.header) ??
+      _filled(book.toc2) ??
+      _filled(book.toc1) ??
+      _filled(titleLine) ??
+      book.code;
+  final first = intros.first;
+  final repeats =
+      first.kind == IntroKind.title &&
+      plainText(first.nodes).trim().toLowerCase() == name.toLowerCase();
+
+  return [
+    UsfmIntro(kind: IntroKind.article, nodes: [TextRun(name)]),
+    ...repeats ? intros.skip(1) : intros,
+  ];
+}
 
 // Коды USFM греческого Даниила и 151-го псалма: книг справочника у них нет,
 // их текст [readUsfmBooks] раскладывает по другим книгам.
@@ -558,7 +582,9 @@ UsfmBook _slice(
 /// у куска раньше в главе) и куски с номерами вне границ формата
 /// пропускаются, а конец куска, который заходит на следующий по номерам
 /// кусок, отбрасывается; всё это попадает в `books.warnings`. Возвращает
-/// счётчики ссылок из `\xt`. [onProgress] — доля записанных книг.
+/// счётчики ссылок из `\xt`; ссылки предисловия (частей и сносок `FRT`
+/// и статей книг без стихов) входят в них и, если [prefaceXt] задан,
+/// прибавляются ещё и к нему. [onProgress] — доля записанных книг.
 ///
 /// Схему нумерации каждой книги запись распознаёт по последним стихам глав
 /// (`Versification.detect`); [schemes] — книги, чью схему задали руками:
@@ -571,6 +597,7 @@ XtStats writeUsfmModule(
   ModuleMeta meta,
   UsfmBooks books, {
   Map<int, VerseScheme> schemes = const {},
+  XtStats? prefaceXt,
   void Function(double fraction)? onProgress,
 }) {
   final language = meta.language;
@@ -585,6 +612,7 @@ XtStats writeUsfmModule(
     russian: _russianOrderLanguages.contains(language),
     language: language,
     schemes: schemes,
+    prefaceXt: prefaceXt,
     onProgress: onProgress,
   );
 }
@@ -636,7 +664,7 @@ String _shortName(UsfmBookEntry book, String language) {
 
 // Пишет модуль [path]; повторные куски и куски с номерами вне границ
 // формата пропускаются и попадают в [warnings]. Возвращает счётчики
-// ссылок из `\xt`.
+// ссылок из `\xt`; счётчики предисловия прибавляются и к [prefaceXt].
 XtStats _write(
   String path,
   ModuleMeta meta,
@@ -647,6 +675,7 @@ XtStats _write(
   required bool russian,
   required String language,
   required Map<int, VerseScheme> schemes,
+  XtStats? prefaceXt,
   void Function(double fraction)? onProgress,
 }) {
   final skipped = {for (final book in books) book.number: _skipped(book.usfm)};
@@ -737,6 +766,11 @@ XtStats _write(
       );
       noteOffset = note.id > noteOffset ? note.id : noteOffset;
     }
+    // Предисловие пишется первым: пока в [xt] — только его ссылки.
+    prefaceXt
+      ?..linked += xt.linked
+      ..byHref += xt.byHref
+      ..unresolved += xt.unresolved;
     for (final (index, book) in books.indexed) {
       final usfm = book.usfm;
       writer.addBook(
