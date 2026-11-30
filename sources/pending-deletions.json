@@ -1,496 +1,800 @@
 {
   "deletions": [
     {
-      "release": "build-2026-11-28-2",
-      "asset": "urdoucv-2025-05-22.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "russyn-2026-11-29.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "uri-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "crosswire-clarke-2021-10-19.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "urim-2026-11-09.8.hb"
+      "release": "build-2026-11-29",
+      "asset": "crosswire-kd-2022-08-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "uro-2024-07-01.9.hb"
+      "release": "sources-2026-11-11",
+      "asset": "kwo-2026-11-09_usfm.zip"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "urt-2017-12-22.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "kwo-2026-11-09.9.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "urw-2022-06-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aai-2026-03-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "usa-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aak-2012-10-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "uspNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aau-2013-01-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "utr-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aaz-2022-03-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "uvh-2022-02-07.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "abc-2025-04-25.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "uvl-2022-11-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "abt-maprik-2013-01-04.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vaa-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "abt-wosera-2013-01-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vgr-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "abx-2014-08-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vid-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aby-2013-01-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vie1934-2022-06-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "acfNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vieovcb-2025-06-25.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "acr-acc-2013-01-05.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "viv-2012-11-26.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "acrNNT-2014-04-18.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "vmyNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "acrTNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "waj-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "acuNT-2025-04-25.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wal-2022-03-11.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "adt-2021-11-23.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wapNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "adz-2026-11-25.3.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wat-2016-04-13.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aeb-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wbi-2020-11-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aer-2019-05-14.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wbp-2026-02-24.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aeu-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wbq-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aey-1997-01-01.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wed-2017-08-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agd-2013-01-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wed-topura-2014-12-11.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agg-2013-01-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wer-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agm-2012-11-17.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wim-2026-07-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agn-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wiu-2012-11-26.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agr-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wiv-2022-08-19.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "agt-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wja-2025-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aguBl-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wlg-2024-08-01.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "ahr-2025-07-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wlo-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aia-2017-11-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wmt-2019-05-14.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aii-2014-08-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wmw-2016-06-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "akeNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wnc-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "alpNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wnu-2012-11-26.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "alqALGNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wol2010-2020-07-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "alw-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wolmbs-2025-04-18.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aly-2023-11-10.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wos-2013-02-02.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "ameNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wrk-2024-12-28.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amf-2014-10-15.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wro-2019-05-16.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amh-2014-09-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wrs-2020-04-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amk-2015-03-17.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wsk-2016-11-07.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amm-2012-11-17.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "wuv-2012-11-26.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amn-amanab-2013-01-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xavNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amn-n-2012-01-19.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xbi-w-2013-08-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amo-2020-07-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xbi-y-2013-08-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amp-2011-07-22.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xed-2015-03-17.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amrNT-2024-02-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xla-2012-01-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amuNT-2024-02-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xnj-2023-04-14.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "amx-2020-07-24.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xnn-2018-04-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "anh-2024-02-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xon-2015-03-17.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "anvNT-2024-02-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xsi-2013-02-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aoi-2022-05-27.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xsn-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aoj-2013-07-19.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xtdNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aoj-filifita-2012-11-18.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "xtmNTpp-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aom-2012-10-23.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yaaNT-2018-11-16.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aon-2013-01-05.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yadNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apb-2023-04-22.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yaf-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apeB-2015-03-17.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yal-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apec-2021-05-07.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yao-2023-04-18.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apnNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yap-2017-12-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "app-2024-04-27.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yaqNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apr-2025-03-20.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yby-2012-01-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apuNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ycn-2014-08-06.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apwNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ydd-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "apz-2011-12-15.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yer-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aqk-2025-07-02.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yij-2019-08-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "arb-vd-2020-08-03.11.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yka-2015-06-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "arbnav-2025-04-25.11.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yle-2025-08-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "are-2019-05-14.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yml-2026-09-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "arlNT-2014-04-21.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ymp-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "arnNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yns-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "arp-2015-05-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yom-2025-06-25.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "asg-2025-07-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yon-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "asj-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yor-2025-06-25.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "asmfb-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yrb-2012-01-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aso-2014-06-24.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yreNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "ata-2013-01-05.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yss-yamano-2014-01-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "atbNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yss-yawu-2012-10-23.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "atdNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yuj-2014-01-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "atgNT-2019-08-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yut-2014-01-09.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "att-2014-08-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yuw-2016-09-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aucNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "yvaNT-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "aui-2014-06-02.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zaaNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "auy-2013-08-17.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zabNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "avt-2014-12-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zacNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "awb-2013-12-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zadNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "awk-2020-03-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zaiNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "awx-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zaj-2025-05-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "azb-2018-11-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zajp-2025-05-20.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "azgNT-2024-03-19.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zak-2025-05-13.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "azzNT-2014-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zamNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "baoNT-2023-04-20.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zaoNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bba-2014-09-10.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zapNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bbb-2012-11-22.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zarNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bbr-2012-11-22.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zasNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bbr2013-2020-11-11.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zatNTps-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bcf-2026-08-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zavNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bch-2012-10-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zawNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bco-2025-03-12.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zbu-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bdd-2015-01-02.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zcaNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bdv-2023-04-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zgam-2020-09-02.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bea-2024-04-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zia-2022-06-21.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bef-2012-09-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zin-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bel-2025-05-09.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ziw-2018-02-06.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "beln-2021-05-20.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zlmKSZI-2014-04-01.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "benirv-2023-11-22.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zosNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "benobcv-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpcNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "beo-2025-08-30.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zplNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "beu-2016-06-28.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpmNT-2018-11-16.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bfz-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpoNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bgc-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpqNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bgg-2023-08-31.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpuNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bgs-2014-08-06.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpvNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bgt-2017-11-13.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zpzNTpp-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bhd-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zsrNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bhg-2021-05-31.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ztp-2025-07-10.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bhi-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ztqNT-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bhl-2016-10-03.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "ztyNTps-2014-04-30.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bht-2025-04-26.10.hb"
     },
     {
-      "release": "build-2026-11-28-2",
-      "asset": "zypNT-2014-04-22.9.hb"
+      "release": "build-2026-11-29",
+      "asset": "bhu-2025-04-26.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "big-2012-11-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "big2013-2025-04-26.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bjk-2023-05-04.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bjp-2023-03-15.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bjr-2013-08-10.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bjvNT-2021-11-01.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bjz-2023-04-30.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bkd-2014-08-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bki-2022-03-11.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bkqNT-2014-04-23.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bkw-2025-04-26.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bkx-2022-03-11.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bla-2025-08-30.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "blw-2014-08-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "blzNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bmh-2012-01-13.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bmk-2014-06-02.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bmrNT-2014-04-30.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bmu-2012-11-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bnp-2014-12-03.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "boaNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bodn-2025-04-29.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "boj-2001-01-01.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "boj2014-2025-08-26.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bon-2012-01-13.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bou-2025-07-08.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "boxNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bpr-2014-08-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bps-2015-03-17.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bpx-2023-04-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bqcsim-2014-09-25.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bqp-2014-10-10.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "breBRG-2014-08-11.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bsj-2024-05-01.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bsnNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bsp-2025-04-29.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bssNT-2014-04-21.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bswe-2025-04-30.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bswl-2025-04-30.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "buj-2025-07-12.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "buk-2012-01-13.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bus-2014-09-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bvd-2017-11-09.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bvr-2026-09-09.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bvw-2025-07-02.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bwc-2025-07-08.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bwd-2025-12-08.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bwo-2023-04-08.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bxh-2015-10-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "byr-2013-02-07.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "byr-w-2015-01-02.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "byx-2022-10-31.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bzdNTpo-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bzh-2015-01-02.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "bzj-2022-12-21.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "caa-2023-08-23.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cabNT-2014-04-25.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cac-2016-06-08.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cafNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cak-2014-12-03.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakCNT-2014-12-03.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakENT-2014-04-27.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakNT-2014-04-27.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakSNT-2014-04-27.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakWNT-2014-04-27.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cakYNT-2014-12-03.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "caoNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "capNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cavNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "caxNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbcNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbiNTpo-2014-12-03.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbk-2014-08-06.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbrNT-2014-04-22.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbsNT-2014-04-27.10.hb"
+    },
+    {
+      "release": "build-2026-11-29",
+      "asset": "cbtNTpo-2014-04-22.10.hb"
     }
   ]
 }
