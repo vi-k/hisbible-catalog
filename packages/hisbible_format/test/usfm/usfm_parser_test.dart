@@ -1125,4 +1125,108 @@ void main() {
     );
     expect(book.droppedControls, isEmpty);
   });
+
+  group('periph books', () {
+    List<(IntroKind, String)> parts(UsfmBook book) => [
+      for (final p in book.intros) (p.kind, plainText(p.nodes).trim()),
+    ];
+
+    test('paragraphs, lines and headings of a periph book are intro parts', () {
+      final book = parseUsfm(
+        '\\id INT\n\\h Intro\n\\mt1 Introduction\n\\s1 Sources\n\\p First.\n'
+        '\\m Second.\n\\pi1 Third.\n\\q1 Line.\n\\li1 Item.\n\\ip Old.\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.title, 'Introduction'),
+        (IntroKind.title, 'Sources'),
+        (IntroKind.paragraph, 'First.'),
+        (IntroKind.paragraph, 'Second.'),
+        (IntroKind.paragraph, 'Third.'),
+        (IntroKind.paragraph, 'Line.'),
+        (IntroKind.item, 'Item.'),
+        (IntroKind.paragraph, 'Old.'),
+      ]);
+      expect(book.verses, isEmpty);
+    });
+
+    test('a glossary keyword is bold', () {
+      final book = parseUsfm(
+        '\\id GLO\n\\ili \\k Abba\\k* Father.\n\\p \\k Amen\\k* So be it.\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.item, 'Abba Father.'),
+        (IntroKind.paragraph, 'Amen So be it.'),
+      ]);
+      expect(
+        book.intros.first.nodes.whereType<StyledSpan>().first.style,
+        MarkupStyle.bold,
+      );
+    });
+
+    test('a keyword is bold in a verse too', () {
+      final book = parseUsfm('\\id MRK\n\\c 1\n\\p\n\\v 1 \\k Word\\k* rest\n');
+      expect(
+        book.verses.single.nodes.whereType<StyledSpan>().first.style,
+        MarkupStyle.bold,
+      );
+    });
+
+    test('chapters of a periph book are only borders', () {
+      final book = parseUsfm(
+        '\\id XXA\n\\c 1\n\\ms1 Essay\n\\p One \\vp 36\\vp* Simon\n'
+        '\\c 2\n\\p Two\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.title, 'Essay'),
+        (IntroKind.paragraph, 'One 36 Simon'),
+        (IntroKind.paragraph, 'Two'),
+      ]);
+    });
+
+    test('a table of a periph book is one part with rows and cells', () {
+      final book = parseUsfm(
+        '\\id XXD\n\\s1 January\n\\tr \\tc1 1 \\tc2 \\xt Matiu 1:1\u20132:12\\xt*\n'
+        '\\tr \\tc1 2 \\tc2 Matiu 2:13\n\\p After\n',
+        periph: true,
+      );
+      expect(book.intros.map((p) => p.kind), [
+        IntroKind.title,
+        IntroKind.paragraph,
+        IntroKind.paragraph,
+      ]);
+      expect(book.intros[1].nodes.whereType<TableRow>(), hasLength(2));
+      expect(book.intros[1].nodes.whereType<TableCell>(), hasLength(4));
+      expect(
+        book.intros[1].nodes.whereType<CrossrefLink>().single.target,
+        isNull,
+      );
+      expect(plainText(book.intros[2].nodes).trim(), 'After');
+    });
+
+    test('a footnote of a periph book belongs to the intro', () {
+      final book = parseUsfm(
+        '\\id GLO\n\\p Word\\f + \\ft Note.\\f* end\n',
+        periph: true,
+      );
+      expect(book.notes.single.chapter, 0);
+      expect(book.notes.single.verse, 0);
+      expect(book.intros.single.nodes.whereType<FootnoteRef>(), hasLength(1));
+    });
+
+    test('verses of a periph book are dropped', () {
+      final book = parseUsfm(
+        '\\id XXB\n\\p Kept.\n\\c 1\n\\p\n\\v 1 Gone\n',
+        periph: true,
+      );
+      expect(parts(book), [(IntroKind.paragraph, 'Kept.')]);
+    });
+
+    test('FRT without periph keeps its old parts', () {
+      final book = parseUsfm('\\id FRT\n\\p Lost\n\\ip Kept\n');
+      expect(parts(book), [(IntroKind.paragraph, 'Kept')]);
+    });
+  });
 }

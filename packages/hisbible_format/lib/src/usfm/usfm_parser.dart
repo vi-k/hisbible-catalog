@@ -42,9 +42,20 @@ import 'package:hisbible_format/hisbible_format.dart';
 /// таблицу: её ждущие строки и ячейки выбрасываются. Вне глав таблица —
 /// разрыв абзаца, в сноске — её простой текст.
 ///
+/// [periph] — книга без стихов (`INT`, `GLO`, `XXA`…): весь её текст —
+/// части вступления ([UsfmBook.intros]), стихов и заголовков нет. Абзацный
+/// маркер открывает новую часть: заголовок (`\s#`, `\ms#`, `\mt#`, `\d`,
+/// `\r`…) — заглавие, `\li#` — строку списка, прочие абзацы и строки
+/// (`\p`, `\m`, `\pi#`, `\q#`…) — абзац; вводные маркеры — как во
+/// вступлении. `\nb` и `\b` части не прерывают, `\cp` выбрасывается
+/// с текстом. `\c` — только граница: номер выбрасывается, глава
+/// не начинается; `\v` с текстом выбрасывается молча. Строки таблицы подряд
+/// — одна часть со строками и ячейками. `\vp` здесь не номер стиха,
+/// а текст, как напечатан. Сноски — сноски вступления.
+///
 /// Управляющие знаки C1 (U+0080–U+009F) выбрасываются из всего текста ещё
 /// до разбора и считаются в [UsfmBook.droppedControls].
-UsfmBook parseUsfm(String text) {
+UsfmBook parseUsfm(String text, {bool periph = false}) {
   final controls = <int, int>{};
   final clean = text.replaceAllMapped(_controlCharacter, (match) {
     controls.update(match[0]!.codeUnitAt(0), (n) => n + 1, ifAbsent: () => 1);
@@ -52,7 +63,7 @@ UsfmBook parseUsfm(String text) {
     return '';
   });
 
-  return _Parser(clean, controls).parse();
+  return _Parser(clean, controls, periph).parse();
 }
 
 final _controlCharacter = RegExp(r'[\u0080-\u009F]');
@@ -159,12 +170,14 @@ const _styles = {
   'rq': MarkupStyle.quoteSource,
   // Буква акростиха в начале строки.
   'qac': MarkupStyle.bold,
+  // Термин глоссария и прочие ключевые слова.
+  'k': MarkupStyle.bold,
 };
 
 // Жирный курсив: жирный участок, внутри него выделение.
 const _boldItalicMarker = 'bdit';
 
-const _plainMarkers = {'tl', 'bk', 'pn', 'k', 'qs', 'jmp', 'no'};
+const _plainMarkers = {'tl', 'bk', 'pn', 'qs', 'jmp', 'no'};
 
 const _droppedCharacterMarkers = {'va', 'ca', 'fig'};
 
@@ -791,10 +804,14 @@ List<UsfmIntro> _articleParts(List<MarkupNode> nodes) {
 // Вид вступления по маркеру до первой главы; `null` — маркер не вступление
 // (`\mte` и прочие) или не переносится (`\io`, `\iot`, `\ie`;
 // `\ide` ловит `silent` раньше). `\periph` — название статьи вводных
-// страниц.
-IntroKind? _introKindOf(String name) {
+// страниц. В книге без стихов ([periph]) `\mt…` и `\mte…` — не заглавие
+// книги, а заглавие своей части.
+IntroKind? _introKindOf(String name, {required bool periph}) {
   if (name == 'periph') {
     return IntroKind.article;
+  }
+  if (periph && name.startsWith('mt')) {
+    return IntroKind.title;
   }
   if (_majorTitle.firstMatch(name) case final match?) {
     return switch (match[1]) {
@@ -933,7 +950,8 @@ final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
 
 final class _Parser {
-  _Parser(String source, this._controls) : _tokens = _lex(source) {
+  _Parser(String source, this._controls, this._periph)
+    : _tokens = _lex(source) {
     for (final token in _tokens) {
       if (token case _Marker(:final name, closing: true)) {
         _closedNames.add(name);
@@ -945,6 +963,13 @@ final class _Parser {
 
   // Управляющие знаки C1, выброшенные до разбора: код → сколько раз.
   final Map<int, int> _controls;
+
+  // Книга без стихов: весь текст — части вступления.
+  final bool _periph;
+
+  // Часть-таблица книги без стихов: следующая строка или ячейка таблицы
+  // продолжает её, пока текст идёт в неё.
+  _IntroBuilder? _table;
 
   // Маркеры, у которых в книге есть закрывающий: так незнакомый знаковый
   // отличается от незнакомого абзацного.
@@ -1146,6 +1171,11 @@ final class _Parser {
       }
       return;
     }
+    if (name == _publishedNumberMarker && _periph) {
+      // В книге без стихов номер не стиха, а текст, как напечатан.
+      _openCharacter(_FrameKind.plain, name);
+      return;
+    }
     if (name == _verseLabelMarker || name == _publishedNumberMarker) {
       if (_verse case final verse? when _inVerse && !_target.dropping) {
         _label = (verse, name, StringBuffer());
@@ -1232,6 +1262,9 @@ final class _Parser {
       _unknown.add(name);
     }
     final (kind, digit) = rule ?? (_Paragraph.paragraph, null);
+    if (_periph && _periphParagraph(name, kind, digit)) {
+      return;
+    }
     switch (kind) {
       case _Paragraph.field when !_inChapters:
         _setTarget(_Target.field);
@@ -1239,10 +1272,8 @@ final class _Parser {
       case _Paragraph.field || _Paragraph.silent:
         _setTarget(_Target.silent);
       case _Paragraph.header when !_inChapters:
-        if (_introKindOf(name) case final kind?) {
-          final intro = _IntroBuilder(kind);
-          _intros.add(intro);
-          _setTarget(_Target.intro, intro.content);
+        if (_introKindOf(name, periph: _periph) case final kind?) {
+          _startIntro(kind);
         } else {
           _setTarget(_Target.silent);
         }
@@ -1280,20 +1311,7 @@ final class _Parser {
         _breakParagraph(const TableRow());
         _rowStart = true;
       case _Paragraph.table:
-        final cell = _tableCell.firstMatch(name)!;
-        final align = switch (cell[2]) {
-          'r' => ParagraphAlign.end,
-          'c' => ParagraphAlign.center,
-          _ => ParagraphAlign.start,
-        };
-        if (_rowStart) {
-          // Строка, которая начинается не с первого столбца, получает
-          // пустые ячейки до своего: столбец — порядок ячейки в строке.
-          for (var i = 1; i < (digit ?? 1).clamp(1, _maxTableColumn); i++) {
-            _breakParagraph(const TableCell());
-          }
-        }
-        _breakParagraph(TableCell(header: cell[1] == 'h', align: align));
+        _tableCells(name, digit).forEach(_breakParagraph);
       case _Paragraph.heading when !_inChapters:
         _setTarget(_Target.silent);
       case _Paragraph.heading:
@@ -1322,6 +1340,88 @@ final class _Parser {
         _setTarget(_Target.heading, heading.content);
         _heading = heading;
     }
+  }
+
+  // Абзацный маркер книги без стихов: новая часть вступления вместо
+  // разрыва. `false` — маркер разбирается, как в книге со стихами до первой
+  // главы: поле, служебный (`\rem`), вводный маркер и `\mt…` (их вид даёт
+  // [_introKindOf]), `\v`.
+  bool _periphParagraph(String name, _Paragraph kind, int? digit) {
+    switch (kind) {
+      case _Paragraph.paragraph || _Paragraph.flush:
+        _startIntro(IntroKind.paragraph);
+      case _Paragraph.line:
+        _startIntro(
+          name.startsWith('li') ? IntroKind.item : IntroKind.paragraph,
+        );
+      case _Paragraph.heading when name == 'cp':
+        _setTarget(_Target.silent);
+      case _Paragraph.heading:
+        _startIntro(IntroKind.title);
+      case _Paragraph.table:
+        _periphTable(name, digit);
+      case _Paragraph.chapter:
+        // Граница частей без своего текста: номер выбросит `_takeNumber`.
+        _setTarget(_Target.silent);
+        _awaitNumber = _Paragraph.chapter;
+      case _Paragraph.continuation || _Paragraph.blank:
+        // Текст идёт дальше в ту же часть; знаковые маркеры кончаются,
+        // как на любом абзацном.
+        _target.closeAll();
+      case _Paragraph.field ||
+          _Paragraph.silent ||
+          _Paragraph.header ||
+          _Paragraph.verse:
+        return false;
+    }
+    return true;
+  }
+
+  // Строка или ячейка таблицы книги без стихов. Таблица — одна часть
+  // со строками и ячейками; её кончает любой абзацный маркер, кроме `\nb`
+  // и `\b`.
+  void _periphTable(String name, int? digit) {
+    if (_table case final table? when identical(_target, table.content)) {
+      // Знаковые маркеры прошлой ячейки кончаются с ней.
+      _setTarget(_Target.intro, table.content);
+    } else {
+      _table = _startIntro(IntroKind.paragraph);
+      _rowStart = false;
+    }
+    if (name == 'tr') {
+      _target.addBreak(const TableRow());
+      _rowStart = true;
+    } else {
+      _tableCells(name, digit).forEach(_target.addBreak);
+      _rowStart = false;
+    }
+  }
+
+  // Ячейка таблицы маркера [name] со столбцом [digit]; сразу после `\tr`
+  // перед ней — пустые ячейки до её столбца.
+  List<TableCell> _tableCells(String name, int? digit) {
+    final cell = _tableCell.firstMatch(name)!;
+    final align = switch (cell[2]) {
+      'r' => ParagraphAlign.end,
+      'c' => ParagraphAlign.center,
+      _ => ParagraphAlign.start,
+    };
+    return [
+      // Строка, которая начинается не с первого столбца, получает пустые
+      // ячейки до своего: столбец — порядок ячейки в строке.
+      if (_rowStart)
+        for (var i = 1; i < (digit ?? 1).clamp(1, _maxTableColumn); i++)
+          const TableCell(),
+      TableCell(header: cell[1] == 'h', align: align),
+    ];
+  }
+
+  // Открывает новую часть вступления вида [kind]: текст идёт в неё.
+  _IntroBuilder _startIntro(IntroKind kind) {
+    final intro = _IntroBuilder(kind);
+    _intros.add(intro);
+    _setTarget(_Target.intro, intro.content);
+    return intro;
   }
 
   // Куда идёт текст нового абзаца.
@@ -1450,6 +1550,10 @@ final class _Parser {
     final which = _awaitNumber;
     _awaitNumber = null;
     if (which == _Paragraph.chapter) {
+      if (_periph) {
+        // В книге без стихов глава не начинается: номер выбрасывается.
+        return;
+      }
       final parsed = int.tryParse(_leadingDigits.stringMatch(number) ?? '');
       _chapter = parsed ?? _chapter + 1;
       _inChapters = true;
