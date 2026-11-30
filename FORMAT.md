@@ -234,12 +234,14 @@ Notes:
   after those of `FRT` and in this order: `INT`, `BAK`, `OTH`, `CNC`, `GLO`,
   `TDX`, `NDX`, `XXA` to `XXG`. The text of such a book (a glossary, an
   introduction, an appendix of the edition) is an article named by the `\h` line
-  of the book, or else by `\toc2`, `\toc1`, the first `\mt` or `\mt1` line or
-  the code of the book; a book whose text starts with `\periph` takes the name
-  from it. Unlike in `FRT`, the `\mt` lines of such a book stay in its text as
-  parts of kind `title`; only a first part that repeats the name of the article,
-  letter case aside, is dropped. `\periph` inside such a book starts a new
-  article as in `FRT`; verses of the book are dropped.
+  of the book, or else by `\toc2`, `\toc1`, the first `\mt` or `\mt1` line
+  before the first chapter or the code of the book; a book whose text starts
+  with `\periph` takes the name from it. Unlike in `FRT`, the `\mt` lines of
+  such a book stay in its text as parts of kind `title`; only a first part that
+  repeats the name of the article, letter case aside, is dropped. `\periph`
+  inside such a book starts a new article as in `FRT`; an article with nothing
+  after its name (and author) is dropped, and a book left without text is
+  skipped. Verses of the book are dropped.
 - A part of kind `author` right after the name of an article names its author,
   for an article that is not by the author of the module. It is not a part of
   the text of the article: a reader may show it beside the name. In USFM it is

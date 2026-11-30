@@ -147,11 +147,12 @@ const List<String> periphBookCodes = [
 /// Если текст не начат `\periph`, первая статья называется строкой `\h`
 /// книги, без неё — `\toc2`, `\toc1`, первой строкой `\mt` или `\mt1`,
 /// иначе кодом; первое заглавие книги, которое повторяет это название (без
-/// учёта регистра), выбрасывается. Сколько статей дала книга — в
-/// предупреждении. Стихи такой книги выбрасываются с предупреждением
-/// и считаются в [UsfmBooks.skippedVerses]; книга без текста или повторная
-/// пропускается. Номера сносок каждой такой книги идут после номеров сносок
-/// `FRT` и таких книг перед ней.
+/// учёта регистра), выбрасывается. Статья, у которой за названием нет
+/// текста, выбрасывается тоже; книга, где текста не осталось, или повторная
+/// пропускается. Сколько статей дала книга — в предупреждении. Стихи такой
+/// книги выбрасываются с предупреждением и считаются
+/// в [UsfmBooks.skippedVerses]. Номера сносок каждой такой книги идут после
+/// номеров сносок `FRT` и таких книг перед ней.
 ///
 /// Греческий Даниил (`DAG`) и 151-й псалом (`PS2`) своих книг
 /// в справочнике не имеют (слово владельца 2026-11-23):
@@ -213,18 +214,22 @@ UsfmBooks readUsfmBooks(
         warnings.add('$code: second copy in ${file.name}, skipped');
       } else {
         final periph = parseUsfm(text, periph: true);
-        if (periph.intros.isEmpty) {
+        // Строку заглавия `\mt1` как таковую даёт только обычный разбор
+        // (часть `bookTitle`); с `periph: true` она — заголовок `title`.
+        final titleLine = usfm.intros
+            .where((part) => part.kind == IntroKind.bookTitle)
+            .firstOrNull;
+        final parts = periph.intros.isEmpty
+            ? const <UsfmIntro>[]
+            : _withoutEmptyArticles(
+                _periphArticleParts(
+                  periph,
+                  titleLine == null ? null : plainText(titleLine.nodes),
+                ),
+              );
+        if (parts.isEmpty) {
           warnings.add('$code: no text in ${file.name}, skipped');
         } else {
-          // Строку заглавия `\mt1` как таковую даёт только обычный разбор
-          // (часть `bookTitle`); с `periph: true` она — заголовок `title`.
-          final titleLine = usfm.intros
-              .where((part) => part.kind == IntroKind.bookTitle)
-              .firstOrNull;
-          final parts = _articleParts(
-            periph,
-            titleLine == null ? null : plainText(titleLine.nodes),
-          );
           articles[code] = (parts: parts, notes: periph.notes);
           final count = parts
               .where((part) => part.kind == IntroKind.article)
@@ -307,7 +312,7 @@ UsfmBooks readUsfmBooks(
 // `\toc1`, строка заглавия [titleLine] или код книги. Первая часть книги —
 // заглавие с тем же текстом (без учёта регистра) — выбрасывается: иначе
 // название шло бы дважды подряд.
-List<UsfmIntro> _articleParts(UsfmBook book, String? titleLine) {
+List<UsfmIntro> _periphArticleParts(UsfmBook book, String? titleLine) {
   final intros = book.intros;
   if (intros.first.kind == IntroKind.article) {
     return intros;
@@ -327,6 +332,31 @@ List<UsfmIntro> _articleParts(UsfmBook book, String? titleLine) {
     UsfmIntro(kind: IntroKind.article, nodes: [TextRun(name)]),
     ...repeats ? intros.skip(1) : intros,
   ];
+}
+
+// [parts] без пустых статей: у такой за названием и автором до следующего
+// названия или конца нет ни одной другой части. Пустая статья остаётся,
+// например, от книги, где за заглавием, которое повторяет название, — одни
+// рисунки.
+List<UsfmIntro> _withoutEmptyArticles(List<UsfmIntro> parts) {
+  final kept = <UsfmIntro>[];
+  // Название статьи и её автор, пока у неё нет текста.
+  var head = <UsfmIntro>[];
+  for (final part in parts) {
+    switch (part.kind) {
+      case IntroKind.article:
+        head = [part];
+      case IntroKind.author when head.isNotEmpty:
+        head.add(part);
+      default:
+        kept
+          ..addAll(head)
+          ..add(part);
+        head = [];
+    }
+  }
+
+  return kept;
 }
 
 // Коды USFM греческого Даниила и 151-го псалма: книг справочника у них нет,

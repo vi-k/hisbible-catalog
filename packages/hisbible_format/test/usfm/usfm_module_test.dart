@@ -1170,6 +1170,51 @@ void main() {
       ]);
     });
 
+    test('a book of a title equal to its name and a figure is skipped', () {
+      // Как `98-OTHwolmbs.usfm`: заглавие повторяет `\h`, дальше одна карта.
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id OTH Maps\n\\h KartYii\n\\mt1 KartYii\n'
+              '\\m \\fig Map|src="map.jpg" size="col"\\fig*\n',
+        ),
+      ]);
+
+      expect(books.preface, isEmpty);
+      expect(books.warnings, ['OTH: no text in a.usfm, skipped']);
+    });
+
+    test('a title article left empty before a periph is dropped', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id OTH\n\\h Other\n\\mt1 Other\n\\periph Epistle\n\\p Text.\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Epistle'),
+        (IntroKind.paragraph, 'Text.'),
+      ]);
+      expect(books.warnings, ['OTH: preface articles from a.usfm: 1']);
+    });
+
+    test('an empty article goes with its author', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id OTH\n\\periph Empty|x-author="Ann"\n\\periph Full\n'
+              '\\p Text.\n\\periph Last|x-author="Bob"\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Full'),
+        (IntroKind.paragraph, 'Text.'),
+      ]);
+      expect(books.warnings, ['OTH: preface articles from a.usfm: 1']);
+    });
+
     test('a second copy of a periph book is skipped', () {
       final books = readUsfmBooks([
         _file('a.usfm', '\\id GLO\n\\h Glossary\n\\p First.\n'),
