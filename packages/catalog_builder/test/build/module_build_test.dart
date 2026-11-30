@@ -236,12 +236,12 @@ void main() {
       _translation(ot: 31),
       zip({
         'GEN.usfm': _usfm('GEN', [31]),
-        'XXA.usfm': _usfm('XXA', [10]),
+        'ZZZ.usfm': _usfm('ZZZ', [10]),
       }),
     );
 
     final module = built(outcome);
-    expect(module.warnings, [contains('XXA')]);
+    expect(module.warnings, [contains('ZZZ')]);
     final bible = BibleModule.open(out());
     addTearDown(bible.close);
     expect([for (final b in bible.books) b.code], ['GEN']);
@@ -257,7 +257,11 @@ void main() {
       }),
     );
 
-    expect(built(outcome).warnings, ['XXA: not in the book catalog, skipped']);
+    // `XXA` — книга без стихов: её стихи выбрасываются, а текста нет.
+    expect(built(outcome).warnings, [
+      'XXA: verses dropped: 10',
+      'XXA: no text in XXA.usfm, skipped',
+    ]);
   });
 
   test('Greek Daniel and psalm 151 count in the Old Testament', () {

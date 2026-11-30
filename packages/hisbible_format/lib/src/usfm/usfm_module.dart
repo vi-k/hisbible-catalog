@@ -57,10 +57,12 @@ final class UsfmBooks {
   });
 
   /// Предисловие модуля: части вступления файла `\id FRT` (вводные
-  /// страницы издания); нет файла — пусто.
+  /// страницы издания), за ними статьи книг без стихов в порядке
+  /// [periphBookCodes]; нет таких файлов — пусто.
   final List<UsfmIntro> preface;
 
-  /// Сноски предисловия: на них ссылаются знаки сносок в [preface].
+  /// Сноски предисловия по порядку: на них ссылаются знаки сносок
+  /// в [preface]; номера у всех разные.
   final List<UsfmNote> prefaceNotes;
 
   /// Книги в порядке чтения; [ordered] ставит их в порядок модуля.
@@ -111,6 +113,26 @@ final class UsfmBooks {
   }
 }
 
+/// Коды книг USFM без стихов — введений, глоссария, указателей и приложений
+/// издания. Их текст — статьи предисловия модуля после статей `FRT`, в этом
+/// порядке ([readUsfmBooks]).
+const List<String> periphBookCodes = [
+  'INT',
+  'BAK',
+  'OTH',
+  'CNC',
+  'GLO',
+  'TDX',
+  'NDX',
+  'XXA',
+  'XXB',
+  'XXC',
+  'XXD',
+  'XXE',
+  'XXF',
+  'XXG',
+];
+
 /// Разбирает [files] по порядку имён; книга без номера в справочнике,
 /// без `\id`, без стихов или повторная пропускается и попадает в
 /// [UsfmBooks.warnings]. Файл `\id FRT` (вводные страницы издания) — не
@@ -118,6 +140,15 @@ final class UsfmBooks {
 /// и [UsfmBooks.prefaceNotes], а стихи в нём выбрасываются
 /// с предупреждением. [onProgress] — доля прочитанных
 /// файлов от 0 до 1.
+///
+/// Файл с кодом из [periphBookCodes] — тоже не книга: его текст
+/// (`parseUsfm` с `periph: true`) — статьи предисловия после частей `FRT`.
+/// Если текст не начат `\periph`, первая статья называется строкой `\h`
+/// книги, без неё — `\toc2`, `\toc1`, иначе кодом. Стихи такой книги
+/// выбрасываются с предупреждением и считаются в
+/// [UsfmBooks.skippedVerses]; книга без текста или повторная пропускается.
+/// Номера сносок каждой такой книги идут после номеров сносок `FRT`
+/// и таких книг перед ней.
 ///
 /// Греческий Даниил (`DAG`) и 151-й псалом (`PS2`) своих книг
 /// в справочнике не имеют (слово владельца 2026-11-23):
@@ -140,9 +171,12 @@ UsfmBooks readUsfmBooks(
   final numbers = <int>{};
   List<UsfmIntro>? preface;
   var prefaceNotes = const <UsfmNote>[];
+  // Книги без стихов, разобранные с `periph: true`, по коду.
+  final articles = <String, UsfmBook>{};
   final greek = <String, UsfmBook>{};
   for (final (index, file) in sorted.indexed) {
-    final usfm = parseUsfm(decodeUsfm(file.bytes));
+    final text = decodeUsfm(file.bytes);
+    final usfm = parseUsfm(text);
     final code = usfm.code;
     final number = BookCatalog.numberOfCode(code);
     final info = number == null ? null : BookCatalog.byNumber(number);
@@ -165,6 +199,24 @@ UsfmBooks readUsfmBooks(
           warnings.add('$code: verses dropped: ${usfm.verses.length}');
         }
         _noteControls(usfm, warnings);
+      }
+    } else if (periphBookCodes.contains(code)) {
+      final verses = usfm.verses.length;
+      if (verses > 0) {
+        warnings.add('$code: verses dropped: $verses');
+        skippedVerses += verses;
+      }
+      if (articles.containsKey(code)) {
+        warnings.add('$code: second copy in ${file.name}, skipped');
+      } else {
+        final periph = parseUsfm(text, periph: true);
+        if (periph.intros.isEmpty) {
+          warnings.add('$code: no text in ${file.name}, skipped');
+        } else {
+          articles[code] = periph;
+          warnings.add('$code: preface articles from ${file.name}');
+          _noteControls(periph, warnings);
+        }
       }
     } else if ((code == _greekDaniel || code == _psalm151) &&
         usfm.verses.isNotEmpty) {
@@ -189,16 +241,69 @@ UsfmBooks readUsfmBooks(
   }
   final daniel = _addGreekDaniel(greek[_greekDaniel], books, numbers, warnings);
   final psalm = _addPsalm151(greek[_psalm151], books, warnings);
+  // Статьи книг без стихов — после частей `FRT`, по порядку
+  // [periphBookCodes]; номера сносок каждой книги сдвинуты за наибольший
+  // из уже взятых.
+  final parts = [...?preface];
+  final notes = [...prefaceNotes];
+  var lastNote = 0;
+  for (final note in notes) {
+    lastNote = note.id > lastNote ? note.id : lastNote;
+  }
+  for (final code in periphBookCodes) {
+    final book = articles[code];
+    if (book == null) {
+      continue;
+    }
+    final shift = lastNote;
+    for (final part in _articleParts(book)) {
+      parts.add(
+        UsfmIntro(kind: part.kind, nodes: _shiftNotes(part.nodes, shift)),
+      );
+    }
+    for (final note in book.notes) {
+      final id = note.id + shift;
+      notes.add(
+        UsfmNote(
+          id: id,
+          chapter: note.chapter,
+          verse: note.verse,
+          kind: note.kind,
+          caller: note.caller,
+          nodes: _shiftNotes(note.nodes, shift),
+        ),
+      );
+      lastNote = id > lastNote ? id : lastNote;
+    }
+  }
 
   return UsfmBooks(
     books: books,
     skippedVerses: skippedVerses + daniel.skipped + psalm.skipped,
     movedVerses: daniel.moved + psalm.moved,
     warnings: warnings,
-    preface: preface ?? const [],
-    prefaceNotes: prefaceNotes,
+    preface: parts,
+    prefaceNotes: notes,
   );
 }
+
+// Части статей книги без стихов [book]: если текст не начат `\periph`,
+// перед ним — название статьи: `\h`, `\toc2`, `\toc1` или код книги.
+List<UsfmIntro> _articleParts(UsfmBook book) => [
+  if (book.intros.first.kind != IntroKind.article)
+    UsfmIntro(
+      kind: IntroKind.article,
+      nodes: [
+        TextRun(
+          _filled(book.header) ??
+              _filled(book.toc2) ??
+              _filled(book.toc1) ??
+              book.code,
+        ),
+      ],
+    ),
+  ...book.intros,
+];
 
 // Коды USFM греческого Даниила и 151-го псалма: книг справочника у них нет,
 // их текст [readUsfmBooks] раскладывает по другим книгам.
@@ -604,10 +709,21 @@ XtStats _write(
   }
 
   final xt = XtStats();
+  // Места `\xt` предисловия — ссылки, как в заголовках и сносках книг.
+  // Своей книги у предисловия нет: место без названия книги остаётся
+  // текстом.
+  List<MarkupNode> linked(List<MarkupNode> nodes) => resolveXtLinks(
+    nodes,
+    names,
+    book: 0,
+    chapter: 0,
+    exists: exists,
+    stats: xt,
+  );
   final writer = ModuleWriter.create(path, meta);
   try {
     for (final part in preface) {
-      writer.addPreface(part.kind, writeMarkup(part.nodes));
+      writer.addPreface(part.kind, writeMarkup(linked(part.nodes)));
     }
     // Сноски предисловия — первыми, со своими номерами; номера сносок книг
     // идут после них.
@@ -617,7 +733,7 @@ XtStats _write(
         note.id,
         note.kind,
         note.caller,
-        writeMarkup(note.nodes),
+        writeMarkup(linked(note.nodes)),
       );
       noteOffset = note.id > noteOffset ? note.id : noteOffset;
     }

@@ -37,12 +37,16 @@ void main() {
       _file('a.usfm', _book('GEN')),
       _file('c.usfm', _book('GLO')),
       _file('d.usfm', '\\c 1\n\\p\n\\v 1 No id.\n'),
+      _file('e.usfm', _book('ZZZ')),
     ]);
 
     expect(books.books.map((book) => book.number), [10, 20]);
     expect(
       books.warnings,
-      containsAll(['GLO: not in the book catalog, skipped']),
+      containsAll([
+        'GLO: no text in c.usfm, skipped',
+        'ZZZ: not in the book catalog, skipped',
+      ]),
     );
     expect(books.warnings, contains(r'd.usfm: no \id, skipped'));
   });
@@ -1000,5 +1004,239 @@ void main() {
       _file('01-GEN.usfm', _book('GEN')),
     ]);
     expect(books.warnings, ['FRT: control characters dropped: U+0094 1']);
+  });
+
+  group('books without verses', () {
+    // Статьи предисловия: название, за ним простой текст частей.
+    List<List<String?>> articles(BibleModule module) => [
+      for (final article in module.prefaceArticles())
+        [
+          article.title,
+          for (final part in article.parts) plainText(parseMarkup(part.text)),
+        ],
+    ];
+
+    // Части предисловия из [readUsfmBooks]: вид и простой текст.
+    List<(IntroKind, String)> parts(UsfmBooks books) => [
+      for (final part in books.preface) (part.kind, plainText(part.nodes)),
+    ];
+
+    T withModule<T>(UsfmBooks books, T Function(BibleModule module) read) {
+      final path = '${dir.path}/periph.hb';
+      writeUsfmModule(path, _meta('en'), books);
+      final module = BibleModule.open(path);
+      try {
+        return read(module);
+      } finally {
+        module.close();
+      }
+    }
+
+    test('periph books become articles after FRT in code order', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id GLO\n\\h Glossary\n\\p \\k Abba\\k* Father.\n'),
+        _file('b.usfm', '\\id FRT\n\\periph Preface\n\\ip Front.\n'),
+        _file('c.usfm', '\\id INT\n\\h Introduction\n\\ip Intro.\n'),
+        _file('d.usfm', _book('MRK')),
+      ]);
+
+      expect(
+        books.warnings,
+        isNot(contains(contains('not in the book catalog'))),
+      );
+      expect(books.warnings, contains('GLO: preface articles from a.usfm'));
+      expect(withModule(books, articles), [
+        ['Preface', 'Front.'],
+        ['Introduction', 'Intro.'],
+        ['Glossary', 'Abba Father.'],
+      ]);
+    });
+
+    test('an article title falls back to toc2, toc1 and the code', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id XXB\n\\toc1 Long B\n\\toc2 Short\n\\p B.\n'),
+        _file('b.usfm', '\\id XXC\n\\toc1 Long\n\\p C.\n'),
+        _file('c.usfm', '\\id XXE\n\\p E.\n'),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Short'),
+        (IntroKind.paragraph, 'B.'),
+        (IntroKind.article, 'Long'),
+        (IntroKind.paragraph, 'C.'),
+        (IntroKind.article, 'XXE'),
+        (IntroKind.paragraph, 'E.'),
+      ]);
+    });
+
+    test(
+      r'a periph book opening with \periph has no title article of its own',
+      () {
+        final books = readUsfmBooks([
+          _file(
+            'a.usfm',
+            '\\id OTH\n\\h Other\n\\periph Epistle Dedicatory\n\\p Text.\n',
+          ),
+        ]);
+
+        expect(parts(books), [
+          (IntroKind.article, 'Epistle Dedicatory'),
+          (IntroKind.paragraph, 'Text.'),
+        ]);
+      },
+    );
+
+    test('a periph book without text is skipped', () {
+      final books = readUsfmBooks([
+        _file('f.usfm', '\\id XXF\n\\c 1\n\\p\n\\v 1 Gone\n'),
+      ]);
+
+      expect(books.preface, isEmpty);
+      expect(books.skippedVerses, 1);
+      expect(books.warnings, [
+        'XXF: verses dropped: 1',
+        'XXF: no text in f.usfm, skipped',
+      ]);
+    });
+
+    test('a second copy of a periph book is skipped', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id GLO\n\\h Glossary\n\\p First.\n'),
+        _file('b.usfm', '\\id GLO\n\\h Glossary\n\\p Second.\n'),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Glossary'),
+        (IntroKind.paragraph, 'First.'),
+      ]);
+      expect(books.warnings, contains('GLO: second copy in b.usfm, skipped'));
+    });
+
+    test('notes of articles follow FRT notes and come before book notes', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id FRT\n\\ip Front\\f + \\ft front\\f*.\n'),
+        _file(
+          'b.usfm',
+          '\\id GLO\n\\h Glossary\n'
+              '\\p A\\f + \\ft glossary one\\f* B\\f + \\ft glossary two\\f*.\n',
+        ),
+        _file('c.usfm', _book('MRK', verse: r'Verse\f + \ft mark\f*.')),
+      ]);
+      final mark = BookCatalog.numberOfCode('MRK')!;
+
+      withModule(books, (module) {
+        final notes = module.prefaceFootnotes();
+        expect(notes.map((note) => note.id), [1, 2, 3]);
+        expect(notes[1].text, 'glossary one');
+        final glossary = module.prefaceArticles().singleWhere(
+          (article) => article.title == 'Glossary',
+        );
+        expect(
+          parseMarkup(glossary.parts.single.text)
+              .whereType<FootnoteRef>()
+              .map((ref) => ref.id),
+          [2, 3],
+        );
+        final markNote = module.footnotes(mark, 1).single;
+        expect(markNote.id, greaterThan(3));
+        expect(markNote.text, 'mark');
+        expect(
+          module.chapter(mark, 1).single.text,
+          contains('<f id="${markNote.id}"'),
+        );
+      });
+    });
+
+    const markUsfm =
+        '\\id MRK\n\\h Mark\n\\c 1\n\\p\n\\v 1 One.\n\\v 2 Two.\n'
+        '\\v 3 Three.\n';
+
+    test('places in articles and their notes become links', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', markUsfm),
+        _file(
+          'b.usfm',
+          '\\id GLO\n\\h Glossary\n'
+              r'\p See \xt Mark 1:2\xt*; \xt 1:3\xt*; \xt Gen 1:1\xt*.\f + '
+              '\\ft Also \\xt Mark 1:3\\xt*.\\f*\n',
+        ),
+      ]);
+      final path = '${dir.path}/links.hb';
+
+      final xt = writeUsfmModule(path, _meta('en'), books);
+
+      // В Марке `\xt` нет: все ссылки — из статьи глоссария и её сноски.
+      expect(xt.linked, 2);
+      final module = BibleModule.open(path);
+      try {
+        final text = module.prefaceArticles().single.parts.single.text;
+        expect(text, contains('<x r="MRK.1.2">Mark 1:2</x>'));
+        expect(text, contains('; 1:3; Gen 1:1.'));
+        expect('<x '.allMatches(text), hasLength(1));
+        expect(
+          module.prefaceFootnotes().single.text,
+          contains('<x r="MRK.1.3">Mark 1:3</x>'),
+        );
+      } finally {
+        module.close();
+      }
+    });
+
+    test('places in FRT parts become links too', () {
+      final books = readUsfmBooks([
+        _file(
+          '00-FRT.usfm',
+          '\\id FRT\n\\ip See \\xt Mark 1:2\\xt*; \\xt 1:3\\xt*.\\f + '
+              '\\ft Also \\xt Mark 1:3\\xt*.\\f*\n',
+        ),
+        _file('01-MRK.usfm', markUsfm),
+      ]);
+      final path = '${dir.path}/frt.hb';
+
+      final xt = writeUsfmModule(path, _meta('en'), books);
+
+      expect(xt.linked, 2);
+      final module = BibleModule.open(path);
+      try {
+        final text = module.preface().single.text;
+        expect(text, contains('See <x r="MRK.1.2">Mark 1:2</x>; 1:3.'));
+        expect(
+          module.prefaceFootnotes().single.text,
+          contains('<x r="MRK.1.3">Mark 1:3</x>'),
+        );
+      } finally {
+        module.close();
+      }
+    });
+
+    test('a table of an article survives the module', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id MAT\n\\h Matiu\n\\c 2\n\\p\n\\v 13 Text.\n'),
+        _file(
+          'b.usfm',
+          '\\id XXD\n\\s1 January\n'
+              '\\tr \\tc1 1 \\tc2 \\xt Matiu 1:1–2:12\\xt*\n'
+              '\\tr \\tc1 2 \\tc2 Matiu 2:13\n\\p After\n',
+        ),
+      ]);
+      final matthew = BookCatalog.numberOfCode('MAT')!;
+
+      withModule(books, (module) {
+        final article = module.prefaceArticles().single;
+        expect(article.title, 'XXD');
+        expect(article.parts.map((part) => part.kind), [
+          IntroKind.title,
+          IntroKind.paragraph,
+          IntroKind.paragraph,
+        ]);
+        final table = parseMarkup(article.parts[1].text);
+        expect(table.whereType<TableRow>(), hasLength(2));
+        expect(table.whereType<TableCell>(), hasLength(4));
+        expect(
+          table.whereType<CrossrefLink>().single.target,
+          RefRange(VerseRef(matthew, 1, 1), VerseRef(matthew, 2, 12)),
+        );
+      });
+    });
   });
 }

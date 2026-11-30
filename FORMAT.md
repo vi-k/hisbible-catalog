@@ -62,7 +62,7 @@ CREATE TABLE intros (            -- optional, bible only
   position INTEGER NOT NULL,     -- order in the book, from 0
   kind TEXT NOT NULL,            -- title | paragraph | item | article | author
                                  -- | bookTitle | bookSubtitle
-  text TEXT NOT NULL,            -- markup
+  text TEXT NOT NULL,            -- markup; <tr/> and <td/> only in the preface
   PRIMARY KEY (book, position)
 ) WITHOUT ROWID;
 CREATE TABLE verse_labels (      -- optional, bible only
@@ -210,22 +210,32 @@ Notes:
 - Rows of `intros` with `book` `FRT` are the preface of the module: the front
   matter of the edition, which stands before all books — a title page, a
   foreword. `FRT` is the USFM code of front matter; there is no such row in
-  `books`. The preface has the same kinds of parts in `position` order. A
-  reader shows it apart from the text, not before a book; a reader that does
-  not know it never asks for the book `FRT`.
+  `books`. The preface has the same kinds of parts in `position` order. A reader
+  shows it apart from the text, not before a book; a reader that does not know
+  it never asks for the book `FRT`. A part of the preface, like the text of a
+  verse, may carry links to places `<x>` and the rows and cells of a table,
+  `<tr/>` and `<td/>`; a table ends with its part, and a reader that does not
+  draw tables in the preface treats the tags as "Markup" says. A book
+  introduction has no tables.
 - Footnotes of the preface are rows of `footnotes` with `book` `FRT`,
   `chapter` 0 and `verse` 0; the `<f id>` in the preface refers to them. Their
   `id` differs from the ids of footnotes of books. A reader that does not know
   them never asks for the book `FRT` and shows the preface without its
   footnotes.
 - The preface may be split into articles, each under its own name. A part of
-  kind `article` is the name of an article: the article is the parts after it
-  up to the next `article` part. Parts before the first name form an article
-  without a name. A reader that does not know the kind skips the names and
-  shows the preface as one text. A book introduction has no `article` parts.
-  In USFM an article starts with `\periph <name>` in the `FRT` file;
-  attributes after `|` other than `x-author` (below) are dropped, and
-  `\periph` in a book is read as a title.
+  kind `article` is the name of an article: the article is the parts after it up
+  to the next `article` part. Parts before the first name form an article
+  without a name. A reader that does not know the kind skips the names and shows
+  the preface as one text. A book introduction has no `article` parts. In USFM
+  an article starts with `\periph <name>` in the `FRT` file; attributes after
+  `|` other than `x-author` (below) are dropped, and `\periph` in a book of the
+  Bible is read as a title. Books of USFM without verses give articles too,
+  after those of `FRT` and in this order: `INT`, `BAK`, `OTH`, `CNC`, `GLO`,
+  `TDX`, `NDX`, `XXA` to `XXG`. The text of such a book (a glossary, an
+  introduction, an appendix of the edition) is an article named by the `\h` line
+  of the book, or else by `\toc2`, `\toc1` or the code of the book; a book whose
+  text starts with `\periph` takes the name from it. `\periph` inside such a
+  book starts a new article as in `FRT`; verses of the book are dropped.
 - A part of kind `author` right after the name of an article names its author,
   for an article that is not by the author of the module. It is not a part of
   the text of the article: a reader may show it beside the name. In USFM it is
@@ -405,7 +415,7 @@ tags. Everything outside tags is text as is; whitespace is significant.
 | `<qt>…</qt>` | quotation |
 | `<n>…</n>` | note inside the text |
 | `<h>…</h>` | heading inside the text |
-| `<b>…</b>` | bold (USFM `\bd`; `\bdit` is `<b><em>…</em></b>`) |
+| `<b>…</b>` | bold (USFM `\bd`, and `\k` — a keyword, such as a term of a glossary; `\bdit` is `<b><em>…</em></b>`) |
 | `<sc>…</sc>` | small capitals (USFM `\sc`) |
 | `<rq>…</rq>` | the source of a quotation (USFM `\rq`), such as `Isaiah 7:14` after a quotation from it; places in it are `<x>` links; a reader sets it in smaller type at the end of the line |
 | `<w s="H7225 H853" m="HNcfsa">…</w>` | a word with Strong numbers (`s`, space separated) and morphology (`m`); both attributes are optional |
