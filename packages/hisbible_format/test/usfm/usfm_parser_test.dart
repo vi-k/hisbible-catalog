@@ -1224,6 +1224,56 @@ void main() {
       expect(parts(book), [(IntroKind.paragraph, 'Kept.')]);
     });
 
+    test('no-break and blank keep a periph part and end its styles', () {
+      final book = parseUsfm(
+        '\\id GLO\n\\p a \\bd b\n\\nb c\n\\b\nd\n\\p e\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.paragraph, 'a b c d'),
+        (IntroKind.paragraph, 'e'),
+      ]);
+      final bold = book.intros.first.nodes.whereType<StyledSpan>().single;
+      expect(plainText(bold.children).trim(), 'b');
+    });
+
+    test('headings of a periph book are titles, a chapter label is silent', () {
+      final book = parseUsfm(
+        '\\id XXA\n\\d Psalm\n\\cp 2\n\\r Mark 1:1\n\\p Text\n\\mte1 End\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.title, 'Psalm'),
+        (IntroKind.title, 'Mark 1:1'),
+        (IntroKind.paragraph, 'Text'),
+        (IntroKind.title, 'End'),
+      ]);
+    });
+
+    test('a periph table pads a row and keeps header and aligned cells', () {
+      final book = parseUsfm(
+        '\\id TDX\n\\tr \\th1 Topic \\th2 Places\n\\tr \\tc2 Mark 1:1\n'
+        '\\tr \\tc1 Love \\tcr2 5\n',
+        periph: true,
+      );
+      expect(book.intros.single.nodes, [
+        const TableRow(),
+        const TableCell(header: true),
+        const TextRun('Topic'),
+        const TableCell(header: true),
+        const TextRun('Places'),
+        const TableRow(),
+        const TableCell(),
+        const TableCell(),
+        const TextRun('Mark 1:1'),
+        const TableRow(),
+        const TableCell(),
+        const TextRun('Love'),
+        const TableCell(align: ParagraphAlign.end),
+        const TextRun('5'),
+      ]);
+    });
+
     test('FRT without periph keeps its old parts', () {
       final book = parseUsfm('\\id FRT\n\\p Lost\n\\ip Kept\n');
       expect(parts(book), [(IntroKind.paragraph, 'Kept')]);

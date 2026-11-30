@@ -1383,7 +1383,7 @@ final class _Parser {
   void _periphTable(String name, int? digit) {
     if (_table case final table? when identical(_target, table.content)) {
       // Знаковые маркеры прошлой ячейки кончаются с ней.
-      _setTarget(_Target.intro, table.content);
+      _target.closeAll();
     } else {
       _table = _startIntro(IntroKind.paragraph);
       _rowStart = false;
