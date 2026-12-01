@@ -79,9 +79,11 @@ USFM inside the verse; the edition makes it a footnote.
   here is 1:10 in the English numbering.
 - The front pages (`usfm/00-FRT.usfm`) are the translator's preface from the
   home page of the website, without the paragraph that asks for donations and
-  gives bank details; the prefaces of the three printed volumes, the last one
-  with the list of abbreviations of the books and the table of 2 Peter 1:3–11
-  given column by column; and the glossary of key terms, each term in bold.
+  gives bank details (the website draws the bullets of its list, and the module
+  has them in the text, «• », as the preface to «Послания апостолов» has them
+  on the website); the prefaces of the three printed volumes, the last one with
+  the list of abbreviations of the books and the table of 2 Peter 1:3–11 given
+  column by column; and the glossary of key terms, each term in bold.
 
 ## Cross-references
 
