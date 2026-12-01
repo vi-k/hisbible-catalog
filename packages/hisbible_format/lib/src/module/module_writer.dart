@@ -66,31 +66,49 @@ final class ModuleWriter {
   bool _introsCreated = false;
   bool _verseLabelsCreated = false;
   bool _verseNumbersCreated = false;
+  bool _chapterSchemesCreated = false;
   int _bookPosition = 0;
   bool _paragraphs = false;
   bool _closed = false;
 
   /// Добавляет книгу [number]; порядок книг — порядок вызовов.
   ///
-  /// Цвет книги в файл не пишется: столбец `color` остаётся пустым.
+  /// [chapterSchemes] — главы, которые считают стихи не так, как книга:
+  /// глава → схема; глава со схемой книги [scheme] строки не получает.
+  /// Таблицу `chapter_schemes` файл получает при первой такой главе. Цвет
+  /// книги в файл не пишется: столбец `color` остаётся пустым.
   void addBook({
     required int number,
     required String shortName,
     required String longName,
     String? title,
     required VerseScheme scheme,
+    Map<int, VerseScheme> chapterSchemes = const {},
   }) {
     _checkType(ModuleType.bible);
     _bookPosition++;
+    final code = BookCatalog.codeOf(number);
     _statement('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?)').execute([
       _bookPosition,
-      BookCatalog.codeOf(number),
+      code,
       shortName,
       longName,
       title,
       scheme.name,
       null,
     ]);
+    for (final MapEntry(key: chapter, value: own) in chapterSchemes.entries) {
+      if (own == scheme) {
+        continue;
+      }
+      if (!_chapterSchemesCreated) {
+        _db.execute(chapterSchemesTable.create);
+        _chapterSchemesCreated = true;
+      }
+      _statement(
+        'INSERT INTO chapter_schemes (book, chapter, scheme) VALUES (?, ?, ?)',
+      ).execute([code, chapter, own.name]);
+    }
   }
 
   /// Добавляет кусок стиха в разметке формата: от [verse] с частью [part]

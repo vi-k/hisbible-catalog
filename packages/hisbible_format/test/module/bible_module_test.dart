@@ -476,6 +476,83 @@ void main() {
     expect(plain.verseNumbers(10, 1), isEmpty);
   });
 
+  test('chapter schemes are read with their book and empty without them', () {
+    final hosea = BookCatalog.numberOfCode('HOS')!;
+    ModuleWriter.create(path, _meta)
+      ..addBook(
+        number: hosea,
+        shortName: 'Hos',
+        longName: 'Hosea',
+        scheme: VerseScheme.rsc,
+        // Глава 3 со схемой книги строки не получает.
+        chapterSchemes: const {
+          2: VerseScheme.org,
+          1: VerseScheme.org,
+          3: VerseScheme.rsc,
+        },
+      )
+      ..addBook(
+        number: 10,
+        shortName: 'Gen',
+        longName: 'Genesis',
+        scheme: VerseScheme.eng,
+      )
+      ..addVerse(hosea, 1, 1, 'a')
+      ..addVerse(hosea, 2, 1, 'b')
+      ..addVerse(hosea, 3, 1, 'c')
+      ..addVerse(10, 1, 1, 'd')
+      ..finish();
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.book(hosea)!.chapterSchemes, const {
+      1: VerseScheme.org,
+      2: VerseScheme.org,
+    });
+    expect(module.book(10)!.chapterSchemes, isEmpty);
+    expect(module.schemes.chapters, {
+      hosea: const {1: VerseScheme.org, 2: VerseScheme.org},
+    });
+    expect(module.schemes.ofChapter(hosea, 2), VerseScheme.org);
+    expect(module.schemes.ofChapter(hosea, 3), VerseScheme.rsc);
+
+    // Модуль без таблицы `chapter_schemes` читается, схем глав в нём нет.
+    final plainPath = '${dir.path}/plain.hb';
+    writeSample(plainPath);
+    final plain = BibleModule.open(plainPath);
+    addTearDown(plain.close);
+    expect(plain.schemes.chapters, isEmpty);
+    final db = sqlite3.open(plainPath);
+    addTearDown(db.close);
+    expect(
+      db.select(
+        "SELECT name FROM sqlite_master WHERE name = 'chapter_schemes'",
+      ),
+      isEmpty,
+    );
+  });
+
+  test('chapter schemes skip unknown schemes and chapters without verses', () {
+    writeSample(path);
+    sqlite3.open(path)
+      ..execute(
+        'CREATE TABLE chapter_schemes (book TEXT NOT NULL, '
+        'chapter INTEGER NOT NULL, scheme TEXT NOT NULL, '
+        'PRIMARY KEY (book, chapter)) WITHOUT ROWID',
+      )
+      ..execute(
+        "INSERT INTO chapter_schemes VALUES ('PSA', 3, 'org'), "
+        "('PSA', 4, 'org'), ('GEN', 1, 'xyz'), ('EXO', 1, 'org')",
+      )
+      ..close();
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.schemes.chapters, {
+      230: const {3: VerseScheme.org},
+    });
+  });
+
   test('replaceFootnotes swaps footnotes of a copy', () {
     writeSample(path);
     final copy = '${dir.path}/copy.hb';

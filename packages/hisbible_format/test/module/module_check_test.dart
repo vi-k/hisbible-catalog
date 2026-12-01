@@ -142,6 +142,22 @@ void main() {
     );
   });
 
+  test('a chapter_schemes table without a column breaks the file', () {
+    final broken = '${dir.path}/broken-chapter-schemes.hb';
+    writeBibleFixture(
+      broken,
+      books: const [FixtureBook(10, 'Быт')],
+      verses: const {(10, 1, 1): 'В начале'},
+    );
+    sqlite3.open(broken)
+      ..execute('CREATE TABLE chapter_schemes (book TEXT, chapter INTEGER)')
+      ..close();
+    expect(
+      checkModuleFile(broken),
+      const MissingColumn('chapter_schemes', 'scheme'),
+    );
+  });
+
   test('rejects foreign and newer files', () {
     final text = '${dir.path}/text.hb';
     File(text).writeAsStringSync('not a database at all, just some text\n');

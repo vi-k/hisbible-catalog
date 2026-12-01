@@ -153,6 +153,23 @@ CREATE TABLE books (
 )''',
 );
 
+/// Таблица `chapter_schemes`: главы, которые считают стихи не так, как их
+/// книга (`books.scheme`), и их схемы.
+///
+/// Необязательная, только у Библии: в [tablesOf] её нет, писатель создаёт её
+/// при первой такой главе, читатель смотрит, есть ли она в файле.
+const SchemaTable chapterSchemesTable = (
+  name: 'chapter_schemes',
+  columns: ['book', 'chapter', 'scheme'],
+  create: '''
+CREATE TABLE chapter_schemes (
+  book TEXT NOT NULL,
+  chapter INTEGER NOT NULL,
+  scheme TEXT NOT NULL,
+  PRIMARY KEY (book, chapter)
+) WITHOUT ROWID''',
+);
+
 /// Таблица `verses`: куски стихов Библии в порядке главы.
 ///
 /// Кусок идёт от `verse`/`part` до `verse_end`/`part_end`; `part` — буква
@@ -396,10 +413,20 @@ List<SchemaTable> tablesOf(ModuleType type, {int version = formatVersion}) =>
     };
 
 /// Необязательные таблицы Библии версии формата [version]: `intros`,
-/// `verse_labels` и `verse_numbers`.
+/// `verse_labels`, `verse_numbers` и `chapter_schemes`.
 List<SchemaTable> optionalBibleTablesOf(int version) => version == 1
-    ? const [introsTable, verseLabelsTableV1, verseNumbersTableV1]
-    : const [introsTable, verseLabelsTable, verseNumbersTable];
+    ? const [
+        introsTable,
+        verseLabelsTableV1,
+        verseNumbersTableV1,
+        chapterSchemesTable,
+      ]
+    : const [
+        introsTable,
+        verseLabelsTable,
+        verseNumbersTable,
+        chapterSchemesTable,
+      ];
 
 /// Индексы модуля типа [type]; создаются после записи данных.
 List<String> indexesOf(ModuleType type) => switch (type) {

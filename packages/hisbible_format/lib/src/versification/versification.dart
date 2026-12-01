@@ -135,6 +135,47 @@ final class Versification {
     });
   }
 
+  /// Переводит место [ref] Библии со схемами [schemes] в каноническую
+  /// схему: по схеме его главы ([BookSchemes.ofChapter]), Молитва Манассии —
+  /// по [BookSchemes.manasseh].
+  VerseRef toCanonicalIn(VerseRef ref, BookSchemes schemes) => toCanonical(
+    ref,
+    schemes.ofChapter(ref.book, ref.chapter),
+    manasseh: schemes.manasseh,
+  );
+
+  /// Переводит каноническое место [ref] в нумерацию Библии со схемами
+  /// [schemes]: по схеме книги места ([BookSchemes.of]), Молитва Манассии —
+  /// по [BookSchemes.manasseh].
+  ///
+  /// У книги с главами своей схемы ([BookSchemes.chapters]) место по схеме
+  /// книги годно, только если попало в главу той же схемы. Иначе схемы
+  /// глав пробуются по очереди, и место берёт первая, чья глава его
+  /// принимает: у Осии со схемой `rsc` и главами 1–2 `org` канонический
+  /// Ос 1:10 — Ос 2:1, а Ос 11:12 — Ос 11:12. Не принимает ни одна — место
+  /// по схеме книги.
+  VerseRef fromCanonicalIn(VerseRef ref, BookSchemes schemes) {
+    final book = ref.book;
+    final scheme = schemes.of(book);
+    final manasseh = schemes.manasseh;
+    final place = fromCanonical(ref, scheme, manasseh: manasseh);
+    final chapters = schemes.chapters[book];
+    if (chapters == null ||
+        place.book != book ||
+        schemes.ofChapter(book, place.chapter) == scheme) {
+      return place;
+    }
+    for (final other in {...chapters.values}..remove(scheme)) {
+      final there = fromCanonical(ref, other, manasseh: manasseh);
+      if (there.book == book &&
+          schemes.ofChapter(book, there.chapter) == other) {
+        return there;
+      }
+    }
+
+    return place;
+  }
+
   // Место Молитвы Манассии в 2 Пар схемы [from] у перевода с домом молитвы
   // [home] — в книге MAN; `null` — [ref] не в молитве или карта его
   // не знает. Начало 2 Пар 37 (стих 0) — начало книги MAN.
@@ -252,7 +293,9 @@ final class Versification {
 
   /// Сомнения в схемах [schemes] книг модуля с последними стихами глав
   /// [chapters]; [russianFlag] и [preferred] — как у [detect], книги
-  /// [settled] (схема задана руками) не проверяются. Сомнительна книга, где:
+  /// [settled] (схема задана руками) и книги с главами своей схемы
+  /// ([BookSchemes.chapters]: их тоже задают руками) не проверяются.
+  /// Сомнительна книга, где:
   ///
   /// - схема совпала меньше чем на 95% глав ([SchemeDoubt.weak]), а у другой
   ///   схемы длины глав другие. Глава, чей последний стих меньше, чем у любой
@@ -280,6 +323,7 @@ final class Versification {
     for (final MapEntry(key: book, value: lasts) in chapters.entries) {
       if (_VrsTable._mappedCode(book) == null ||
           settled.contains(book) ||
+          schemes.chapters[book]?.isNotEmpty == true ||
           lasts.isEmpty) {
         continue;
       }

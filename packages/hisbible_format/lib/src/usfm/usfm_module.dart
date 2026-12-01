@@ -619,6 +619,10 @@ UsfmBook _slice(
 /// Схему нумерации каждой книги запись распознаёт по последним стихам глав
 /// (`Versification.detect`); [schemes] — книги, чью схему задали руками:
 /// номер книги → схема. Схема из [schemes] побеждает распознанную.
+/// [chapterSchemes] — главы, которые считают стихи не так, как их книга:
+/// номер книги → глава → схема (`chapter_schemes`, `BookSchemes.chapters`);
+/// их задают только руками. Книги, которой в модуле нет, ни [schemes],
+/// ни [chapterSchemes] не добавляют.
 ///
 /// Файл `.part` и проверку модуля вызывающий ведёт сам. При ошибке бросает,
 /// файл уже закрыт через [ModuleWriter.abort].
@@ -628,6 +632,7 @@ XtStats writeUsfmModule(
   UsfmBooks books, {
   Map<int, VerseScheme> schemes = const {},
   XtStats? prefaceXt,
+  Map<int, Map<int, VerseScheme>> chapterSchemes = const {},
   void Function(double fraction)? onProgress,
 }) {
   final language = meta.language;
@@ -643,6 +648,7 @@ XtStats writeUsfmModule(
     language: language,
     schemes: schemes,
     prefaceXt: prefaceXt,
+    chapterSchemes: chapterSchemes,
     onProgress: onProgress,
   );
 }
@@ -706,6 +712,7 @@ XtStats _write(
   required String language,
   required Map<int, VerseScheme> schemes,
   XtStats? prefaceXt,
+  required Map<int, Map<int, VerseScheme>> chapterSchemes,
   void Function(double fraction)? onProgress,
 }) {
   final skipped = {for (final book in books) book.number: _skipped(book.usfm)};
@@ -729,12 +736,18 @@ XtStats _write(
     for (final MapEntry(key: book, value: scheme) in schemes.entries)
       if (detected.schemes.containsKey(book)) book: scheme,
   };
-  final bookSchemes = forced.isEmpty
+  final chapters = {
+    for (final MapEntry(key: book, value: own) in chapterSchemes.entries)
+      if (detected.schemes.containsKey(book) && own.isNotEmpty)
+        book: Map<int, VerseScheme>.unmodifiable(own),
+  };
+  final bookSchemes = forced.isEmpty && chapters.isEmpty
       ? detected
       : BookSchemes(
           schemes: Map.unmodifiable({...detected.schemes, ...forced}),
+          chapters: Map.unmodifiable(chapters),
           uncertain: Set.unmodifiable(
-            detected.uncertain.difference(forced.keys.toSet()),
+            detected.uncertain.difference({...forced.keys, ...chapters.keys}),
           ),
           manasseh: detected.manasseh,
         );
@@ -748,13 +761,16 @@ XtStats _write(
         toc3: book.usfm.toc3,
       ),
   ]);
-  // Последние стихи глав по схеме каждой книги модуля.
+  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав.
+  final versification = Versification.standard;
   final lastVerses = {
     for (final book in books)
-      book.number: Versification.standard.lastVerses(
-        bookSchemes.of(book.number),
-        book.number,
-      ),
+      book.number: {
+        ...versification.lastVerses(bookSchemes.of(book.number), book.number),
+        for (final MapEntry(key: chapter, value: own)
+            in (bookSchemes.chapters[book.number] ?? const {}).entries)
+          chapter: ?versification.lastVerses(own, book.number)[chapter],
+      },
   };
   bool exists(RefRange place) {
     for (final ref in [place.start, ?place.end]) {
@@ -809,6 +825,7 @@ XtStats _write(
         longName: _longName(book),
         title: _filled(usfm.toc1),
         scheme: bookSchemes.of(book.number),
+        chapterSchemes: bookSchemes.chapters[book.number] ?? const {},
       );
       _writeText(
         writer,

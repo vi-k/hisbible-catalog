@@ -23,6 +23,7 @@ final class ModuleBook {
     required this.chapters,
     required this.kind,
     required this.scheme,
+    this.chapterSchemes = const {},
   });
 
   /// Номер книги справочника.
@@ -48,6 +49,13 @@ final class ModuleBook {
 
   /// Схема нумерации стихов книги.
   final VerseScheme scheme;
+
+  /// Главы, которые считают стихи не так, как книга: глава → схема
+  /// (`chapter_schemes`); у большинства книг пусто.
+  final Map<int, VerseScheme> chapterSchemes;
+
+  /// Схема главы [chapter]: своя из [chapterSchemes], иначе [scheme].
+  VerseScheme schemeOf(int chapter) => chapterSchemes[chapter] ?? scheme;
 }
 
 /// Ключ куска стиха в главе: стих, которым он начинается, и часть этого
@@ -325,7 +333,7 @@ final class BibleModule {
         db,
         version,
         meta,
-        _readBooks(db, codes, lastVerses),
+        _readBooks(db, codes, lastVerses, _readChapterSchemes(db)),
         {for (final MapEntry(:key, :value) in codes.entries) value: key},
         lastVerses,
         readMetaValues(db)['paragraphs'] == '1',
@@ -372,7 +380,8 @@ final class BibleModule {
   /// Книга по номеру справочника или `null`, если её в модуле нет.
   ModuleBook? book(int number) => _byNumber[number];
 
-  /// Схемы нумерации книг из `books.scheme`; [BookSchemes.uncertain] пуст.
+  /// Схемы нумерации книг из `books.scheme` и глав из `chapter_schemes`
+  /// ([ModuleBook.chapterSchemes]); [BookSchemes.uncertain] пуст.
   ///
   /// Дом Молитвы Манассии [BookSchemes.manasseh]: есть книга 145 —
   /// [ManassehHome.book]; иначе у 2 Пар 36 больше 23 стихов —
@@ -380,6 +389,10 @@ final class BibleModule {
   /// [ManassehHome.chronicles37]; иначе [ManassehHome.book].
   BookSchemes get schemes => BookSchemes(
     schemes: {for (final book in books) book.number: book.scheme},
+    chapters: {
+      for (final book in books)
+        if (book.chapterSchemes.isNotEmpty) book.number: book.chapterSchemes,
+    },
     manasseh: _manasseh,
   );
 
@@ -744,22 +757,49 @@ final class BibleModule {
     return lastVerses;
   }
 
+  // Схемы глав из необязательной таблицы `chapter_schemes`: код книги →
+  // глава → схема, главы по возрастанию. Строка с незнакомой схемой
+  // пропускается; таблицы нет — пусто.
+  static Map<String, Map<int, VerseScheme>> _readChapterSchemes(Database db) {
+    final found = <String, Map<int, VerseScheme>>{};
+    if (!hasModuleTable(db, chapterSchemesTable.name)) {
+      return found;
+    }
+    for (final row in db.select(
+      'SELECT book, chapter, scheme FROM chapter_schemes '
+      'ORDER BY book, chapter',
+    )) {
+      if ((row.columnAt(0), row.columnAt(1), schemeOfValue(row.columnAt(2)))
+          case (final String code, final int chapter, final VerseScheme s)) {
+        found.putIfAbsent(code, () => {})[chapter] = s;
+      }
+    }
+
+    return found;
+  }
+
   static List<ModuleBook> _readBooks(
     Database db,
     Map<String, int> codes,
     Map<int, Map<int, int>> lastVerses,
+    Map<String, Map<int, VerseScheme>> chapterSchemes,
   ) => [
     for (final row in db.select(
       'SELECT code, short_name, long_name, title, scheme FROM books '
       'ORDER BY position',
     ))
-      if (_book(row, codes, lastVerses) case final ModuleBook book) book,
+      if (_book(row, codes, lastVerses, chapterSchemes)
+          case final ModuleBook book)
+        book,
   ];
 
+  // Книга из строки `books`; схемы глав — только у глав со стихами и не те
+  // же, что у книги.
   static ModuleBook? _book(
     Row row,
     Map<String, int> codes,
     Map<int, Map<int, int>> lastVerses,
+    Map<String, Map<int, VerseScheme>> chapterSchemes,
   ) {
     final code = row.columnAt(0);
     final number = codes[code];
@@ -769,6 +809,12 @@ final class BibleModule {
     }
     final info = BookCatalog.byNumber(number);
     final shortName = _text(row.columnAt(1)) ?? code;
+    final scheme = schemeOfValue(row.columnAt(4)) ?? VerseScheme.eng;
+    final ownChapters = <int, VerseScheme>{
+      for (final MapEntry(key: chapter, value: own)
+          in (chapterSchemes[code] ?? const {}).entries)
+        if (own != scheme && chapters.containsKey(chapter)) chapter: own,
+    };
 
     return ModuleBook(
       number: number,
@@ -782,7 +828,8 @@ final class BibleModule {
           : info.deuterocanonical
           ? BookKind.deuterocanonical
           : BookKind.canonical,
-      scheme: schemeOfValue(row.columnAt(4)) ?? VerseScheme.eng,
+      scheme: scheme,
+      chapterSchemes: Map.unmodifiable(ownChapters),
     );
   }
 

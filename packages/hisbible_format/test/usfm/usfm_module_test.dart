@@ -311,6 +311,64 @@ void main() {
     }
   });
 
+  test('chapter schemes set by hand go to the module and check links', () {
+    // Осия, где глава 2 по еврейскому счёту — 25 стихов; у `rsc` их 23.
+    final hosea = BookCatalog.numberOfCode('HOS')!;
+    final books = readUsfmBooks([
+      _file(
+        'a.usfm',
+        [
+          '\\id HOS\n\\h Осия\n\\c 1\n\\p',
+          for (var v = 1; v <= 9; v++) '\\v $v Т.',
+          '\\c 2\n\\p',
+          for (var v = 1; v <= 25; v++) '\\v $v Т.',
+          '\\c 3\n\\p\n\\v 1 См.\\f + \\ft \\xt Ос 2:25\\xt*\\f*\n',
+        ].join('\n'),
+      ),
+      _file('b.usfm', _book('GEN')),
+    ]);
+    String note(String path) {
+      final module = BibleModule.open(path);
+      try {
+        return module.footnotes(hosea, 3).single.text;
+      } finally {
+        module.close();
+      }
+    }
+
+    final bookOnly = '${dir.path}/book.hb';
+    writeUsfmModule(
+      bookOnly,
+      _meta('ru'),
+      books,
+      schemes: {hosea: VerseScheme.rsc},
+    );
+    // По схеме книги стиха 2:25 нет: место остаётся текстом.
+    expect(note(bookOnly), 'Ос 2:25');
+
+    final path = '${dir.path}/m.hb';
+    writeUsfmModule(
+      path,
+      _meta('ru'),
+      books,
+      schemes: {hosea: VerseScheme.rsc},
+      chapterSchemes: {
+        hosea: {2: VerseScheme.org},
+        // Книги, которой в модуле нет, схемы глав не добавляют.
+        300: {1: VerseScheme.org},
+      },
+    );
+    expect(note(path), '<x r="HOS.2.25">Ос 2:25</x>');
+    final module = BibleModule.open(path);
+    try {
+      expect(module.schemes.chapters, {
+        hosea: const {2: VerseScheme.org},
+      });
+    } finally {
+      module.close();
+    }
+  });
+
   test('a Greek translation gets the Septuagint scheme by its language', () {
     // Книга с длинами глав схемы: в каждой главе стихи до последнего.
     String full(String code, VerseScheme scheme) {

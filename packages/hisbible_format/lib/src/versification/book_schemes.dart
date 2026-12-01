@@ -34,15 +34,22 @@ enum ManassehHome {
 
 /// Схема нумерации каждой книги одного модуля.
 final class BookSchemes {
-  /// Создаёт карту схем: книга → схема.
+  /// Создаёт карту схем: книга → схема, книга → глава → схема.
   const BookSchemes({
     this.schemes = const {},
+    this.chapters = const {},
     this.uncertain = const {},
     this.manasseh = ManassehHome.book,
   });
 
   /// Схема каждой распознанной книги; ключ — номер книги справочника.
   final Map<int, VerseScheme> schemes;
+
+  /// Главы, которые считают стихи не так, как их книга: номер книги →
+  /// глава → схема. Так у перевода, где одни главы книги по еврейскому
+  /// счёту, а другие — по Синодальному. Такие схемы задают руками:
+  /// `Versification.detect` их не распознаёт.
+  final Map<int, Map<int, VerseScheme>> chapters;
 
   /// Книги, где лучшая схема совпала меньше чем в 95% глав.
   final Set<int> uncertain;
@@ -53,6 +60,11 @@ final class BookSchemes {
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;
+
+  /// Схема главы [chapter] книги [book]: своя из [chapters], иначе схема
+  /// книги ([of]).
+  VerseScheme ofChapter(int book, int chapter) =>
+      chapters[book]?[chapter] ?? of(book);
 }
 
 /// Сомнение в схеме книги модуля: `Versification.doubts`.
