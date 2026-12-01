@@ -35,7 +35,7 @@ this file for the translator.
 What the edition adds is markup, which does not change the text: paragraphs,
 poetic lines, and headings as the website marks them; poetic lines in the Old
 Testament, which the website does not mark (see below); the notes where the
-website puts them; and links on the places of Scripture the website marks (see
+website puts them; and links on the places of Scripture (see
 "Cross-references"). In 2 Kings 1:17 and 8:16 the website shows a note as raw
 USFM inside the verse; the edition makes it a footnote.
 
@@ -87,9 +87,15 @@ USFM inside the verse; the edition makes it a footnote.
 
 ## Cross-references
 
-The website marks places of Scripture in the notes and the introductions, and
-the edition makes them links (`\xt …|link-href="…"\xt*`), 1215 in all. The
-label stays as the translator wrote it; only the target is worked out:
+The website marks places of Scripture in the notes and the introductions of the
+books, and the edition makes them links (`\xt …|link-href="…"\xt*`), 1215 of
+them. On the front pages, the prefaces and the glossary, the website marks
+none, and the edition finds 111 more: places with a book abbreviation («Мф
+5:48; Мк 11:25-26»), four places where the book is named in words («в Послании
+Колоссянам (3:11)», «3-ю главу книги Исход»), and the abbreviations listed in
+the preface to «Послания апостолов», each a link to the first verse of its
+book. The label stays as the translator wrote it; only the target is worked
+out:
 
 - A place without a book name belongs to the book named before it in the same
   note or introduction, to the book the words before it name («пророка Даниила
