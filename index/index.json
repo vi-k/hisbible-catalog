@@ -9462,9 +9462,9 @@
         "dc": 0
       },
       "size": 1236992,
-      "sha256": "bb7dd217828cca34215367392f835faf2e026b276aaa4b361cec689414db55d1",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/etr-2026-11-26.4.hb",
-      "version": "2026-11-26.4",
+      "sha256": "f2726e8bebc309dcec036381aa5d8ebdeb410b5f36dffa4e24a376ccd6561fa0",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/etr-2026-12-01.hb",
+      "version": "2026-12-01",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -11594,9 +11594,9 @@
         "dc": 0
       },
       "size": 3080192,
-      "sha256": "aea6991a7ddec3f78b4359eee2767aec5f793463648a1268de8f78a839a6dd0a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/gvs-2026-11-26.5.hb",
-      "version": "2026-11-26.5",
+      "sha256": "fa179c3e0f302e7309561e9b4011cd9cd04f073b54797732de7976c2c875ea7e",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/gvs-2026-11-30.hb",
+      "version": "2026-11-30",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -13487,14 +13487,14 @@
       "license": "PD",
       "copyright": "public domain",
       "books": {
-        "ot": 3,
+        "ot": 6,
         "nt": 27,
         "dc": 0
       },
-      "size": 2166784,
-      "sha256": "bd21798bedaf908a20c80aa6d627af5a578bcf3bf200120408d2c17b8dac24e4",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/itafb-2026-11-30.hb",
-      "version": "2026-11-30",
+      "size": 2781184,
+      "sha256": "290bc60a86ff2289c156920cb84b0c849c34c6ee27a86a1f087d65cde084ed4f",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/itafb-2026-12-01.hb",
+      "version": "2026-12-01",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21526,9 +21526,9 @@
         "dc": 0
       },
       "size": 2256896,
-      "sha256": "12875a097241ce93a605b6c5b24f39d9c83e5ff8d7386449c260601d70bed73a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/nss-2026-11-30.hb",
-      "version": "2026-11-30",
+      "sha256": "c97af0d1bb4a1643d4975841f191cf51d95e403157c00566839c57380e3ef80b",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/nss-2026-12-01.hb",
+      "version": "2026-12-01",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24568,9 +24568,9 @@
         "dc": 0
       },
       "size": 233472,
-      "sha256": "3c97366de542de99258f71c95ec97367aa3f9f50a53a47c2524ecb5ff2451403",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/ronBayash-2026-11-30.hb",
-      "version": "2026-11-30",
+      "sha256": "4dfc86d558cd38b273f05e94f7571cbfb5c6f86c94a06f7d7eec6966acf788b4",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/ronBayash-2026-12-01.hb",
+      "version": "2026-12-01",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24805,6 +24805,32 @@
       "sha256": "9b16592800de0bfb2d442edccaade8b64a1107362e79a09f39598ecb14a5167c",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/rup-2025-07-02.12.hb",
       "version": "2025-07-02.12",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "rusdes",
+      "type": "bible",
+      "source": "edition",
+      "abbreviation": "Десн",
+      "name": "Перевод Андрея Десницкого",
+      "description": "Современный перевод Андрея Десницкого с еврейского и греческого: Новый Завет и 23 книги Ветхого Завета — Судей, 1–4 Царств, Ездры, Неемии, Есфири, Иова, Исаии, Иезекииля и двенадцать малых пророков. Вступления к книгам, примечания переводчика, его предисловия и словарь ключевых терминов. Текст сайта автора без правок: изменять перевод автор не разрешает.",
+      "language": "ru",
+      "languageName": "русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "redistributable",
+      "copyright": "© Андрей Десницкий. Перевод можно свободно читать и в любых объёмах использовать в некоммерческих изданиях, указав авторство; распространять его за деньги можно только с письменного согласия автора. Изменять (редактировать) перевод запрещено.",
+      "books": {
+        "ot": 23,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 5767168,
+      "sha256": "060a0fbf877627a9c2e01173a31bffff9ee8bdc8d8162349a0560465d9d4c1ba",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/rusdes-2026-12-01.hb",
+      "version": "2026-12-01",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },

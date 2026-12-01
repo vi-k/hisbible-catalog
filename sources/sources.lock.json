@@ -2556,11 +2556,11 @@
       "fetched": "2026-10-26"
     },
     "etr": {
-      "updateDate": "2026-11-26",
-      "sha256": "d198d55356de2d254066fddb2b69fb58fbefe346531ae9c22aefbf850b9ff30e",
-      "release": "sources-2026-11-27",
-      "asset": "etr-2026-11-26_usfm.zip",
-      "fetched": "2026-11-27"
+      "updateDate": "2026-12-01",
+      "sha256": "bab950865517696417fc00e2753d1b84846d7d8383b321c1714c7e7a426c5f5a",
+      "release": "sources-2026-12-01",
+      "asset": "etr-2026-12-01_usfm.zip",
+      "fetched": "2026-12-01"
     },
     "ewe": {
       "updateDate": "2025-05-01",
@@ -3130,11 +3130,11 @@
       "fetched": "2026-10-26"
     },
     "gvs": {
-      "updateDate": "2026-11-26",
-      "sha256": "8fb61687846be3a9cdeecb8b20836fbec0146db28c932285d73bd3d5179ccc71",
-      "release": "sources-2026-11-26",
-      "asset": "gvs-2026-11-26_usfm.zip",
-      "fetched": "2026-11-26"
+      "updateDate": "2026-11-30",
+      "sha256": "ccf0a832cccca11e28a529e8fd19bd2b9725b7d5d9853c282c29331c84dda06a",
+      "release": "sources-2026-12-01",
+      "asset": "gvs-2026-11-30_usfm.zip",
+      "fetched": "2026-12-01"
     },
     "gwiNT": {
       "updateDate": "2014-04-25",
@@ -3648,10 +3648,10 @@
       "fetched": "2026-10-26"
     },
     "itafb": {
-      "updateDate": "2026-11-30",
-      "sha256": "bbb9cffe36d7f89e606b5b1b67066939f43623e9ed79fc70d8c2a70d1a66b5a6",
+      "updateDate": "2026-12-01",
+      "sha256": "b819a3b47a6e757ba5a5031b2e83437f9cab9a6c9faa52c2dd220a427f80057b",
       "release": "sources-2026-12-01",
-      "asset": "itafb-2026-11-30_usfm.zip",
+      "asset": "itafb-2026-12-01_usfm.zip",
       "fetched": "2026-12-01"
     },
     "iws": {
@@ -5818,10 +5818,10 @@
       "fetched": "2026-10-26"
     },
     "nss": {
-      "updateDate": "2026-11-30",
-      "sha256": "606821f53087a24be277c483bc392ea7b43c8583f0953c70a865c857618c00b8",
+      "updateDate": "2026-12-01",
+      "sha256": "ae05f85f26bf76ce5ac7801d232f19eca5671d512bce9eab3762ab845a0177ed",
       "release": "sources-2026-12-01",
-      "asset": "nss-2026-11-30_usfm.zip",
+      "asset": "nss-2026-12-01_usfm.zip",
       "fetched": "2026-12-01"
     },
     "ntj": {
@@ -6637,10 +6637,10 @@
       "fetched": "2026-10-26"
     },
     "ronBayash": {
-      "updateDate": "2026-11-30",
-      "sha256": "754d8dcea04298ad53cd46158a212d195cb8e3922c17be23635ac3d79461538a",
+      "updateDate": "2026-12-01",
+      "sha256": "61fbccade1acb8b3e3dd20055a8551fbd9ff7a90b88e09bbf64e3884e3258499",
       "release": "sources-2026-12-01",
-      "asset": "ronBayash-2026-11-30_usfm.zip",
+      "asset": "ronBayash-2026-12-01_usfm.zip",
       "fetched": "2026-12-01"
     },
     "ronbl": {
