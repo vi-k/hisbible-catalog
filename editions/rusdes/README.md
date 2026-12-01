@@ -72,10 +72,11 @@ USFM inside the verse; the edition makes it a footnote.
   Есфири (Евр)»; the module titles it «Книга Есфири».
 - Hosea is numbered as on the website, and the numbering is mixed: chapters 1–2
   follow the Hebrew numbering (1:1–9, 2:1–25), chapters 11–12 the Russian one
-  (11:1–12, 12:1–14), and the other chapters are numbered the same in both. The
-  builder takes the Russian Synodal scheme (`rsc`) for the book and warns about
-  it: verses of chapter 2 are matched with other translations two verses off.
-  Within the module, verses and links are right.
+  (11:1–12, 12:1–14), and the other chapters are numbered the same in both.
+  `edition.json` sets the schemes by hand (`schemes`): the Russian Synodal
+  scheme (`rsc`) for the book, the original one (`org`) for chapters 1 and 2.
+  So the app matches every verse of Hosea with other translations: Hosea 2:1
+  here is 1:10 in the English numbering.
 - The front pages (`usfm/00-FRT.usfm`) are the translator's preface from the
   home page of the website, without the paragraph that asks for donations and
   gives bank details; the prefaces of the three printed volumes, the last one
