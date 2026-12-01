@@ -168,6 +168,9 @@ const _styles = {
   'sc': MarkupStyle.smallCaps,
   // Источник цитаты: места в нём разбирает `resolveQuoteSources`.
   'rq': MarkupStyle.quoteSource,
+  'qs': MarkupStyle.selah,
+  'sup': MarkupStyle.superscript,
+  'va': MarkupStyle.alternateVerse,
   // Буква акростиха в начале строки.
   'qac': MarkupStyle.bold,
   // Термин глоссария и прочие ключевые слова.
@@ -177,9 +180,9 @@ const _styles = {
 // Жирный курсив: жирный участок, внутри него выделение.
 const _boldItalicMarker = 'bdit';
 
-const _plainMarkers = {'tl', 'bk', 'pn', 'qs', 'jmp', 'no'};
+const _plainMarkers = {'tl', 'bk', 'pn', 'wh', 'jmp', 'no'};
 
-const _droppedCharacterMarkers = {'va', 'ca', 'fig'};
+const _droppedCharacterMarkers = {'ca', 'fig'};
 
 const _noteMarkers = {'f', 'fe', 'ef', 'x', 'ex'};
 

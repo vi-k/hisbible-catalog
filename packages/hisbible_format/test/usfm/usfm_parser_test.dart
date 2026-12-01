@@ -606,6 +606,7 @@ void main() {
       r'\fig pic|src="a.jpg"\fig*x~y // z',
     ).verses.single;
     expect(v.nodes, [
+      const StyledSpan(MarkupStyle.alternateVerse, [TextRun('2')]),
       const TaggedWord(
         [TextRun('In')],
         strong: ['H430', 'H8804'],
@@ -1278,5 +1279,59 @@ void main() {
       final book = parseUsfm('\\id FRT\n\\p Lost\n\\ip Kept\n');
       expect(parts(book), [(IntroKind.paragraph, 'Kept')]);
     });
+  });
+
+  test('selah is a styled span at the end of a line', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 3\n\\q1\n\\v 2 my soul. \\qs Selah.\\qs*',
+    );
+    expect(
+      book.verses.single.nodes.last,
+      const StyledSpan(MarkupStyle.selah, [TextRun('Selah.')]),
+    );
+    expect(book.unknownMarkers, isNot(contains('qs')));
+  });
+
+  test('superscript in a verse and in a note', () {
+    final book = parseUsfm(
+      '\\id MAT\n\\c 7\n\\p\n'
+      r'\v 6 “\sup \+w A|strong="G2532"\+w*\sup* Do '
+      r'\f + \fr 7:6 \ft 1000\+sup th\+sup*\f*',
+    );
+    expect(
+      book.verses.single.nodes,
+      contains(
+        const StyledSpan(MarkupStyle.superscript, [
+          TaggedWord([TextRun('A')], strong: ['G2532']),
+        ]),
+      ),
+    );
+    expect(
+      book.notes.single.nodes,
+      contains(const StyledSpan(MarkupStyle.superscript, [TextRun('th')])),
+    );
+  });
+
+  test('a verse part is a styled span', () {
+    final book = parseUsfm('\\id 1KI\n\\c 2\n\\p\n\\v 35 a. \\va 35·3\\va* b');
+    expect(book.verses.single.nodes, [
+      const TextRun('a. '),
+      const StyledSpan(MarkupStyle.alternateVerse, [TextRun('35·3')]),
+      const TextRun(' b'),
+    ]);
+  });
+
+  test('a Hebrew word marker in a note keeps its text', () {
+    final book = parseUsfm(
+      '\\id GEN\n\\c 3\n\\p\n'
+      r'\v 2 a\f + \fr 3:2 \ft God \+wh אֱלֹהִ֑ים\+wh*\f*',
+    );
+    expect(plainText(book.notes.single.nodes), contains('אֱלֹהִ֑ים'));
+    expect(book.unknownMarkers, isNot(contains('wh')));
+  });
+
+  test('a published chapter number is still dropped with its text', () {
+    final book = parseUsfm('\\id GEN\n\\c 10 \\ca 9\\ca*\n\\p\n\\v 1 a');
+    expect(book.verses.single.nodes, [const TextRun('a')]);
   });
 }
