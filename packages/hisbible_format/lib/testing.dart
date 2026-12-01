@@ -46,7 +46,9 @@ const ModuleMeta fixtureMeta = ModuleMeta(
 /// метка)`, номера стихов издания — `(книга, глава, стих, номер)`.
 /// Схема книги берётся из [schemes], а без неё распознаётся по последним
 /// стихам глав, как у модулей без схемы; книга без кода SIL —
-/// [VerseScheme.eng]. Существующий файл заменяется, папки создаются.
+/// [VerseScheme.eng]. Схемы глав, которые считают стихи не так, как книга,
+/// — [chapterSchemes]: книга → глава → схема. Существующий файл
+/// заменяется, папки создаются.
 void writeBibleFixture(
   String path, {
   ModuleMeta? meta,
@@ -54,6 +56,7 @@ void writeBibleFixture(
   required Map<(int, int, int), String> verses,
   List<(int, int, int, int, String)> headings = const [],
   Map<int, VerseScheme> schemes = const {},
+  Map<int, Map<int, VerseScheme>> chapterSchemes = const {},
   List<(int, IntroKind, String)> intros = const [],
   List<(IntroKind, String)> preface = const [],
   List<Footnote> footnotes = const [],
@@ -82,6 +85,7 @@ void writeBibleFixture(
         longName: book.longName ?? book.shortName,
         title: book.title,
         scheme: schemes[book.number] ?? detected.of(book.number),
+        chapterSchemes: chapterSchemes[book.number] ?? const {},
       );
     }
     for (final MapEntry(key: (book, chapter, verse), :value)
