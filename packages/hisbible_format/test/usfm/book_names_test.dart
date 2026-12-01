@@ -16,16 +16,6 @@ ModuleMeta _meta(String language) => ModuleMeta(
   direction: WritingDirection.ltr,
 );
 
-// Как RefBooks сводит имя: без регистра и точки, без пробелов — кроме
-// имён с римской цифрой.
-String _fold(String name) {
-  final lower = name.toLowerCase().replaceAll(RegExp(r'\.$'), '');
-
-  return RegExp('^(?:i{1,3}|iv) ').hasMatch(lower)
-      ? lower
-      : lower.replaceAll(RegExp(r'\s+'), '');
-}
-
 void main() {
   late Directory dir;
 
@@ -42,17 +32,17 @@ void main() {
     String language,
     String text, {
     String extra = '',
-    String psalmToc = '',
+    String code = 'PSA',
   }) {
     final books = readUsfmBooks([
-      _file('a.usfm', '\\id PSA\n$psalmToc\\c 3\n\\cd $text\n\\q1\n\\v 1 a\n'),
+      _file('a.usfm', '\\id $code\n\\c 3\n\\cd $text\n\\q1\n\\v 1 a\n'),
       if (extra.isNotEmpty) _file('b.usfm', extra),
     ]);
     final path = '${dir.path}/$language.hb';
     writeUsfmModule(path, _meta(language), books);
     final module = BibleModule.open(path);
     try {
-      return module.headings(BookCatalog.numberOfCode('PSA')!, 3).single.text;
+      return module.headings(BookCatalog.numberOfCode(code)!, 3).single.text;
     } finally {
       module.close();
     }
@@ -76,6 +66,12 @@ void main() {
       const ambiguous = {90, 100, 150, 165, 468};
       for (final book in BookCatalog.all) {
         final names = table[book.number];
+        if (book.number == 90 || book.number == 100) {
+          // Полное «1-я Царств» — счёт Септуагинты, сокращение «1 Цар» нет.
+          expect(names, contains(book.ruLong));
+          expect(names, isNot(contains(book.ruShort)));
+          continue;
+        }
         if (ambiguous.contains(book.number)) {
           expect(names?.contains(book.ruShort) ?? false, isFalse);
           continue;
@@ -90,34 +86,29 @@ void main() {
 
     test('no name belongs to two books', () {
       for (final language in ['en', 'ru']) {
-        final owner = <String, int>{};
+        final flat = <String, int>{};
         for (final MapEntry(key: number, value: names) in bookNamesOf(
           language,
         )!.entries) {
           for (final name in names) {
-            final folded = _fold(name);
-            expect(
-              owner.putIfAbsent(folded, () => number),
-              number,
-              reason: '$language: $name',
-            );
+            expect(flat.containsKey(name), isFalse, reason: '$language: $name');
+            flat[name] = number;
           }
+        }
+        // RefBooks сводит регистр, точку и пробелы: имя двух книг в нём
+        // осталось бы за первой.
+        final books = RefBooks({}, fallback: flat);
+        for (final MapEntry(key: name, value: number) in flat.entries) {
+          expect(books.book(name), number, reason: '$language: $name');
         }
       }
     });
 
     test('ambiguous russian names stay out', () {
-      final all = {
-        for (final names in bookNamesOf('ru')!.values)
-          for (final name in names) _fold(name),
-      };
+      final all = {for (final names in bookNamesOf('ru')!.values) ...names};
       for (final name in [
         '1 Цар',
         '2 Цар',
-        '1 Царств',
-        '2 Царств',
-        '1-я Царств',
-        '2-я Царств',
         '1 Езд',
         '2 Езд',
         '3 Езд',
@@ -125,7 +116,7 @@ void main() {
         '2 Ездры',
         '3 Ездры',
       ]) {
-        expect(all, isNot(contains(_fold(name))), reason: name);
+        expect(all, isNot(contains(name)), reason: name);
       }
     });
 
@@ -179,15 +170,17 @@ void main() {
     });
 
     test('a book of the module gets no names from the table', () {
-      // Книга модуля Иона названа «Is»: Исаия таблицы это имя не берёт,
-      // а другое имя книги модуля таблица не добавляет.
+      // У Ионы в модуле свои имена; «Jnh» — имя Ионы в таблице, его у
+      // книги модуля нет, и таблица ему его не добавляет.
       final text = description(
         'en',
-        '(Is 1:1; Isa 1:1)',
-        extra: '\\id JON\n\\toc3 Is\n\\c 1\n\\p\n\\v 1 a\n',
+        '(Jh 1:1; Jnh 1:1)',
+        extra:
+            '\\id JON\n\\h Prophet\n\\toc2 Jonas\n\\toc3 Jh\n'
+            '\\c 1\n\\p\n\\v 1 a\n',
       );
-      expect(text, contains('<x r="JON.1.1">Is 1:1</x>'));
-      expect(text, contains('<x r="ISA.1.1">Isa 1:1</x>'));
+      expect(text, contains('<x r="JON.1.1">Jh 1:1</x>'));
+      expect(text, contains('; Jnh 1:1)'));
     });
 
     test('a language subtag is cut: en-GB uses the english table', () {
@@ -207,6 +200,52 @@ void main() {
       expect(text, contains('<x r="1SA.1.1">1 Сам 1:1</x>'));
       expect(text, contains('<x r="1KI.3.1">1 Царей 3:1</x>'));
       expect(text, isNot(contains('r="1SA.1.1">1 Цар ')));
+    });
+
+    test('russian places in a missing book go by the synodal numbering', () {
+      const psalms = 230;
+      final v = Versification.standard;
+      VerseRef canon(int chapter, int verse) =>
+          v.toCanonical(VerseRef(psalms, chapter, verse), VerseScheme.rso);
+      String ref(VerseRef r) => 'PSA.${r.chapter}.${r.verse}';
+      // Синодальный Пс 22:1 — «Господь пастырь мой», 23:1 по eng.
+      expect(ref(canon(22, 1)), 'PSA.23.1');
+      expect(ref(canon(109, 1)), 'PSA.110.1');
+      final text = description('ru', '(Пс 22:1; Пс 109:1)', code: 'GEN');
+      expect(text, contains('<x r="PSA.23.1">Пс 22:1</x>'));
+      expect(text, contains('<x r="PSA.110.1">Пс 109:1</x>'));
+    });
+
+    test('a place absent from the numbering of the language is text', () {
+      const psalms = 230;
+      final v = Versification.standard;
+      final rso = v.lastVerses(VerseScheme.rso, psalms);
+      final eng = v.lastVerses(VerseScheme.eng, psalms);
+      // Глава, где по eng стихов больше, чем по Синодальному: лишний
+      // стих по нумерации языка не место, хотя по eng он есть.
+      final fewer = rso.keys.firstWhere((c) => eng[c]! > rso[c]!);
+      // И где больше по Синодальному: последний стих — ссылка.
+      final more = rso.keys.firstWhere((c) => rso[c]! > (eng[c] ?? 0));
+      final back = v.fromCanonical(
+        v.toCanonical(VerseRef(psalms, more, rso[more]!), VerseScheme.rso),
+        VerseScheme.eng,
+      );
+      final text = description(
+        'ru',
+        '(Пс $fewer:${rso[fewer]! + 1}; Пс $more:${rso[more]})',
+        code: 'GEN',
+      );
+      expect(text, startsWith('(Пс $fewer:${rso[fewer]! + 1}; '));
+      expect(
+        text,
+        contains('<x r="PSA.${back.chapter}.${back.verse}">Пс $more:'),
+      );
+    });
+
+    test('english places in a missing book are not translated', () {
+      final text = description('en', '(Ps 23:1; Ps 110:1)', code: 'GEN');
+      expect(text, contains('<x r="PSA.23.1">Ps 23:1</x>'));
+      expect(text, contains('<x r="PSA.110.1">Ps 110:1</x>'));
     });
 
     test('a language without a table stays as it was', () {

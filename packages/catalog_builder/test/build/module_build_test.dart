@@ -357,7 +357,7 @@ void main() {
           fields: '\\toc3 Gen\n',
           texts: {
             (1, 1):
-                r'In\x - \xo 1:1 \xt Jn 3:16; Gen 1:5; Jn 3:99; Qoh 1:1\xt*\x*',
+                r'In\x - \xo 1:1 \xt Jn 3:16; Gen 1:5; Jn 3:99; Xyz 1:1\xt*\x*',
             (1, 2): r'Two\x - \xo 1:2 \xt see|link-href="JHN 1:1"\xt*\x*',
             (1, 3): r'Three\x - \xo 1:3 \xt Gen 1:1-2:4\xt*\x*',
           },
@@ -377,7 +377,7 @@ void main() {
           '<x r="JHN.3.16">Jn 3:16</x>',
           '<x r="GEN.1.5">Gen 1:5</x>',
           'Jn 3:99',
-          'Qoh 1:1',
+          'Xyz 1:1',
         ].join('; '),
         '<x r="JHN.1.1">see</x>',
         '<x r="GEN.1.1-GEN.2.4">Gen 1:1-2:4</x>',

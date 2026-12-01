@@ -11,8 +11,12 @@ final class RefBooks {
   /// Создаёт список из [names]: имя → номер книги. Имена из [fallback]
   /// (книги, которых нет в модуле) добавляются после всех [names] и
   /// уступают им: имя, которое уже есть, остаётся за своей книгой.
-  RefBooks(Map<String, int> names, {Map<String, int> fallback = const {}})
-    : _names = _normalized(names, fallback) {
+  RefBooks(
+    Map<String, int> names, {
+    Map<String, int> fallback = const {},
+    this.localize,
+  }) : _names = _normalized(names, fallback),
+       _otherBooks = {...fallback.values} {
     _longestFirst = _names.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
   }
@@ -32,8 +36,10 @@ final class RefBooks {
     >
     books, {
     Map<int, List<String>> others = const {},
+    RefRange? Function(RefRange place)? localize,
   }) : this(
          _namesOf(books),
+         localize: localize,
          fallback: {
            for (final MapEntry(:key, :value) in others.entries)
              for (final name in value) name: key,
@@ -41,6 +47,17 @@ final class RefBooks {
        );
 
   final Map<String, int> _names;
+
+  // Книги из `fallback`: их нет в модуле.
+  final Set<int> _otherBooks;
+
+  /// Переводит место на книгу, которой нет в модуле, из нумерации языка
+  /// таблицы в нумерацию Библии; `null` — места нет, оно остаётся текстом.
+  /// Без него места на такие книги не проверяются и не переводятся.
+  final RefRange? Function(RefRange place)? localize;
+
+  /// Книга [book] — из названий `fallback`, а не из самого модуля.
+  bool isOther(int book) => _otherBooks.contains(book);
 
   // Нормализованные имена от длинных к коротким: так самое длинное
   // совпадение начала находится первым.
@@ -333,8 +350,10 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
     }
 
     return _withBook(text, at, books, exists) ??
-        _withoutBook(text, at, book, exists) ??
-        (verseToo ? _verseInChapter(text, at, book, chapter, exists) : null);
+        _withoutBook(text, at, book, books, exists) ??
+        (verseToo
+            ? _verseInChapter(text, at, book, chapter, books, exists)
+            : null);
   }
 
   void take(_Place place, int start) {
@@ -412,7 +431,7 @@ _Place? _withBook(
     i++;
   }
 
-  return _withoutBook(text, _skipSpaces(text, i), found.book, exists);
+  return _withoutBook(text, _skipSpaces(text, i), found.book, books, exists);
 }
 
 // `Г:С[-С|-Г:С]` в книге [book].
@@ -420,6 +439,7 @@ _Place? _withoutBook(
   String text,
   int at,
   int book,
+  RefBooks books,
   bool Function(RefRange place)? exists,
 ) {
   final match = _chapterVerse.matchAsPrefix(text, at);
@@ -442,6 +462,7 @@ _Place? _withoutBook(
     (chapter, verse),
     (endChapter, endVerse),
     end: match.end,
+    books: books,
     exists: exists,
   );
 }
@@ -452,6 +473,7 @@ _Place? _verseInChapter(
   int at,
   int book,
   int chapter,
+  RefBooks books,
   bool Function(RefRange place)? exists,
 ) {
   if (chapter == 0) {
@@ -470,6 +492,7 @@ _Place? _verseInChapter(
     (chapter, int.parse(match[1]!)),
     (chapter, match[2] == null ? null : int.parse(match[2]!)),
     end: match.end,
+    books: books,
     exists: exists,
   );
 }
@@ -481,6 +504,7 @@ _Place? _place(
   (int, int) start,
   (int, int?) last, {
   required int end,
+  required RefBooks books,
   required bool Function(RefRange place)? exists,
 }) {
   bool inBounds(int chapter, int verse) =>
@@ -502,8 +526,16 @@ _Place? _place(
     }
     endRef = VerseRef(book, endChapter, endVerse);
   }
-  final range = RefRange(VerseRef(book, chapter, verse), endRef);
-  if (exists != null && !exists(range)) {
+  var range = RefRange(VerseRef(book, chapter, verse), endRef);
+  if (books.isOther(book)) {
+    // Книги нет в модуле: место по нумерации языка таблицы переводится
+    // в нумерацию, в которой его поймёт приложение.
+    final local = books.localize?.call(range);
+    if (local == null) {
+      return null;
+    }
+    range = local;
+  } else if (exists != null && !exists(range)) {
     return null;
   }
 

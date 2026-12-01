@@ -757,22 +757,58 @@ XtStats _write(
   final others = missingBookNames(language, {
     for (final book in books) book.number,
   });
-  final names = RefBooks.of([
-    for (final book in books)
-      (
-        number: book.number,
-        shortName: _shortName(book, language),
-        longName: _longName(book),
-        toc2: book.usfm.toc2,
-        toc3: book.usfm.toc3,
-      ),
-  ], others: others);
-  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав,
-  // для книг без модуля — по схеме [BookSchemes.of].
+  // Место на книгу вне модуля: стих и глава есть в нумерации языка
+  // таблицы, оттуда он идёт в каноническую и в схему книги [bookSchemes];
+  // не получилось или вышло за схему — места нет.
   final versification = Versification.standard;
+  final languageScheme = bookSchemeOf(language) ?? VerseScheme.eng;
+  VerseRef? localRef(VerseRef ref) {
+    final last = versification.lastVerses(
+      languageScheme,
+      ref.book,
+    )[ref.chapter];
+    if (last == null || ref.verse > last) {
+      return null;
+    }
+    final scheme = bookSchemes.of(ref.book);
+    final there = versification.fromCanonical(
+      versification.toCanonical(ref, languageScheme),
+      scheme,
+    );
+    final own = versification.lastVerses(scheme, ref.book)[there.chapter];
+    if (there.book != ref.book || own == null || there.verse > own) {
+      return null;
+    }
+
+    return there;
+  }
+
+  RefRange? localize(RefRange place) {
+    final start = localRef(place.start);
+    final end = place.end == null ? null : localRef(place.end!);
+    if (start == null || (place.end != null && end == null)) {
+      return null;
+    }
+
+    return RefRange(start, end);
+  }
+
+  final names = RefBooks.of(
+    [
+      for (final book in books)
+        (
+          number: book.number,
+          shortName: _shortName(book, language),
+          longName: _longName(book),
+          toc2: book.usfm.toc2,
+          toc3: book.usfm.toc3,
+        ),
+    ],
+    others: others,
+    localize: localize,
+  );
+  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав.
   final lastVerses = {
-    for (final number in others.keys)
-      number: versification.lastVerses(bookSchemes.of(number), number),
     for (final book in books)
       book.number: {
         ...versification.lastVerses(bookSchemes.of(book.number), book.number),
