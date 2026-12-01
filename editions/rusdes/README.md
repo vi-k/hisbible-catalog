@@ -29,21 +29,22 @@ Since the translator does not allow editing, the edition changes no word,
 letter, or punctuation mark of the website: `CHANGES.md` has no rows and
 `spelling.tsv` is empty. The spelling (with ё in some words and not in others),
 the dashes (` – `), the quotation marks, and the typos are those of the
-website. The typos found while preparing the edition are listed at the end of
-this file for the translator.
+website. The edition marks the typos it found with footnotes of its compiler
+(see "Typos of the source").
 
 What the edition adds is markup, which does not change the text: paragraphs,
 poetic lines, and headings as the website marks them; poetic lines in the Old
 Testament, which the website does not mark (see below); the notes where the
-website puts them; and links on the places of Scripture (see
-"Cross-references"). In 2 Kings 1:17 and 8:16 the website shows a note as raw
-USFM inside the verse; the edition makes it a footnote.
+website puts them; links on the places of Scripture (see "Cross-references");
+and the compiler's footnotes on the typos. In 2 Kings 1:17 and 8:16 the website
+shows a note as raw USFM inside the verse; the edition makes it a footnote.
 
 ## What is in the text
 
 - Each book begins with its introduction from the website. Footnotes are the
   translator's notes; words of the translation quoted in a note are marked as a
-  quotation (`\fq`).
+  quotation (`\fq`). Footnotes with the caller `*` are the compiler's notes on
+  typos (see "Typos of the source").
 - The New Testament marks poetic lines as the website does. In the Old
   Testament the website sets poetry as ordinary paragraphs, one line each, like
   prose. The edition marks these lines as poetry (`\q1`) where three or more
@@ -113,15 +114,26 @@ out:
   Кор.»), «1» in «1 и 2 Кор», and Romans 16:24, which the translation does not
   have.
 
-## Known typos of the source
+## Typos of the source
 
-They are kept as they are and listed here for the translator:
+The text keeps the typos of the website, and a footnote of the compiler of the
+module marks each one: `\f * \ft \it Примечание составителя модуля.\it*
+Опечатка: «гопода» вместо «господа».\f*`. The footnote stands right after the
+typo, or right after the translator's note that has it, one footnote for all
+the typos of that note. There are 90 such footnotes on 93 typos: 5 in the
+prefaces, 9 in the introductions of the books, 48 in the text of the verses,
+and 31 in the translator's notes. Two of them are not misspelt words: in the
+introduction to John the Samaritan woman at the well is referred to «(гл. 2)»,
+the link leads to chapter 2 as written, and the footnote leads to chapter 4; in
+Isaiah 8:3 a space is missing after a full stop.
 
-- the preface to «Вожди и цари Израиля»: «поселелись», «жизнии», «отмечны»;
-- the preface to «Послания апостолов»: «способен стать основной» for «основой»;
-  «τὴν ἀγάπην.e» in the table of 2 Peter 1:3–11, with a stray Latin e;
-- the introduction to John: the Samaritan woman at the well is referred to
-  «(гл. 2)», but she is in chapter 4; the link leads to chapter 2, as written.
+The typos were found by the macOS spelling checker run over every word of the
+edition (rare words for which the dictionary or the edition itself has a close
+word), by comparing names with nearby verses («Яаэль» in Judges 4:18, «Яэль» in
+4:21 and 5:24), and by a check of the punctuation. A typo that makes another
+real word («основной» for «основой» in the preface to «Послания апостолов»)
+passes these checks; only those seen while reading are marked. The list is kept
+by the script that writes the USFM.
 
 ## Files
 
