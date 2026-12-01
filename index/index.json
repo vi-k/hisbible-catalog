@@ -24827,10 +24827,10 @@
         "nt": 27,
         "dc": 0
       },
-      "size": 5767168,
-      "sha256": "060a0fbf877627a9c2e01173a31bffff9ee8bdc8d8162349a0560465d9d4c1ba",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01-2/rusdes-2026-12-01.hb",
-      "version": "2026-12-01",
+      "size": 5787648,
+      "sha256": "7827943fb2b228981d029a96dcc10a4bd29540b9f1b71881601cd637b8f99820",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-01/rusdes-2026-12-01.1.hb",
+      "version": "2026-12-01.1",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },

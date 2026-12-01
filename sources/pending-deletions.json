@@ -1,44 +1,8 @@
 {
   "deletions": [
     {
-      "release": "sources-2026-11-27",
-      "asset": "etr-2026-11-26_usfm.zip"
-    },
-    {
-      "release": "build-2026-12-01",
-      "asset": "etr-2026-11-26.4.hb"
-    },
-    {
-      "release": "sources-2026-11-26",
-      "asset": "gvs-2026-11-26_usfm.zip"
-    },
-    {
-      "release": "build-2026-12-01",
-      "asset": "gvs-2026-11-26.5.hb"
-    },
-    {
-      "release": "sources-2026-12-01",
-      "asset": "itafb-2026-11-30_usfm.zip"
-    },
-    {
-      "release": "build-2026-12-01",
-      "asset": "itafb-2026-11-30.hb"
-    },
-    {
-      "release": "sources-2026-12-01",
-      "asset": "nss-2026-11-30_usfm.zip"
-    },
-    {
-      "release": "build-2026-12-01",
-      "asset": "nss-2026-11-30.hb"
-    },
-    {
-      "release": "sources-2026-12-01",
-      "asset": "ronBayash-2026-11-30_usfm.zip"
-    },
-    {
-      "release": "build-2026-12-01",
-      "asset": "ronBayash-2026-11-30.hb"
+      "release": "build-2026-12-01-2",
+      "asset": "rusdes-2026-12-01.hb"
     }
   ]
 }
