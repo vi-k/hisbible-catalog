@@ -772,7 +772,9 @@ void main() {
           (
             HeadingKind.parallel,
             2,
-            '(<x r="MAT.3.1-MAT.3.2">Мф 3:1-2</x>; Ин 9:9)',
+            // Иоанна в модуле нет, но таблица русских названий его знает.
+            '(<x r="MAT.3.1-MAT.3.2">Мф 3:1-2</x>; '
+                '<x r="JHN.9.9">Ин 9:9</x>)',
           ),
         ],
       );
@@ -1401,15 +1403,16 @@ void main() {
 
       final xt = writeUsfmModule(path, _meta('en'), books, prefaceXt: preface);
 
-      // Без названия книги, книги вне модуля и места вне книги — текст.
-      expect((preface.linked, preface.unresolved), (2, 3));
-      expect((xt.linked, xt.unresolved), (3, 3));
+      // Без названия книги и места вне книги — текст; Бытие вне модуля
+      // — ссылка, его знает таблица английских названий.
+      expect((preface.linked, preface.unresolved), (3, 2));
+      expect((xt.linked, xt.unresolved), (4, 2));
       final module = BibleModule.open(path);
       try {
         final text = module.prefaceArticles().single.parts.single.text;
         expect(text, contains('<x r="MRK.1.2">Mark 1:2</x>'));
-        expect(text, contains('; 1:3; Gen 1:1; Mark 17:1.'));
-        expect('<x '.allMatches(text), hasLength(1));
+        expect(text, contains('; 1:3; <x r="GEN.1.1">Gen 1:1</x>; Mark 17:1.'));
+        expect('<x '.allMatches(text), hasLength(2));
         expect(
           module.prefaceFootnotes().single.text,
           contains('<x r="MRK.1.3">Mark 1:3</x>'),

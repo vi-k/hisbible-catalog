@@ -5,15 +5,21 @@ import 'package:hisbible_format/hisbible_format.dart';
 ///
 /// Имена сравниваются без учёта регистра, без точки на конце и без
 /// различия пробела и неразрывного пробела; имя с пробелами узнаётся
-/// и без них (`1 Кор` и `1Кор`).
+/// и без них (`1 Кор` и `1Кор`), а имя без пробела после цифры — и с ним
+/// (`2Sam` и `2 Sam`).
 final class RefBooks {
-  /// Создаёт список из [names]: имя → номер книги.
-  RefBooks(Map<String, int> names) : _names = _normalized(names) {
+  /// Создаёт список из [names]: имя → номер книги. Имена из [fallback]
+  /// (книги, которых нет в модуле) добавляются после всех [names] и
+  /// уступают им: имя, которое уже есть, остаётся за своей книгой.
+  RefBooks(Map<String, int> names, {Map<String, int> fallback = const {}})
+    : _names = _normalized(names, fallback) {
     _longestFirst = _names.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
   }
 
   /// Список имён книг модуля: короткое, полное и строки `\toc2`, `\toc3`.
+  /// [others] — названия книг, которых в модуле нет (номер книги →
+  /// названия): имена модуля главнее.
   RefBooks.of(
     Iterable<
       ({
@@ -24,8 +30,15 @@ final class RefBooks {
         String? toc3,
       })
     >
-    books,
-  ) : this(_namesOf(books));
+    books, {
+    Map<int, List<String>> others = const {},
+  }) : this(
+         _namesOf(books),
+         fallback: {
+           for (final MapEntry(:key, :value) in others.entries)
+             for (final name in value) name: key,
+         },
+       );
 
   final Map<String, int> _names;
 
@@ -113,17 +126,31 @@ String _normalize(String name) {
   return text;
 }
 
-// Нормализует имена и добавляет к каждому с пробелами вариант без них.
-Map<String, int> _normalized(Map<String, int> names) {
+final _romanPrefix = RegExp('^(?:i{1,3}|iv) ');
+final _digitThenLetter = RegExp(r'^(\d)(\p{L}.*)$', unicode: true);
+
+// Нормализует имена: к имени с пробелами добавляется вариант без них,
+// к имени с цифрой вплотную к слову — вариант с пробелом. Сначала
+// [names], потом [fallback]: совпавшее имя остаётся за первым.
+Map<String, int> _normalized(
+  Map<String, int> names,
+  Map<String, int> fallback,
+) {
   final out = <String, int>{};
-  for (final MapEntry(:key, :value) in names.entries) {
-    final name = _normalize(key);
-    if (name.isEmpty) {
-      continue;
-    }
-    out.putIfAbsent(name, () => value);
-    if (name.contains(' ')) {
-      out.putIfAbsent(name.replaceAll(' ', ''), () => value);
+  for (final source in [names, fallback]) {
+    for (final MapEntry(:key, :value) in source.entries) {
+      final name = _normalize(key);
+      if (name.isEmpty) {
+        continue;
+      }
+      out.putIfAbsent(name, () => value);
+      // Без пробела не пишут римскую цифру: `I Sa` стало бы `Isa`.
+      if (name.contains(' ') && !_romanPrefix.hasMatch(name)) {
+        out.putIfAbsent(name.replaceAll(' ', ''), () => value);
+      }
+      if (_digitThenLetter.firstMatch(name) case final match?) {
+        out.putIfAbsent('${match[1]} ${match[2]}', () => value);
+      }
     }
   }
 

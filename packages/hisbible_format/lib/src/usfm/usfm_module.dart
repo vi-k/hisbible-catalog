@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/src/usfm/book_names.dart';
 
 /// Файл USFM: имя (для предупреждений) и байты.
 typedef UsfmSource = ({String name, List<int> bytes});
@@ -751,6 +752,11 @@ XtStats _write(
           ),
           manasseh: detected.manasseh,
         );
+  // Названия книг языка модуля, которых в модуле нет: места на них тоже
+  // становятся ссылками, нумерация таких книг — по [bookSchemes].
+  final others = missingBookNames(language, {
+    for (final book in books) book.number,
+  });
   final names = RefBooks.of([
     for (final book in books)
       (
@@ -760,10 +766,13 @@ XtStats _write(
         toc2: book.usfm.toc2,
         toc3: book.usfm.toc3,
       ),
-  ]);
-  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав.
+  ], others: others);
+  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав,
+  // для книг без модуля — по схеме [BookSchemes.of].
   final versification = Versification.standard;
   final lastVerses = {
+    for (final number in others.keys)
+      number: versification.lastVerses(bookSchemes.of(number), number),
     for (final book in books)
       book.number: {
         ...versification.lastVerses(bookSchemes.of(book.number), book.number),
