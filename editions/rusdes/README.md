@@ -26,11 +26,14 @@ gives them in full.
 ## No changes to the text
 
 Since the translator does not allow editing, the edition changes no word,
-letter, or punctuation mark of the website: `CHANGES.md` has no rows and
-`spelling.tsv` is empty. The spelling (with ё in some words and not in others),
-the dashes (` – `), the quotation marks, and the typos are those of the
-website. The edition marks the typos it found with footnotes of its compiler
-(see "Typos of the source").
+letter, or punctuation mark of the website, and `spelling.tsv` is empty.
+`CHANGES.md` has one row: a space the typesetting of the website missed in
+Isaiah 8:3 («сына.Господь»). That is the typesetting of the website, not the
+text of the translation, and the edition changes the typesetting anyway, as
+with the poetic lines below. The spelling (with ё in some words and not in
+others), the dashes (` – `), the quotation marks, and the typos are those of
+the website. The edition marks the typos it found with footnotes of its
+compiler (see "Typos of the source").
 
 What the edition adds is markup, which does not change the text: paragraphs,
 poetic lines, and headings as the website marks them; poetic lines in the Old
@@ -118,22 +121,21 @@ out:
 
 The text keeps the typos of the website, and a footnote of the compiler of the
 module marks each one: `\f * \ft \it Примечание составителя модуля.\it*
-Опечатка: «гопода» вместо «господа».\f*`. The footnote stands right after the
-typo, or right after the translator's note that has it, one footnote for all
-the typos of that note. There are 90 such footnotes on 93 typos: 5 in the
-prefaces, 9 in the introductions of the books, 48 in the text of the verses,
-and 31 in the translator's notes. Two of them are not misspelt words: in the
-introduction to John the Samaritan woman at the well is referred to «(гл. 2)»,
-the link leads to chapter 2 as written, and the footnote leads to chapter 4; in
-Isaiah 8:3 a space is missing after a full stop.
+Опечатка: правильно «господа».\f*`. The footnote stands right after the typo,
+so it does not repeat what the website has, or right after the translator's
+note that has it, one footnote for all the typos of that note. There are 89
+such footnotes on 92 typos: 5 in the prefaces, 9 in the introductions of the
+books, 47 in the text of the verses, and 31 in the translator's notes. One of
+them is not a misspelt word: in the introduction to John the Samaritan woman at
+the well is referred to «(гл. 2)», the link leads to chapter 2 as written, and
+the footnote leads to chapter 4.
 
 The typos were found by the macOS spelling checker run over every word of the
 edition (rare words for which the dictionary or the edition itself has a close
 word), by comparing names with nearby verses («Яаэль» in Judges 4:18, «Яэль» in
-4:21 and 5:24), and by a check of the punctuation. A typo that makes another
-real word («основной» for «основой» in the preface to «Послания апостолов»)
-passes these checks; only those seen while reading are marked. The list is kept
-by the script that writes the USFM.
+4:21 and 5:24). A typo that makes another real word («основной» for «основой»
+in the preface to «Послания апостолов») passes these checks; only those seen
+while reading are marked. The list is kept by the script that writes the USFM.
 
 ## Files
 
