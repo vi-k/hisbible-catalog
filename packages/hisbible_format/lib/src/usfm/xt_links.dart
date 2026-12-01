@@ -121,16 +121,32 @@ Map<String, int> _namesOf(
   books,
 ) {
   final names = <String, int>{};
+  final plain = <String, int>{};
   for (final book in books) {
     for (final name in [book.shortName, book.longName, book.toc2, book.toc3]) {
       if (name != null && name.trim().isNotEmpty) {
         names.putIfAbsent(name, () => book.number);
+        // «Exodus [Names]» узнаётся и как «Exodus».
+        final bare = name
+            .replaceAll(_bracketNote, ' ')
+            .replaceAll(_spaces, ' ')
+            .trim();
+        if (bare.isNotEmpty && bare != name) {
+          plain.putIfAbsent(bare, () => book.number);
+        }
       }
     }
+  }
+  // Имена без пометок слабее всех настоящих названий модуля.
+  for (final MapEntry(:key, :value) in plain.entries) {
+    names.putIfAbsent(key, () => value);
   }
 
   return names;
 }
+
+// Пометка в квадратных скобках в названии книги: `Exodus [Names]`.
+final _bracketNote = RegExp(r'\s*\[[^\]]*\]');
 
 final _nonBreaking = RegExp(' ');
 final _letter = RegExp(r'\p{L}', unicode: true);
@@ -352,6 +368,11 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   var named = false;
   var unknownFrom = 0;
 
+  // Между последним взятым местом и [at] стоит известное название книги
+  // с числом, но места из него не вышло: прежняя книга месту не годится.
+  bool afterFailedName(int at) =>
+      _knownNameBeforeNumber(text, max(cursor, unknownFrom), at, books);
+
   // Разобрать место с позиции [at]: сначала с названием книги или с
   // главой и стихом в книге [book], потом, если [verseToo], одним стихом
   // главы [chapter].
@@ -365,7 +386,9 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
     }
 
     return _withBook(text, at, books, exists) ??
-        _withoutBook(text, at, book, books, exists) ??
+        (afterFailedName(at)
+            ? null
+            : _withoutBook(text, at, book, books, exists)) ??
         (verseToo
             ? _verseInChapter(text, at, book, chapter, books, exists)
             : null);
@@ -416,6 +439,7 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
       var place = _withBook(text, p, books, exists);
       if (place == null &&
           named &&
+          !afterFailedName(p) &&
           // Первая цифра места входит в проверку: перед ним может стоять
           // непознанное название («Jnh 1:1»).
           !_unknownName.hasMatch(
@@ -466,6 +490,32 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
 
   return (nodes: nodes, links: links);
 }
+
+// Известное название книги, начатое в [from]..[to), с числом за ним
+// (точка и пробелы между ними не мешают); число может начинаться в [to].
+bool _knownNameBeforeNumber(String text, int from, int to, RefBooks books) {
+  for (var i = from; i < to; i++) {
+    if (i > 0 && i > from && _wordInner.hasMatch(text[i - 1])) {
+      continue;
+    }
+    final found = books.matchAt(text, i);
+    if (found == null) {
+      continue;
+    }
+    var j = found.end;
+    if (j < text.length && text[j] == '.') {
+      j++;
+    }
+    j = _skipSpaces(text, j);
+    if (j < text.length && _digit.hasMatch(text[j])) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+final _digit = RegExp(r'\d');
 
 // Начало слова: перед ним нет буквы, знака-модификатора и цифры, а сам
 // первый знак — заглавная буква, буква без регистра или цифра.
