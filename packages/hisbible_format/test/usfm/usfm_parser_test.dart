@@ -215,6 +215,72 @@ void main() {
     expect(book.droppedFragments, 0);
   });
 
+  test('a chapter description is a heading above the next verse', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 3\n\\cd \\it A Psalm by David.\\it*\n'
+      '\\cd \\it Context: fleeing (2 Sam 15:1-30)\\it*\n'
+      '\\q1\n\\v 1 Yahweh',
+    );
+    expect(
+      [
+        for (final h in book.headings)
+          (h.verse, h.kind, h.level, plainText(h.nodes)),
+      ],
+      [
+        (1, HeadingKind.description, 1, 'A Psalm by David.'),
+        (1, HeadingKind.description, 1, 'Context: fleeing (2 Sam 15:1-30)'),
+      ],
+    );
+    expect(book.headings[1].nodes, [
+      const StyledSpan(MarkupStyle.emphasis, [
+        TextRun('Context: fleeing '),
+        CrossrefLink(null, [TextRun('(2 Sam 15:1-30)')]),
+      ]),
+    ]);
+    expect(book.unknownMarkers, isNot(contains('cd')));
+  });
+
+  test('a description in the middle of a chapter', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 31\n\\q1\n\\v 9 a\n\\cd Acrostic Psalm\n\\q1\n\\v 10 b',
+    );
+    final heading = book.headings.single;
+    expect((heading.verse, heading.kind), (10, HeadingKind.description));
+    expect(plainText(heading.nodes), 'Acrostic Psalm');
+    expect(plainText(book.verses[0].nodes), 'a');
+    expect(plainText(book.verses[1].nodes), 'b');
+  });
+
+  test('a description after a major heading stays apart', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 1\n\\ms1 Book One\n\\cd \\it Contrast\\it*\n'
+      '\\q1\n\\v 1 Blessed',
+    );
+    expect(
+      [for (final h in book.headings) (h.kind, plainText(h.nodes))],
+      [(HeadingKind.major, 'Book One'), (HeadingKind.description, 'Contrast')],
+    );
+  });
+
+  test('prose and nested parentheses in a description', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 1\n\\cd (As an insult) and (1 King 1 (esp 1:1-6))\n'
+      '\\cd (open\n\\q1\n\\v 1 Blessed',
+    );
+    expect(book.headings[0].nodes, [
+      const CrossrefLink(null, [TextRun('(As an insult)')]),
+      const TextRun(' and '),
+      const CrossrefLink(null, [TextRun('(1 King 1 (esp 1:1-6))')]),
+    ]);
+    expect(book.headings[1].nodes, [const TextRun('(open')]);
+  });
+
+  test('a description before the first chapter is dropped', () {
+    final book = parseUsfm('\\id PSA\n\\cd Early\n\\c 1\n\\q1\n\\v 1 Blessed');
+    expect(book.headings, isEmpty);
+    expect(book.unknownMarkers, isEmpty);
+  });
+
   test('a heading before a chapter number stands over its first verse', () {
     final book = parseUsfm(
       '\\id MAT\n\\c 1\n\\v 1 a\\f + \\ft x\\f*\n'

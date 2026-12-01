@@ -52,7 +52,7 @@ CREATE TABLE headings (
   book TEXT NOT NULL, chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
   part TEXT NOT NULL,            -- the piece (verse, part) it stands above
   position INTEGER NOT NULL,     -- order above one piece, from 0
-  kind TEXT NOT NULL,            -- major | section | title | parallel
+  kind TEXT NOT NULL,            -- major | section | title | parallel | acrostic | chapter | description
   level INTEGER NOT NULL,        -- 1..3
   text TEXT NOT NULL,            -- markup without <p/>, <l/>, <tr/> and <td/>
   PRIMARY KEY (book, chapter, verse, part, position)
@@ -205,6 +205,9 @@ Notes:
   above the first piece included, a reader shows as a line of its own in its
   place. A reader shows chapter labels even where it hides other headings. The
   place keeps its own numbers: references, search and lists of verses use them.
+  `description` a description of a chapter or a psalm by the edition, such as
+  `Context: … (2 Sam 15:1-30)` (USFM `\cd`), with places in parentheses as `<x>`
+  links; a reader hides it with other headings.
   A heading stands above the piece that starts at its `verse` and `part`;
   headings above one piece go in `position` order. A reader skips a heading of a
   kind it does not know.

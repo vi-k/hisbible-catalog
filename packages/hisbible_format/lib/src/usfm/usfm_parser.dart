@@ -271,7 +271,7 @@ const _maxTableColumn = 32;
       return (_Paragraph.continuation, null);
     case 'qr' || 'qc':
       return (_Paragraph.line, 0);
-    case 'd' || 'sp' || 'r' || 'mr' || 'sr' || 'qa' || 'cp':
+    case 'd' || 'sp' || 'r' || 'mr' || 'sr' || 'qa' || 'cp' || 'cd':
       return (_Paragraph.heading, null);
     case 'tr':
       return (_Paragraph.table, null);
@@ -1080,11 +1080,13 @@ final class _Parser {
               level: heading.level,
               // Строка мест без своих `\xt` — вся ссылка: места в ней
               // разберёт `resolveXtLinks` по тексту.
-              nodes:
-                  heading.kind == HeadingKind.parallel &&
-                      nodes.every((node) => node is TextRun)
-                  ? [CrossrefLink(null, nodes)]
-                  : nodes,
+              nodes: switch (heading.kind) {
+                HeadingKind.parallel
+                    when nodes.every((node) => node is TextRun) =>
+                  [CrossrefLink(null, nodes)],
+                HeadingKind.description => _bracketLinks(nodes),
+                _ => nodes,
+              },
             ),
       ],
       notes: [
@@ -1323,6 +1325,7 @@ final class _Parser {
           'd' => (HeadingKind.title, 1),
           'qa' => (HeadingKind.acrostic, 1),
           'cp' => (HeadingKind.chapter, 1),
+          'cd' => (HeadingKind.description, 1),
           'sp' => (HeadingKind.section, 3),
           // Места под большим разделом — первого уровня, под разделом —
           // второго.
@@ -1853,4 +1856,60 @@ String _autoCaller(int index) {
     n ~/= 26;
   }
   return String.fromCharCodes(codes);
+}
+
+// Внешние пары скобок в описании главы — ссылки без цели: места внутри
+// разберёт `resolveXtLinks` при записи модуля, скобки остаются текстом
+// ссылки. Пара ищется внутри одного `TextRun`; скобка без пары и пара через
+// границу узлов остаются текстом.
+List<MarkupNode> _bracketLinks(List<MarkupNode> nodes) {
+  final result = <MarkupNode>[];
+  for (final node in nodes) {
+    switch (node) {
+      case TextRun(:final text):
+        result.addAll(_bracketRuns(text));
+      case StyledSpan(:final style, :final children):
+        result.add(StyledSpan(style, _bracketLinks(children)));
+      case TaggedWord(:final children, :final strong, :final morph):
+        result.add(
+          TaggedWord(_bracketLinks(children), strong: strong, morph: morph),
+        );
+      default:
+        result.add(node);
+    }
+  }
+
+  return result;
+}
+
+List<MarkupNode> _bracketRuns(String text) {
+  final nodes = <MarkupNode>[];
+  var cursor = 0;
+  var start = -1;
+  var depth = 0;
+  for (var i = 0; i < text.length; i++) {
+    switch (text[i]) {
+      case '(':
+        if (depth == 0) {
+          start = i;
+        }
+        depth++;
+      case ')' when depth > 0:
+        depth--;
+        if (depth == 0) {
+          if (cursor < start) {
+            nodes.add(TextRun(text.substring(cursor, start)));
+          }
+          nodes.add(
+            CrossrefLink(null, [TextRun(text.substring(start, i + 1))]),
+          );
+          cursor = i + 1;
+        }
+    }
+  }
+  if (cursor < text.length) {
+    nodes.add(TextRun(text.substring(cursor)));
+  }
+
+  return nodes;
 }

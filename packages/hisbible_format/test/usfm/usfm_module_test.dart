@@ -781,6 +781,56 @@ void main() {
     }
   });
 
+  test('a chapter description is written with places as links', () {
+    final books = readUsfmBooks([
+      _file('a.usfm', '\\id 2SA\n\\toc3 2 Sam\n\\c 15\n\\p\n\\v 1 a\n'),
+      _file(
+        'b.usfm',
+        '\\id PSA\n\\toc2 Пс\n\\c 3\n'
+            '\\cd \\it Context: fleeing (2 Sam 15:1-30)\\it*\n'
+            '\\q1\n\\v 1 Yahweh\n\\c 4\n\\cd (As an insult)\n\\q1\n\\v 1 God\n',
+      ),
+    ]);
+    final path = '${dir.path}/cd.hb';
+
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    try {
+      final psalms = BookCatalog.numberOfCode('PSA')!;
+      expect(
+        [
+          for (final h in module.headings(psalms, 3))
+            (h.verse, h.kind, h.level, h.text),
+        ],
+        [
+          (
+            1,
+            HeadingKind.description,
+            1,
+            '<em>Context: fleeing '
+                '(<x r="2SA.15.1-2SA.15.30">2 Sam 15:1-30</x>)</em>',
+          ),
+        ],
+      );
+      expect(
+        [for (final h in module.headings(psalms, 4)) (h.kind, h.text)],
+        [(HeadingKind.description, '(As an insult)')],
+      );
+    } finally {
+      module.close();
+    }
+    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    try {
+      expect(
+        db.select('SELECT DISTINCT kind FROM headings').single['kind'],
+        'description',
+      );
+    } finally {
+      db.close();
+    }
+  });
+
   test('a chapter label is a heading of its own kind', () {
     final books = readUsfmBooks([
       _file(
