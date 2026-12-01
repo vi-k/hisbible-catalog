@@ -33,7 +33,8 @@ website. The typos found while preparing the edition are listed at the end of
 this file for the translator.
 
 What the edition adds is markup, which does not change the text: paragraphs,
-poetic lines, and headings as the website marks them; the notes where the
+poetic lines, and headings as the website marks them; poetic lines in the Old
+Testament, which the website does not mark (see below); the notes where the
 website puts them; and links on the places of Scripture the website marks (see
 "Cross-references"). In 2 Kings 1:17 and 8:16 the website shows a note as raw
 USFM inside the verse; the edition makes it a footnote.
@@ -44,8 +45,13 @@ USFM inside the verse; the edition makes it a footnote.
   translator's notes; words of the translation quoted in a note are marked as a
   quotation (`\fq`).
 - The New Testament marks poetic lines as the website does. In the Old
-  Testament the website sets verse as ordinary paragraphs, one line each, and
-  the edition keeps them so.
+  Testament the website sets poetry as ordinary paragraphs, one line each, like
+  prose. The edition marks these lines as poetry (`\q1`) where three or more
+  short paragraphs in a row break verses in the middle, as only poetry does; a
+  checked list corrects the edges: titles of oracles («Возвещено о Тире:»), the
+  narrator's words before a speech («Так отвечал Иов:»), and the story after a
+  song stay paragraphs. The website has no indents in the Old Testament, so all
+  these lines are of one level. The line breaks are the translator's.
 - The printed volumes set the name of God, ГОСПОДЬ, in small capitals, as their
   prefaces explain. The website has lost the small capitals, and the module,
   like the website, has «Господь» in ordinary letters.
