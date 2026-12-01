@@ -833,6 +833,33 @@ void main() {
     }
   });
 
+  test('places after prose are links in a description, not in a note', () {
+    final books = readUsfmBooks([
+      _file('a.usfm', '\\id ROM\n\\toc3 Rom\n\\c 8\n\\p\n\\v 19 a\n'),
+      _file(
+        'b.usfm',
+        '\\id PSA\n\\toc2 Ps\n\\c 3\n'
+            '\\cd (Consider Rom 8:19-22)\n'
+            '\\q1\n\\v 1 God\\f + \\ft \\xt Consider Rom 8:19\\xt*\\f*\n',
+      ),
+    ]);
+    final path = '${dir.path}/prose.hb';
+
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    try {
+      final psalms = BookCatalog.numberOfCode('PSA')!;
+      expect(
+        [for (final h in module.headings(psalms, 3)) h.text],
+        ['(Consider <x r="ROM.8.19-ROM.8.22">Rom 8:19-22</x>)'],
+      );
+      expect(module.footnotes(psalms, 3).single.text, 'Consider Rom 8:19');
+    } finally {
+      module.close();
+    }
+  });
+
   test('a chapter label is a heading of its own kind', () {
     final books = readUsfmBooks([
       _file(

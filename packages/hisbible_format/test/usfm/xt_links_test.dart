@@ -11,6 +11,7 @@ void main() {
     RefBooks? names,
     bool Function(RefRange place)? exists,
     XtStats? stats,
+    bool prose = false,
   }) => resolveXtLinks(
     [
       CrossrefLink(null, [TextRun(text)]),
@@ -20,6 +21,7 @@ void main() {
     chapter: chapter,
     exists: exists,
     stats: stats,
+    prose: prose,
   );
 
   test('a list of places becomes links, the rest stays text', () {
@@ -367,6 +369,65 @@ void main() {
         'Lev. cap. 3; <x r="LEV.22.18">22.18</x>,<x r="LEV.22.21">21</x>',
       );
       expect(out('см. 3:16; 4:2', 500), 'см. 3:16; <x r="JHN.4.2">4:2</x>');
+    });
+  });
+
+  group('places after prose in the brackets of a description', () {
+    int code(String c) => BookCatalog.numberOfCode(c)!;
+    final names = RefBooks({
+      'Deut': code('DEU'),
+      'Is': code('ISA'),
+      'Rev': code('REV'),
+      '1 Sam': code('1SA'),
+      '2 Chr': code('2CH'),
+      'Ps': code('PSA'),
+    });
+    String out(String text, {int? book, bool prose = true}) => writeMarkup(
+      resolve(text, book: book ?? code('PSA'), names: names, prose: prose),
+    );
+
+    test('a place with a book name after prose is a link', () {
+      expect(
+        out('(Consider Deut 4:5-8)'),
+        '(Consider <x r="DEU.4.5-DEU.4.8">Deut 4:5-8</x>)',
+      );
+    });
+
+    test('commas continue a place found in prose', () {
+      expect(
+        out('(Compare Is 63:1-6 to Rev 18:1-10, 19:15)'),
+        '(Compare <x r="ISA.63.1-ISA.63.6">Is 63:1-6</x> to '
+        '<x r="REV.18.1-REV.18.10">Rev 18:1-10</x>, '
+        '<x r="REV.19.15">19:15</x>)',
+      );
+    });
+
+    test('a book with a chapter only gives the book to later places', () {
+      expect(
+        out('(1 Sam 22 (esp. 22:20-23))'),
+        '(1 Sam 22 (esp. <x r="1SA.22.20-1SA.22.23">22:20-23</x>))',
+      );
+      expect(
+        out('(1 Sam 21, 27:6-12)'),
+        '(1 Sam 21, <x r="1SA.27.6-1SA.27.12">27:6-12</x>)',
+      );
+      expect(out('(2 Chr 20; 7:14)'), '(2 Chr 20; <x r="2CH.7.14">7:14</x>)');
+    });
+
+    test('a word that is not a name or has no capital stays text', () {
+      expect(out('(what is 4:5)', book: code('ISA')), '(what is 4:5)');
+      expect(out('(Basis 4:5)', book: code('ISA')), '(Basis 4:5)');
+    });
+
+    test('a bare place in prose does not take the book of the heading', () {
+      expect(out('(see 3:5)'), '(see 3:5)');
+    });
+
+    test('without the flag the prose before a name stays text', () {
+      expect(
+        out('(Consider Deut 4:5-8)', prose: false),
+        '(Consider Deut 4:5-8)',
+      );
     });
   });
 }
