@@ -112,6 +112,81 @@ void main() {
     expect(() => readEdition(dir), throwsFormatException);
   });
 
+  group('schemes', () {
+    void schemes(Object? value) {
+      final file = File(p.join(dir.path, 'edition.json'));
+      final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      file.writeAsStringSync(jsonEncode({...json, 'schemes': value}));
+    }
+
+    test('schemes of books and chapters come from edition.json', () async {
+      final psalms = _book('PSA');
+      schemes({'GEN': 'eng', 'PSA': 'rsc', 'PSA 114': 'org'});
+      final edition = readEdition(dir);
+      expect(edition.schemes, {
+        _book('GEN'): VerseScheme.eng,
+        psalms: VerseScheme.rsc,
+      });
+      expect(edition.chapterSchemes, {
+        psalms: {114: VerseScheme.org},
+      });
+
+      await build();
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(bible.schemes.of(_book('GEN')), VerseScheme.eng);
+      expect(bible.schemes.ofChapter(psalms, 114), VerseScheme.org);
+      expect(bible.schemes.chapters, {
+        psalms: {114: VerseScheme.org},
+      });
+    });
+
+    test('without schemes the builder detects them', () {
+      final edition = readEdition(dir);
+      expect(edition.schemes, isEmpty);
+      expect(edition.chapterSchemes, isEmpty);
+    });
+
+    test('a wrong key or scheme is a FormatException', () {
+      for (final value in [
+        7,
+        {'XYZ': 'rsc'},
+        {'GEN': 'abc'},
+        {'GEN': 5},
+        {'GEN 0': 'rsc'},
+        {'GEN x': 'rsc'},
+        {'GEN 1 2': 'rsc'},
+        {'GEN 01': 'rsc'},
+        {'GEN 201': 'rsc'},
+      ]) {
+        schemes(value);
+        expect(() => readEdition(dir), throwsFormatException, reason: '$value');
+      }
+    });
+
+    test('a scheme that does not reach the module fails the build', () async {
+      for (final value in [
+        {'EXO': 'rsc'},
+        {'PSA 115': 'org'},
+        {'PSA': 'rsc', 'PSA 114': 'rsc'},
+      ]) {
+        schemes(value);
+        await expectLater(
+          build(),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('schemes:'),
+            ),
+          ),
+          reason: '$value',
+        );
+        expect(File(out()).existsSync(), isFalse);
+      }
+    });
+  });
+
   test('applies spelling', () async {
     final outcome = await build();
     expect(outcome.replaced, 1);

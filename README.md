@@ -237,7 +237,14 @@ and built into a catalog module by the catalog run. It lives in
   `description`, `language`, `languageName`, `languageNameEnglish`, `script`,
   `direction`, `license`, `copyright`, and `sourceUrl`; all of them are
   required. The `id` is the name of the folder, and `direction` is `ltr` or
-  `rtl`. An optional `citation` becomes the module's `citation`.
+  `rtl`. An optional `citation` becomes the module's `citation`. An optional
+  `schemes` sets verse numbering by hand: a key is a book code (`HOS`) or a
+  book code and a chapter (`HOS 1`), a value is a scheme of `FORMAT.md` (`rsc`,
+  `org`). A book scheme replaces the detected one, and the build does not doubt
+  it; a chapter scheme is for a chapter that numbers its verses unlike its book
+  (the `chapter_schemes` table). A scheme that does not reach the module — no
+  such book or chapter, or a chapter scheme equal to the scheme of its book —
+  fails the build.
 - `usfm/` holds the books, one USFM file each, ending in `.usfm` or `.sfm`;
   other files there are not read. Besides standard USFM, a verse may carry
   the user marker `\zvl` right after its number: `\v 24 \zvl а\zvl*` shows the

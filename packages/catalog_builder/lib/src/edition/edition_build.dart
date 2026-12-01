@@ -30,6 +30,8 @@ final class Edition {
     required this.copyright,
     required this.sourceUrl,
     this.citation,
+    this.schemes = const {},
+    this.chapterSchemes = const {},
   });
 
   /// Папка издания.
@@ -73,12 +75,24 @@ final class Edition {
 
   /// Подпись перевода за местом цитаты (`citation` модуля); `null` — нет.
   final String? citation;
+
+  /// Схемы нумерации книг, заданные руками: ключи `schemes` в `edition.json`
+  /// вида `HOS`, номер книги → схема. Схему прочих книг сборка распознаёт.
+  final Map<int, VerseScheme> schemes;
+
+  /// Схемы глав, которые считают стихи не так, как их книга: ключи `schemes`
+  /// вида `HOS 1`, номер книги → глава → схема.
+  final Map<int, Map<int, VerseScheme>> chapterSchemes;
 }
 
 /// Читает издание из [dir]: нужны `edition.json` со всеми полями, кроме
-/// необязательного `citation`, `id`
-/// по имени папки и `direction` `ltr` или `rtl`, папка `usfm/`
-/// и `spelling.tsv`; чего-то нет — [FormatException].
+/// необязательных `citation` и `schemes`, `id` по имени папки и `direction`
+/// `ltr` или `rtl`, папка `usfm/` и `spelling.tsv`; чего-то нет или поле
+/// не того вида — [FormatException].
+///
+/// `schemes` — объект: ключ — код книги (`HOS`) или код и глава через пробел
+/// (`HOS 1`), значение — имя схемы (`rsc`, `org`); см. [Edition.schemes]
+/// и [Edition.chapterSchemes].
 Edition readEdition(Directory dir) {
   final file = File(p.join(dir.path, 'edition.json'));
   if (!file.existsSync()) {
@@ -105,6 +119,7 @@ Edition readEdition(Directory dir) {
     return '';
   }
 
+  final schemes = _readSchemes(file, json['schemes']);
   final edition = Edition(
     dir: dir,
     id: field('id'),
@@ -126,6 +141,8 @@ Edition readEdition(Directory dir) {
         '${file.path}: citation $other is not a non-empty string',
       ),
     },
+    schemes: schemes.books,
+    chapterSchemes: schemes.chapters,
   );
   if (missing.isNotEmpty) {
     throw FormatException('${file.path}: нет полей ${missing.join(', ')}');
@@ -149,6 +166,58 @@ Edition readEdition(Directory dir) {
 
   return edition;
 }
+
+// Схемы из поля `schemes` файла [file] ([value]); нет поля — пусто.
+({Map<int, VerseScheme> books, Map<int, Map<int, VerseScheme>> chapters})
+_readSchemes(File file, Object? value) {
+  final books = <int, VerseScheme>{};
+  final chapters = <int, Map<int, VerseScheme>>{};
+  if (value == null) {
+    return (books: books, chapters: chapters);
+  }
+  if (value is! Map<String, dynamic>) {
+    throw FormatException('${file.path}: schemes $value is not an object');
+  }
+  final byName = VerseScheme.values.asNameMap();
+  for (final MapEntry(:key, value: name) in value.entries) {
+    final parts = key.split(' ');
+    final book = BookCatalog.numberOfCode(parts.first);
+    final chapter = switch (parts) {
+      [_] => 0,
+      [_, final number] when _chapterNumber.hasMatch(number) => int.parse(
+        number,
+      ),
+      _ => null,
+    };
+    final scheme = name is String ? byName[name] : null;
+    if (book == null || chapter == null || chapter > maxChapterNumber) {
+      throw FormatException(
+        '${file.path}: schemes: $key is not a book or a book and a chapter',
+      );
+    }
+    if (scheme == null) {
+      throw FormatException(
+        '${file.path}: schemes: $key: $name is not a verse scheme',
+      );
+    }
+    if (chapter == 0) {
+      books[book] = scheme;
+    } else {
+      chapters.putIfAbsent(book, () => {})[chapter] = scheme;
+    }
+  }
+
+  return (
+    books: Map.unmodifiable(books),
+    chapters: Map.unmodifiable({
+      for (final MapEntry(:key, :value) in chapters.entries)
+        key: Map<int, VerseScheme>.unmodifiable(value),
+    }),
+  );
+}
+
+// Номер главы в ключе `schemes`: без нулей впереди и знака.
+final _chapterNumber = RegExp(r'^[1-9][0-9]*$');
 
 /// Издания папки [root]`/editions/` по именам папок и папки, из которых
 /// издание не читается: id → причина. Id такой папки — `id` из её
@@ -354,8 +423,14 @@ Future<EditionOutcome> buildEdition(
   var done = false;
   try {
     part.parent.createSync(recursive: true);
-    final links = writeUsfmModule(part.path, meta, read);
-    final check = _check(part.path, expectedVerses);
+    final links = writeUsfmModule(
+      part.path,
+      meta,
+      read,
+      schemes: edition.schemes,
+      chapterSchemes: edition.chapterSchemes,
+    );
+    final check = _check(part.path, expectedVerses, edition);
     // Незнакомый маркер и выброшенный кусок — потерянный текст: у издания
     // такого быть не должно, и разбор молча его выбрасывает. Берутся поля
     // разбора, а не текст его предупреждений: в тексте бывает имя файла.
@@ -432,8 +507,9 @@ typedef _Check = ({
 });
 
 // Проверка записанного модуля [path]: открывается, число стихов равно
-// числу `\v` в файлах, нет остатка разметки, у каждой книги есть схема.
-_Check _check(String path, int expectedVerses) {
+// числу `\v` в файлах, нет остатка разметки, у каждой книги есть схема,
+// каждая схема из `schemes` издания [edition] дошла до модуля.
+_Check _check(String path, int expectedVerses, Edition edition) {
   final reasons = <String>[];
   final warnings = <String>[];
   var ot = 0;
@@ -504,10 +580,36 @@ _Check _check(String path, int expectedVerses) {
         'markup left in $leftovers places: ${places.join(', ')}$more',
       );
     }
+    // Схема, которая не дошла до модуля, — ошибка издания: книги или главы
+    // нет, или схема главы та же, что у книги.
+    for (final MapEntry(key: number, value: scheme)
+        in edition.schemes.entries) {
+      if (bible.book(number)?.scheme != scheme) {
+        reasons.add(
+          'schemes: ${BookCatalog.codeOf(number)} ${scheme.name} '
+          'is not in the module',
+        );
+      }
+    }
+    for (final MapEntry(key: number, value: own)
+        in edition.chapterSchemes.entries) {
+      for (final MapEntry(key: chapter, value: scheme) in own.entries) {
+        if (bible.book(number)?.chapterSchemes[chapter] != scheme) {
+          reasons.add(
+            'schemes: ${BookCatalog.codeOf(number)} $chapter ${scheme.name} '
+            'is not in the module',
+          );
+        }
+      }
+    }
     // Схему книги пишет сборка, а сомнения она не сообщает: проверяем
-    // по последним стихам глав записанного модуля.
+    // по последним стихам глав записанного модуля. Книги со схемой из
+    // `schemes` не проверяются: её задали руками.
     final codes = {for (final b in bible.books) b.number: b.code};
-    for (final doubt in moduleSchemeDoubts(bible)) {
+    for (final doubt in moduleSchemeDoubts(
+      bible,
+      settled: edition.schemes.keys.toSet(),
+    )) {
       warnings.add(schemeWarning(doubt, codes[doubt.book] ?? '${doubt.book}'));
     }
     for (final scheme in bible.schemes.schemes.values) {
