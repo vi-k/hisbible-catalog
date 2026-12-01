@@ -281,4 +281,31 @@ void main() {
       'rau.” Aisaia 7:14',
     );
   });
+
+  test('selah, superscript and verse part round-trip', () {
+    for (final (tag, style, text) in [
+      ('qs', MarkupStyle.selah, 'Selah.'),
+      ('sup', MarkupStyle.superscript, 'th'),
+      ('va', MarkupStyle.alternateVerse, '35·3'),
+    ]) {
+      final markup = 'a <$tag>$text</$tag> b';
+      final nodes = parseMarkup(markup);
+      expect(nodes[1], StyledSpan(style, [TextRun(text)]));
+      expect(writeMarkup(nodes), markup);
+    }
+  });
+
+  test('plainText leaves out a verse part unless asked', () {
+    expect(plainText(parseMarkup('a. <va>35·3</va> b')), 'a. b');
+    expect(
+      plainText(parseMarkup('a. <va>35·3</va> b'), verseParts: true),
+      'a. 35·3 b',
+    );
+    expect(plainText(parseMarkup('<va>2</va> καὶ')), 'καὶ');
+    expect(
+      plainText(parseMarkup('my head. <qs>Selah.</qs>')),
+      'my head. Selah.',
+    );
+    expect(plainText(parseMarkup('1000<sup>th</sup>')), '1000th');
+  });
 }

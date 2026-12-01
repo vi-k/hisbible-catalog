@@ -5,17 +5,32 @@ import 'package:hisbible_format/src/markup/markup_node.dart';
 /// Пробел ставится только между словами: в начале и в конце текста,
 /// а также рядом с другим пробелом его нет. Слово с номерами Стронга
 /// даёт свой текст.
-String plainText(List<MarkupNode> nodes) {
+///
+/// Номер части стиха по другой нумерации (`<va>`) пропускается, а с
+/// [verseParts] попадает в текст.
+String plainText(List<MarkupNode> nodes, {bool verseParts = false}) {
   final out = StringBuffer();
   var pendingBreak = false;
+  var skipped = false;
   var last = '';
 
   void write(List<MarkupNode> list) {
     for (final node in list) {
       switch (node) {
-        case TextRun(:final text):
+        case TextRun(text: final raw):
+          var text = raw;
           if (text.isEmpty) {
             break;
+          }
+          if (skipped) {
+            // Пропущенный номер не оставляет двойного пробела.
+            skipped = false;
+            if (last.isEmpty || _isSpace(last)) {
+              text = text.trimLeft();
+              if (text.isEmpty) {
+                break;
+              }
+            }
           }
           if (pendingBreak && last.isNotEmpty && !_isSpace(last)) {
             if (!_isSpace(text[0])) {
@@ -25,6 +40,8 @@ String plainText(List<MarkupNode> nodes) {
           pendingBreak = false;
           out.write(text);
           last = text[text.length - 1];
+        case StyledSpan(style: MarkupStyle.alternateVerse) when !verseParts:
+          skipped = true;
         case StyledSpan(:final children) ||
             TaggedWord(:final children) ||
             CrossrefLink(:final children):

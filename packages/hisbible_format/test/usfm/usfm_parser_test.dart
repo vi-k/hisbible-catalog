@@ -215,6 +215,72 @@ void main() {
     expect(book.droppedFragments, 0);
   });
 
+  test('a chapter description is a heading above the next verse', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 3\n\\cd \\it A Psalm by David.\\it*\n'
+      '\\cd \\it Context: fleeing (2 Sam 15:1-30)\\it*\n'
+      '\\q1\n\\v 1 Yahweh',
+    );
+    expect(
+      [
+        for (final h in book.headings)
+          (h.verse, h.kind, h.level, plainText(h.nodes)),
+      ],
+      [
+        (1, HeadingKind.description, 1, 'A Psalm by David.'),
+        (1, HeadingKind.description, 1, 'Context: fleeing (2 Sam 15:1-30)'),
+      ],
+    );
+    expect(book.headings[1].nodes, [
+      const StyledSpan(MarkupStyle.emphasis, [
+        TextRun('Context: fleeing '),
+        CrossrefLink(null, [TextRun('(2 Sam 15:1-30)')]),
+      ]),
+    ]);
+    expect(book.unknownMarkers, isNot(contains('cd')));
+  });
+
+  test('a description in the middle of a chapter', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 31\n\\q1\n\\v 9 a\n\\cd Acrostic Psalm\n\\q1\n\\v 10 b',
+    );
+    final heading = book.headings.single;
+    expect((heading.verse, heading.kind), (10, HeadingKind.description));
+    expect(plainText(heading.nodes), 'Acrostic Psalm');
+    expect(plainText(book.verses[0].nodes), 'a');
+    expect(plainText(book.verses[1].nodes), 'b');
+  });
+
+  test('a description after a major heading stays apart', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 1\n\\ms1 Book One\n\\cd \\it Contrast\\it*\n'
+      '\\q1\n\\v 1 Blessed',
+    );
+    expect(
+      [for (final h in book.headings) (h.kind, plainText(h.nodes))],
+      [(HeadingKind.major, 'Book One'), (HeadingKind.description, 'Contrast')],
+    );
+  });
+
+  test('prose and nested parentheses in a description', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 1\n\\cd (As an insult) and (1 King 1 (esp 1:1-6))\n'
+      '\\cd (open\n\\q1\n\\v 1 Blessed',
+    );
+    expect(book.headings[0].nodes, [
+      const CrossrefLink(null, [TextRun('(As an insult)')]),
+      const TextRun(' and '),
+      const CrossrefLink(null, [TextRun('(1 King 1 (esp 1:1-6))')]),
+    ]);
+    expect(book.headings[1].nodes, [const TextRun('(open')]);
+  });
+
+  test('a description before the first chapter is dropped', () {
+    final book = parseUsfm('\\id PSA\n\\cd Early\n\\c 1\n\\q1\n\\v 1 Blessed');
+    expect(book.headings, isEmpty);
+    expect(book.unknownMarkers, isEmpty);
+  });
+
   test('a heading before a chapter number stands over its first verse', () {
     final book = parseUsfm(
       '\\id MAT\n\\c 1\n\\v 1 a\\f + \\ft x\\f*\n'
@@ -606,6 +672,7 @@ void main() {
       r'\fig pic|src="a.jpg"\fig*x~y // z',
     ).verses.single;
     expect(v.nodes, [
+      const StyledSpan(MarkupStyle.alternateVerse, [TextRun('2')]),
       const TaggedWord(
         [TextRun('In')],
         strong: ['H430', 'H8804'],
@@ -1278,5 +1345,59 @@ void main() {
       final book = parseUsfm('\\id FRT\n\\p Lost\n\\ip Kept\n');
       expect(parts(book), [(IntroKind.paragraph, 'Kept')]);
     });
+  });
+
+  test('selah is a styled span at the end of a line', () {
+    final book = parseUsfm(
+      '\\id PSA\n\\c 3\n\\q1\n\\v 2 my soul. \\qs Selah.\\qs*',
+    );
+    expect(
+      book.verses.single.nodes.last,
+      const StyledSpan(MarkupStyle.selah, [TextRun('Selah.')]),
+    );
+    expect(book.unknownMarkers, isNot(contains('qs')));
+  });
+
+  test('superscript in a verse and in a note', () {
+    final book = parseUsfm(
+      '\\id MAT\n\\c 7\n\\p\n'
+      r'\v 6 “\sup \+w A|strong="G2532"\+w*\sup* Do '
+      r'\f + \fr 7:6 \ft 1000\+sup th\+sup*\f*',
+    );
+    expect(
+      book.verses.single.nodes,
+      contains(
+        const StyledSpan(MarkupStyle.superscript, [
+          TaggedWord([TextRun('A')], strong: ['G2532']),
+        ]),
+      ),
+    );
+    expect(
+      book.notes.single.nodes,
+      contains(const StyledSpan(MarkupStyle.superscript, [TextRun('th')])),
+    );
+  });
+
+  test('a verse part is a styled span', () {
+    final book = parseUsfm('\\id 1KI\n\\c 2\n\\p\n\\v 35 a. \\va 35·3\\va* b');
+    expect(book.verses.single.nodes, [
+      const TextRun('a. '),
+      const StyledSpan(MarkupStyle.alternateVerse, [TextRun('35·3')]),
+      const TextRun(' b'),
+    ]);
+  });
+
+  test('a Hebrew word marker in a note keeps its text', () {
+    final book = parseUsfm(
+      '\\id GEN\n\\c 3\n\\p\n'
+      r'\v 2 a\f + \fr 3:2 \ft God \+wh אֱלֹהִ֑ים\+wh*\f*',
+    );
+    expect(plainText(book.notes.single.nodes), contains('אֱלֹהִ֑ים'));
+    expect(book.unknownMarkers, isNot(contains('wh')));
+  });
+
+  test('a published chapter number is still dropped with its text', () {
+    final book = parseUsfm('\\id GEN\n\\c 10 \\ca 9\\ca*\n\\p\n\\v 1 a');
+    expect(book.verses.single.nodes, [const TextRun('a')]);
   });
 }

@@ -5,15 +5,25 @@ import 'package:hisbible_format/hisbible_format.dart';
 ///
 /// Имена сравниваются без учёта регистра, без точки на конце и без
 /// различия пробела и неразрывного пробела; имя с пробелами узнаётся
-/// и без них (`1 Кор` и `1Кор`).
+/// и без них (`1 Кор` и `1Кор`), а имя без пробела после цифры — и с ним
+/// (`2Sam` и `2 Sam`).
 final class RefBooks {
-  /// Создаёт список из [names]: имя → номер книги.
-  RefBooks(Map<String, int> names) : _names = _normalized(names) {
+  /// Создаёт список из [names]: имя → номер книги. Имена из [fallback]
+  /// (книги, которых нет в модуле) добавляются после всех [names] и
+  /// уступают им: имя, которое уже есть, остаётся за своей книгой.
+  RefBooks(
+    Map<String, int> names, {
+    Map<String, int> fallback = const {},
+    this.localize,
+  }) : _names = _normalized(names, fallback),
+       _otherBooks = {...fallback.values} {
     _longestFirst = _names.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
   }
 
   /// Список имён книг модуля: короткое, полное и строки `\toc2`, `\toc3`.
+  /// [others] — названия книг, которых в модуле нет (номер книги →
+  /// названия): имена модуля главнее.
   RefBooks.of(
     Iterable<
       ({
@@ -24,10 +34,30 @@ final class RefBooks {
         String? toc3,
       })
     >
-    books,
-  ) : this(_namesOf(books));
+    books, {
+    Map<int, List<String>> others = const {},
+    RefRange? Function(RefRange place)? localize,
+  }) : this(
+         _namesOf(books),
+         localize: localize,
+         fallback: {
+           for (final MapEntry(:key, :value) in others.entries)
+             for (final name in value) name: key,
+         },
+       );
 
   final Map<String, int> _names;
+
+  // Книги из `fallback`: их нет в модуле.
+  final Set<int> _otherBooks;
+
+  /// Переводит место на книгу, которой нет в модуле, из нумерации языка
+  /// таблицы в нумерацию Библии; `null` — места нет, оно остаётся текстом.
+  /// Без него места на такие книги не проверяются и не переводятся.
+  final RefRange? Function(RefRange place)? localize;
+
+  /// Книга [book] — из названий `fallback`, а не из самого модуля.
+  bool isOther(int book) => _otherBooks.contains(book);
 
   // Нормализованные имена от длинных к коротким: так самое длинное
   // совпадение начала находится первым.
@@ -89,16 +119,32 @@ Map<String, int> _namesOf(
   books,
 ) {
   final names = <String, int>{};
+  final plain = <String, int>{};
   for (final book in books) {
     for (final name in [book.shortName, book.longName, book.toc2, book.toc3]) {
       if (name != null && name.trim().isNotEmpty) {
         names.putIfAbsent(name, () => book.number);
+        // «Exodus [Names]» узнаётся и как «Exodus».
+        final bare = name
+            .replaceAll(_bracketNote, ' ')
+            .replaceAll(_spaces, ' ')
+            .trim();
+        if (bare.isNotEmpty && bare != name) {
+          plain.putIfAbsent(bare, () => book.number);
+        }
       }
     }
+  }
+  // Имена без пометок слабее всех настоящих названий модуля.
+  for (final MapEntry(:key, :value) in plain.entries) {
+    names.putIfAbsent(key, () => value);
   }
 
   return names;
 }
+
+// Пометка в квадратных скобках в названии книги: `Exodus [Names]`.
+final _bracketNote = RegExp(r'\s*\[[^\]]*\]');
 
 final _nonBreaking = RegExp(' ');
 final _letter = RegExp(r'\p{L}', unicode: true);
@@ -113,17 +159,31 @@ String _normalize(String name) {
   return text;
 }
 
-// Нормализует имена и добавляет к каждому с пробелами вариант без них.
-Map<String, int> _normalized(Map<String, int> names) {
+final _romanPrefix = RegExp('^(?:i{1,3}|iv) ');
+final _digitThenLetter = RegExp(r'^(\d)(\p{L}.*)$', unicode: true);
+
+// Нормализует имена: к имени с пробелами добавляется вариант без них,
+// к имени с цифрой вплотную к слову — вариант с пробелом. Сначала
+// [names], потом [fallback]: совпавшее имя остаётся за первым.
+Map<String, int> _normalized(
+  Map<String, int> names,
+  Map<String, int> fallback,
+) {
   final out = <String, int>{};
-  for (final MapEntry(:key, :value) in names.entries) {
-    final name = _normalize(key);
-    if (name.isEmpty) {
-      continue;
-    }
-    out.putIfAbsent(name, () => value);
-    if (name.contains(' ')) {
-      out.putIfAbsent(name.replaceAll(' ', ''), () => value);
+  for (final source in [names, fallback]) {
+    for (final MapEntry(:key, :value) in source.entries) {
+      final name = _normalize(key);
+      if (name.isEmpty) {
+        continue;
+      }
+      out.putIfAbsent(name, () => value);
+      // Без пробела не пишут римскую цифру: `I Sa` стало бы `Isa`.
+      if (name.contains(' ') && !_romanPrefix.hasMatch(name)) {
+        out.putIfAbsent(name.replaceAll(' ', ''), () => value);
+      }
+      if (_digitThenLetter.firstMatch(name) case final match?) {
+        out.putIfAbsent('${match[1]} ${match[2]}', () => value);
+      }
     }
   }
 
@@ -294,6 +354,11 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   var book = initialBook;
   var chapter = 0;
 
+  // Между последним взятым местом и [at] стоит известное название книги
+  // с числом, но места из него не вышло: прежняя книга месту не годится.
+  bool afterFailedName(int at) =>
+      _knownNameBeforeNumber(text, cursor, at, books);
+
   // Разобрать место с позиции [at]: сначала с названием книги или с
   // главой и стихом в книге [book], потом, если [verseToo], одним стихом
   // главы [chapter].
@@ -306,8 +371,12 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
     }
 
     return _withBook(text, at, books, exists) ??
-        _withoutBook(text, at, book, exists) ??
-        (verseToo ? _verseInChapter(text, at, book, chapter, exists) : null);
+        (afterFailedName(at)
+            ? null
+            : _withoutBook(text, at, book, books, exists)) ??
+        (verseToo
+            ? _verseInChapter(text, at, book, chapter, books, exists)
+            : null);
   }
 
   void take(_Place place, int start) {
@@ -360,6 +429,33 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   return (nodes: nodes, links: links);
 }
 
+// Известное название книги, начатое в [from]..[to), с числом за ним
+// (точка и пробелы между ними не мешают); число может начинаться в [to].
+bool _knownNameBeforeNumber(String text, int from, int to, RefBooks books) {
+  for (var i = from; i < to; i++) {
+    if (i > 0 && i > from && _wordInner.hasMatch(text[i - 1])) {
+      continue;
+    }
+    final found = books.matchAt(text, i);
+    if (found == null) {
+      continue;
+    }
+    var j = found.end;
+    if (j < text.length && text[j] == '.') {
+      j++;
+    }
+    j = _skipSpaces(text, j);
+    if (j < text.length && _digit.hasMatch(text[j])) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+final _digit = RegExp(r'\d');
+final _wordInner = RegExp(r'[\p{L}\p{M}\d]', unicode: true);
+
 int _skipSpaces(String text, int from) {
   var i = from;
   while (i < text.length && _spaces.hasMatch(text[i])) {
@@ -385,7 +481,7 @@ _Place? _withBook(
     i++;
   }
 
-  return _withoutBook(text, _skipSpaces(text, i), found.book, exists);
+  return _withoutBook(text, _skipSpaces(text, i), found.book, books, exists);
 }
 
 // `Г:С[-С|-Г:С]` в книге [book].
@@ -393,6 +489,7 @@ _Place? _withoutBook(
   String text,
   int at,
   int book,
+  RefBooks books,
   bool Function(RefRange place)? exists,
 ) {
   final match = _chapterVerse.matchAsPrefix(text, at);
@@ -415,6 +512,7 @@ _Place? _withoutBook(
     (chapter, verse),
     (endChapter, endVerse),
     end: match.end,
+    books: books,
     exists: exists,
   );
 }
@@ -425,6 +523,7 @@ _Place? _verseInChapter(
   int at,
   int book,
   int chapter,
+  RefBooks books,
   bool Function(RefRange place)? exists,
 ) {
   if (chapter == 0) {
@@ -443,6 +542,7 @@ _Place? _verseInChapter(
     (chapter, int.parse(match[1]!)),
     (chapter, match[2] == null ? null : int.parse(match[2]!)),
     end: match.end,
+    books: books,
     exists: exists,
   );
 }
@@ -454,6 +554,7 @@ _Place? _place(
   (int, int) start,
   (int, int?) last, {
   required int end,
+  required RefBooks books,
   required bool Function(RefRange place)? exists,
 }) {
   bool inBounds(int chapter, int verse) =>
@@ -475,8 +576,16 @@ _Place? _place(
     }
     endRef = VerseRef(book, endChapter, endVerse);
   }
-  final range = RefRange(VerseRef(book, chapter, verse), endRef);
-  if (exists != null && !exists(range)) {
+  var range = RefRange(VerseRef(book, chapter, verse), endRef);
+  if (books.isOther(book)) {
+    // Книги нет в модуле: место по нумерации языка таблицы переводится
+    // в нумерацию, в которой его поймёт приложение.
+    final local = books.localize?.call(range);
+    if (local == null) {
+      return null;
+    }
+    range = local;
+  } else if (exists != null && !exists(range)) {
     return null;
   }
 

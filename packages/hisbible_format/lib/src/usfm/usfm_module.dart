@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/src/usfm/book_names.dart';
 
 /// Файл USFM: имя (для предупреждений) и байты.
 typedef UsfmSource = ({String name, List<int> bytes});
@@ -751,18 +752,62 @@ XtStats _write(
           ),
           manasseh: detected.manasseh,
         );
-  final names = RefBooks.of([
-    for (final book in books)
-      (
-        number: book.number,
-        shortName: _shortName(book, language),
-        longName: _longName(book),
-        toc2: book.usfm.toc2,
-        toc3: book.usfm.toc3,
-      ),
-  ]);
-  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав.
+  // Названия книг языка модуля, которых в модуле нет: места на них тоже
+  // становятся ссылками, нумерация таких книг — по [bookSchemes].
+  final others = missingBookNames(language, {
+    for (final book in books) book.number,
+  });
+  // Место на книгу вне модуля: стих и глава есть в нумерации языка
+  // таблицы, оттуда он идёт в каноническую и в схему книги [bookSchemes];
+  // не получилось или вышло за схему — места нет.
   final versification = Versification.standard;
+  final languageScheme = bookSchemeOf(language) ?? VerseScheme.eng;
+  VerseRef? localRef(VerseRef ref) {
+    final last = versification.lastVerses(
+      languageScheme,
+      ref.book,
+    )[ref.chapter];
+    if (last == null || ref.verse > last) {
+      return null;
+    }
+    final scheme = bookSchemes.of(ref.book);
+    final there = versification.fromCanonical(
+      versification.toCanonical(ref, languageScheme),
+      scheme,
+    );
+    final own = versification.lastVerses(scheme, ref.book)[there.chapter];
+    if (there.book != ref.book || own == null || there.verse > own) {
+      return null;
+    }
+
+    return there;
+  }
+
+  RefRange? localize(RefRange place) {
+    final start = localRef(place.start);
+    final end = place.end == null ? null : localRef(place.end!);
+    if (start == null || (place.end != null && end == null)) {
+      return null;
+    }
+
+    return RefRange(start, end);
+  }
+
+  final names = RefBooks.of(
+    [
+      for (final book in books)
+        (
+          number: book.number,
+          shortName: _shortName(book, language),
+          longName: _longName(book),
+          toc2: book.usfm.toc2,
+          toc3: book.usfm.toc3,
+        ),
+    ],
+    others: others,
+    localize: localize,
+  );
+  // Последние стихи глав по схеме каждой книги модуля и своим схемам глав.
   final lastVerses = {
     for (final book in books)
       book.number: {

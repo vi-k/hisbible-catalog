@@ -772,10 +772,89 @@ void main() {
           (
             HeadingKind.parallel,
             2,
-            '(<x r="MAT.3.1-MAT.3.2">Мф 3:1-2</x>; Ин 9:9)',
+            // Иоанна в модуле нет, но таблица русских названий его знает.
+            '(<x r="MAT.3.1-MAT.3.2">Мф 3:1-2</x>; '
+                '<x r="JHN.9.9">Ин 9:9</x>)',
           ),
         ],
       );
+    } finally {
+      module.close();
+    }
+  });
+
+  test('a chapter description is written with places as links', () {
+    final books = readUsfmBooks([
+      _file('a.usfm', '\\id 2SA\n\\toc3 2 Sam\n\\c 15\n\\p\n\\v 1 a\n'),
+      _file(
+        'b.usfm',
+        '\\id PSA\n\\toc2 Пс\n\\c 3\n'
+            '\\cd \\it Context: fleeing (2 Sam 15:1-30)\\it*\n'
+            '\\q1\n\\v 1 Yahweh\n\\c 4\n\\cd (As an insult)\n\\q1\n\\v 1 God\n',
+      ),
+    ]);
+    final path = '${dir.path}/cd.hb';
+
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    try {
+      final psalms = BookCatalog.numberOfCode('PSA')!;
+      expect(
+        [
+          for (final h in module.headings(psalms, 3))
+            (h.verse, h.kind, h.level, h.text),
+        ],
+        [
+          (
+            1,
+            HeadingKind.description,
+            1,
+            '<em>Context: fleeing '
+                '(<x r="2SA.15.1-2SA.15.30">2 Sam 15:1-30</x>)</em>',
+          ),
+        ],
+      );
+      expect(
+        [for (final h in module.headings(psalms, 4)) (h.kind, h.text)],
+        [(HeadingKind.description, '(As an insult)')],
+      );
+    } finally {
+      module.close();
+    }
+    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    try {
+      expect(
+        db.select('SELECT DISTINCT kind FROM headings').single['kind'],
+        'description',
+      );
+    } finally {
+      db.close();
+    }
+  });
+
+  test('a place after prose in a description stays text', () {
+    final books = readUsfmBooks([
+      _file('a.usfm', '\\id ROM\n\\toc3 Rom\n\\c 8\n\\p\n\\v 19 a\n'),
+      _file(
+        'b.usfm',
+        '\\id PSA\n\\toc2 Ps\n\\c 3\n'
+            '\\cd (Consider Rom 8:19-22)\n'
+            '\\q1\n\\v 1 God\\f + \\ft \\xt Consider Rom 8:19\\xt*\\f*\n',
+      ),
+    ]);
+    final path = '${dir.path}/prose.hb';
+
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    try {
+      final psalms = BookCatalog.numberOfCode('PSA')!;
+      expect(
+        [for (final h in module.headings(psalms, 3)) h.text],
+        ['(Consider Rom 8:19-22)'],
+      );
+      expect(module.footnotes(psalms, 3).single.text, 'Consider Rom 8:19');
     } finally {
       module.close();
     }
@@ -1351,15 +1430,16 @@ void main() {
 
       final xt = writeUsfmModule(path, _meta('en'), books, prefaceXt: preface);
 
-      // Без названия книги, книги вне модуля и места вне книги — текст.
-      expect((preface.linked, preface.unresolved), (2, 3));
-      expect((xt.linked, xt.unresolved), (3, 3));
+      // Без названия книги и места вне книги — текст; Бытие вне модуля
+      // — ссылка, его знает таблица английских названий.
+      expect((preface.linked, preface.unresolved), (3, 2));
+      expect((xt.linked, xt.unresolved), (4, 2));
       final module = BibleModule.open(path);
       try {
         final text = module.prefaceArticles().single.parts.single.text;
         expect(text, contains('<x r="MRK.1.2">Mark 1:2</x>'));
-        expect(text, contains('; 1:3; Gen 1:1; Mark 17:1.'));
-        expect('<x '.allMatches(text), hasLength(1));
+        expect(text, contains('; 1:3; <x r="GEN.1.1">Gen 1:1</x>; Mark 17:1.'));
+        expect('<x '.allMatches(text), hasLength(2));
         expect(
           module.prefaceFootnotes().single.text,
           contains('<x r="MRK.1.3">Mark 1:3</x>'),

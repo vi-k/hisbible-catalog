@@ -369,4 +369,62 @@ void main() {
       expect(out('см. 3:16; 4:2', 500), 'см. 3:16; <x r="JHN.4.2">4:2</x>');
     });
   });
+
+  group('names with a bracketed note and a known name that is no place', () {
+    int code(String c) => BookCatalog.numberOfCode(c)!;
+    ({
+      int number,
+      String shortName,
+      String longName,
+      String? toc2,
+      String? toc3,
+    })
+    book(String c, String short, String long) => (
+      number: code(c),
+      shortName: short,
+      longName: long,
+      toc2: null,
+      toc3: null,
+    );
+    final names = RefBooks({'Deut': code('DEU'), 'lam': code('LAM')});
+    // Плач 2: 22 стиха.
+    bool exists(RefRange place) =>
+        place.start.book != code('LAM') ||
+        (place.end ?? place.start).verse <= 22;
+    String out(String text, [RefBooks? books]) => writeMarkup(
+      resolve(text, book: code('PSA'), names: books ?? names, exists: exists),
+    );
+
+    test('a module name loses its bracketed note', () {
+      final exodus = RefBooks.of([
+        book('EXO', 'Ex', 'Exodus [Names]'),
+        book('LUK', 'Luke', 'Luke'),
+      ]);
+      expect(
+        out('(Exodus 6:6-7; Luke 22:20)', exodus),
+        '(<x r="EXO.6.6-EXO.6.7">Exodus 6:6-7</x>; '
+        '<x r="LUK.22.20">Luke 22:20</x>)',
+      );
+      expect(out('Exodus 6:6', exodus), '<x r="EXO.6.6">Exodus 6:6</x>');
+    });
+
+    test('a real name of another book beats a name without the note', () {
+      final both = RefBooks.of([
+        book('EXO', 'Ex', 'Exodus [Names]'),
+        book('GEN', 'Exodus', 'Genesis'),
+      ]);
+      expect(out('Exodus 1:1', both), '<x r="GEN.1.1">Exodus 1:1</x>');
+    });
+
+    test('a place without a name after a known name that failed is text', () {
+      expect(
+        out('(Deut 4:5; lam 2:17-25)'),
+        '(<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25)',
+      );
+      expect(
+        out('Deut 4:5; lam 2:17-25; 3:4'),
+        '<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25; 3:4',
+      );
+    });
+  });
 }

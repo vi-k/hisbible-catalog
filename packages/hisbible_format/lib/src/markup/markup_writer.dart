@@ -12,6 +12,9 @@ const markupStyleTags = {
   MarkupStyle.bold: 'b',
   MarkupStyle.smallCaps: 'sc',
   MarkupStyle.quoteSource: 'rq',
+  MarkupStyle.selah: 'qs',
+  MarkupStyle.superscript: 'sup',
+  MarkupStyle.alternateVerse: 'va',
 };
 
 /// Записывает дерево узлов строкой разметки модуля.
