@@ -833,7 +833,7 @@ void main() {
     }
   });
 
-  test('places after prose are links in a description, not in a note', () {
+  test('a place after prose in a description stays text', () {
     final books = readUsfmBooks([
       _file('a.usfm', '\\id ROM\n\\toc3 Rom\n\\c 8\n\\p\n\\v 19 a\n'),
       _file(
@@ -852,7 +852,7 @@ void main() {
       final psalms = BookCatalog.numberOfCode('PSA')!;
       expect(
         [for (final h in module.headings(psalms, 3)) h.text],
-        ['(Consider <x r="ROM.8.19-ROM.8.22">Rom 8:19-22</x>)'],
+        ['(Consider Rom 8:19-22)'],
       );
       expect(module.footnotes(psalms, 3).single.text, 'Consider Rom 8:19');
     } finally {

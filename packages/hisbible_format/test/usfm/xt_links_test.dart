@@ -11,7 +11,6 @@ void main() {
     RefBooks? names,
     bool Function(RefRange place)? exists,
     XtStats? stats,
-    bool prose = false,
   }) => resolveXtLinks(
     [
       CrossrefLink(null, [TextRun(text)]),
@@ -21,7 +20,6 @@ void main() {
     chapter: chapter,
     exists: exists,
     stats: stats,
-    prose: prose,
   );
 
   test('a list of places becomes links, the rest stays text', () {
@@ -372,157 +370,61 @@ void main() {
     });
   });
 
-  group('places after prose in the brackets of a description', () {
+  group('names with a bracketed note and a known name that is no place', () {
     int code(String c) => BookCatalog.numberOfCode(c)!;
-    final names = RefBooks({
-      'Deut': code('DEU'),
-      'Is': code('ISA'),
-      'Rev': code('REV'),
-      '1 Sam': code('1SA'),
-      '2 Chr': code('2CH'),
-      'Ps': code('PSA'),
-    });
-    String out(String text, {int? book, bool prose = true}) => writeMarkup(
-      resolve(text, book: book ?? code('PSA'), names: names, prose: prose),
+    ({
+      int number,
+      String shortName,
+      String longName,
+      String? toc2,
+      String? toc3,
+    })
+    book(String c, String short, String long) => (
+      number: code(c),
+      shortName: short,
+      longName: long,
+      toc2: null,
+      toc3: null,
+    );
+    final names = RefBooks({'Deut': code('DEU'), 'lam': code('LAM')});
+    // Плач 2: 22 стиха.
+    bool exists(RefRange place) =>
+        place.start.book != code('LAM') ||
+        (place.end ?? place.start).verse <= 22;
+    String out(String text, [RefBooks? books]) => writeMarkup(
+      resolve(text, book: code('PSA'), names: books ?? names, exists: exists),
     );
 
-    test('a place with a book name after prose is a link', () {
+    test('a module name loses its bracketed note', () {
+      final exodus = RefBooks.of([
+        book('EXO', 'Ex', 'Exodus [Names]'),
+        book('LUK', 'Luke', 'Luke'),
+      ]);
       expect(
-        out('(Consider Deut 4:5-8)'),
-        '(Consider <x r="DEU.4.5-DEU.4.8">Deut 4:5-8</x>)',
+        out('(Exodus 6:6-7; Luke 22:20)', exodus),
+        '(<x r="EXO.6.6-EXO.6.7">Exodus 6:6-7</x>; '
+        '<x r="LUK.22.20">Luke 22:20</x>)',
       );
+      expect(out('Exodus 6:6', exodus), '<x r="EXO.6.6">Exodus 6:6</x>');
     });
 
-    test('commas continue a place found in prose', () {
+    test('a real name of another book beats a name without the note', () {
+      final both = RefBooks.of([
+        book('EXO', 'Ex', 'Exodus [Names]'),
+        book('GEN', 'Exodus', 'Genesis'),
+      ]);
+      expect(out('Exodus 1:1', both), '<x r="GEN.1.1">Exodus 1:1</x>');
+    });
+
+    test('a place without a name after a known name that failed is text', () {
       expect(
-        out('(Compare Is 63:1-6 to Rev 18:1-10, 19:15)'),
-        '(Compare <x r="ISA.63.1-ISA.63.6">Is 63:1-6</x> to '
-        '<x r="REV.18.1-REV.18.10">Rev 18:1-10</x>, '
-        '<x r="REV.19.15">19:15</x>)',
+        out('(Deut 4:5; lam 2:17-25)'),
+        '(<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25)',
       );
-    });
-
-    test('a book with a chapter only gives the book to later places', () {
       expect(
-        out('(1 Sam 22 (esp. 22:20-23))'),
-        '(1 Sam 22 (esp. <x r="1SA.22.20-1SA.22.23">22:20-23</x>))',
-      );
-      expect(
-        out('(1 Sam 21, 27:6-12)'),
-        '(1 Sam 21, <x r="1SA.27.6-1SA.27.12">27:6-12</x>)',
-      );
-      expect(out('(2 Chr 20; 7:14)'), '(2 Chr 20; <x r="2CH.7.14">7:14</x>)');
-    });
-
-    test('a word that is not a name or has no capital stays text', () {
-      expect(out('(what is 4:5)', book: code('ISA')), '(what is 4:5)');
-      expect(out('(Basis 4:5)', book: code('ISA')), '(Basis 4:5)');
-    });
-
-    test('a bare place in prose does not take the book of the heading', () {
-      expect(out('(see 3:5)'), '(see 3:5)');
-    });
-
-    test('without the flag the prose before a name stays text', () {
-      expect(
-        out('(Consider Deut 4:5-8)', prose: false),
-        '(Consider Deut 4:5-8)',
+        out('Deut 4:5; lam 2:17-25; 3:4'),
+        '<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25; 3:4',
       );
     });
   });
-
-  group(
-    'names with a bracketed note and a lowercase name that is no place',
-    () {
-      int code(String c) => BookCatalog.numberOfCode(c)!;
-      ({
-        int number,
-        String shortName,
-        String longName,
-        String? toc2,
-        String? toc3,
-      })
-      book(String c, String short, String long) => (
-        number: code(c),
-        shortName: short,
-        longName: long,
-        toc2: null,
-        toc3: null,
-      );
-      final names = RefBooks({
-        'Deut': code('DEU'),
-        'lam': code('LAM'),
-        'Rom': code('ROM'),
-        'Luke': code('LUK'),
-      });
-      // Плач 2: 22 стиха.
-      bool exists(RefRange place) =>
-          place.start.book != code('LAM') ||
-          (place.end ?? place.start).verse <= 22;
-      String out(String text, {bool prose = true, RefBooks? books}) =>
-          writeMarkup(
-            resolve(
-              text,
-              book: code('PSA'),
-              names: books ?? names,
-              exists: exists,
-              prose: prose,
-            ),
-          );
-
-      test('a module name loses its bracketed note', () {
-        final exodus = RefBooks.of([
-          book('EXO', 'Ex', 'Exodus [Names]'),
-          book('LUK', 'Luke', 'Luke'),
-        ]);
-        expect(
-          out('(Exodus 6:6-7 and Luke 22:20)', books: exodus),
-          '(<x r="EXO.6.6-EXO.6.7">Exodus 6:6-7</x> and '
-          '<x r="LUK.22.20">Luke 22:20</x>)',
-        );
-        expect(
-          out('Exodus 6:6', prose: false, books: exodus),
-          '<x r="EXO.6.6">Exodus 6:6</x>',
-        );
-      });
-
-      test('a real name of another book beats a name without the note', () {
-        final both = RefBooks.of([
-          book('EXO', 'Ex', 'Exodus [Names]'),
-          book('GEN', 'Exodus', 'Genesis'),
-        ]);
-        expect(
-          out('Exodus 1:1', prose: false, books: both),
-          '<x r="GEN.1.1">Exodus 1:1</x>',
-        );
-      });
-
-      test(
-        'a place without a name after a lowercase name that failed is text',
-        () {
-          expect(
-            out('(Deut 4:5; lam 2:17-25)'),
-            '(<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25)',
-          );
-          expect(
-            out('(Deut 4:5; lam 2:17-25 (esp 2:21))'),
-            '(<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25 (esp 2:21))',
-          );
-          expect(
-            out('Deut 4:5; lam 2:17-25; 3:4', prose: false),
-            '<x r="DEU.4.5">Deut 4:5</x>; lam 2:17-25; 3:4',
-          );
-          expect(out('(Lam 2:17-25 (esp 2:21))'), '(Lam 2:17-25 (esp 2:21))');
-        },
-      );
-
-      test('a book changed in the middle of prose gives its own', () {
-        expect(
-          out('(Deut 4:5 and Rom 8:1, 3:2)'),
-          '(<x r="DEU.4.5">Deut 4:5</x> and <x r="ROM.8.1">Rom 8:1</x>, '
-          '<x r="ROM.3.2">3:2</x>)',
-        );
-      });
-    },
-  );
 }

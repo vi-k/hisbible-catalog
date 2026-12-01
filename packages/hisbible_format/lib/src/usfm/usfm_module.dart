@@ -1015,7 +1015,6 @@ void _writeText(
             chapter: heading.chapter,
             exists: exists,
             stats: xt,
-            prose: heading.kind == HeadingKind.description,
           ),
           offset,
         ),

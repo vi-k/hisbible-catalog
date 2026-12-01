@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:hisbible_format/hisbible_format.dart';
 
 /// Названия книг для разбора ссылок в тексте `\xt`: имя → номер книги
@@ -206,10 +204,6 @@ Map<String, int> _normalized(
 /// [exists] проверяет место по схеме книги модуля: `false` — место
 /// остаётся текстом; без него места не проверяются. Места из `link-href`
 /// не проверяются. Счётчики пишутся в [stats].
-///
-/// [prose] — текст с прозой, как в описании главы `\cd`: место с названием
-/// книги берётся и посреди прозы, в начале любого слова, а название с одной
-/// главой («1 Sam 22») задаёт книгу для мест без названия дальше.
 List<MarkupNode> resolveXtLinks(
   List<MarkupNode> nodes,
   RefBooks books, {
@@ -217,10 +211,8 @@ List<MarkupNode> resolveXtLinks(
   required int chapter,
   bool Function(RefRange place)? exists,
   XtStats? stats,
-  bool prose = false,
 }) => [
-  for (final node in nodes)
-    ..._resolveNode(node, books, book, exists, stats, prose),
+  for (final node in nodes) ..._resolveNode(node, books, book, exists, stats),
 ];
 
 /// Места в источниках цитат стиха: [resolveXtLinks] только внутри
@@ -269,18 +261,17 @@ List<MarkupNode> _resolveNode(
   int book,
   bool Function(RefRange place)? exists,
   XtStats? stats,
-  bool prose,
 ) {
   List<MarkupNode> walk(List<MarkupNode> children) => [
     for (final child in children)
-      ..._resolveNode(child, books, book, exists, stats, prose),
+      ..._resolveNode(child, books, book, exists, stats),
   ];
 
   switch (node) {
     case CrossrefLink(target: null, :final children):
       if (children.every((child) => child is TextRun)) {
         final text = children.map((child) => (child as TextRun).text).join();
-        final (:nodes, :links) = _scan(text, books, book, exists, prose);
+        final (:nodes, :links) = _scan(text, books, book, exists);
         if (links > 0) {
           stats?.linked++;
 
@@ -356,22 +347,17 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   RefBooks books,
   int initialBook,
   bool Function(RefRange place)? exists,
-  bool prose,
 ) {
   final nodes = <MarkupNode>[];
   var cursor = 0;
   var links = 0;
   var book = initialBook;
   var chapter = 0;
-  // Только для прозы: какое-то название книги уже стояло в тексте, и до
-  // какой позиции дошло название с одной главой («1 Sam 22»).
-  var named = false;
-  var unknownFrom = 0;
 
   // Между последним взятым местом и [at] стоит известное название книги
   // с числом, но места из него не вышло: прежняя книга месту не годится.
   bool afterFailedName(int at) =>
-      _knownNameBeforeNumber(text, max(cursor, unknownFrom), at, books);
+      _knownNameBeforeNumber(text, cursor, at, books);
 
   // Разобрать место с позиции [at]: сначала с названием книги или с
   // главой и стихом в книге [book], потом, если [verseToo], одним стихом
@@ -380,8 +366,7 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   // Между последней взятой ссылкой и [at] стоит непознанное название
   // книги — место без названия не берёт книгу сноски, нужно своё название.
   _Place? placeAt(int at, {required bool verseToo}) {
-    if (!verseToo &&
-        _unknownName.hasMatch(text.substring(max(cursor, unknownFrom), at))) {
+    if (!verseToo && _unknownName.hasMatch(text.substring(cursor, at))) {
       return _withBook(text, at, books, exists);
     }
 
@@ -405,63 +390,6 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
     links++;
     book = place.book;
     chapter = place.chapter;
-    if (prose && books.matchAt(text, start) != null) {
-      named = true;
-    }
-  }
-
-  // После места — места через запятую; возвращает позицию за последним.
-  int commas(int from) {
-    var pos = from;
-    while (true) {
-      final comma = _skipSpaces(text, pos);
-      if (comma >= text.length || text[comma] != ',') {
-        return pos;
-      }
-      final next = _skipSpaces(text, comma + 1);
-      final place = placeAt(next, verseToo: true);
-      if (place == null) {
-        return pos;
-      }
-      take(place, next);
-      pos = place.end;
-    }
-  }
-
-  // Проза: места в начале каждого слова от [from] до [to].
-  void scanProse(int from, int to) {
-    var p = from;
-    while (p < to) {
-      if (!_isWordStart(text, p)) {
-        p++;
-        continue;
-      }
-      var place = _withBook(text, p, books, exists);
-      if (place == null &&
-          named &&
-          !afterFailedName(p) &&
-          // Первая цифра места входит в проверку: перед ним может стоять
-          // непознанное название («Jnh 1:1»).
-          !_unknownName.hasMatch(
-            text.substring(max(cursor, unknownFrom), min(p + 1, text.length)),
-          )) {
-        place = _withoutBook(text, p, book, books, exists);
-      }
-      if (place != null) {
-        take(place, p);
-        p = commas(place.end);
-        continue;
-      }
-      if (_bookChapter(text, p, books) case final found?) {
-        book = found.book;
-        chapter = found.chapter;
-        named = true;
-        unknownFrom = found.end;
-        p = found.end;
-        continue;
-      }
-      p++;
-    }
   }
 
   var pos = 0;
@@ -472,13 +400,23 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
     }
     if (placeAt(start, verseToo: false) case final first?) {
       take(first, start);
-      pos = commas(first.end);
-    }
-    final semicolon = text.indexOf(';', pos);
-    if (prose) {
-      scanProse(pos, semicolon < 0 ? text.length : semicolon);
+      pos = first.end;
+      while (true) {
+        final comma = _skipSpaces(text, pos);
+        if (comma >= text.length || text[comma] != ',') {
+          break;
+        }
+        final next = _skipSpaces(text, comma + 1);
+        final place = placeAt(next, verseToo: true);
+        if (place == null) {
+          break;
+        }
+        take(place, next);
+        pos = place.end;
+      }
     }
     // Остаток куска до `;` — текст.
+    final semicolon = text.indexOf(';', pos);
     if (semicolon < 0) {
       break;
     }
@@ -516,44 +454,7 @@ bool _knownNameBeforeNumber(String text, int from, int to, RefBooks books) {
 }
 
 final _digit = RegExp(r'\d');
-
-// Начало слова: перед ним нет буквы, знака-модификатора и цифры, а сам
-// первый знак — заглавная буква, буква без регистра или цифра.
-final _wordFirst = RegExp(r'[\p{Lu}\p{Lt}\p{Lo}\d]', unicode: true);
 final _wordInner = RegExp(r'[\p{L}\p{M}\d]', unicode: true);
-
-bool _isWordStart(String text, int at) {
-  if (!_wordFirst.hasMatch(text[at])) {
-    return false;
-  }
-
-  return at == 0 || !_wordInner.hasMatch(text[at - 1]);
-}
-
-// `Книга Г` без стиха: глава в 1–3 цифры, за ней не цифра, не `:`, не `.`
-// с цифрой и не буква. Не место, но задаёт книгу и главу.
-final _bareChapter = RegExp(r'(\d{1,3})(?![\d:\p{L}]|\.\d)', unicode: true);
-
-({int book, int chapter, int end})? _bookChapter(
-  String text,
-  int at,
-  RefBooks books,
-) {
-  final found = books.matchAt(text, at);
-  if (found == null) {
-    return null;
-  }
-  var i = found.end;
-  if (i < text.length && text[i] == '.') {
-    i++;
-  }
-  final match = _bareChapter.matchAsPrefix(text, _skipSpaces(text, i));
-  if (match == null) {
-    return null;
-  }
-
-  return (book: found.book, chapter: int.parse(match[1]!), end: match.end);
-}
 
 int _skipSpaces(String text, int from) {
   var i = from;

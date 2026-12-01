@@ -207,8 +207,7 @@ Notes:
   place keeps its own numbers: references, search and lists of verses use them.
   `description` a description of a chapter or a psalm by the edition, such as
   `Context: … (2 Sam 15:1-30)` (USFM `\cd`), with places in parentheses as `<x>`
-  links, also after prose (`(Consider Deut 4:5-8)`); a reader hides it with
-  other headings.
+  links; a reader hides it with other headings.
   A heading stands above the piece that starts at its `verse` and `part`;
   headings above one piece go in `position` order. A reader skips a heading of a
   kind it does not know.
