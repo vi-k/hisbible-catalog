@@ -1345,6 +1345,17 @@ void main() {
       final book = parseUsfm('\\id FRT\n\\p Lost\n\\ip Kept\n');
       expect(parts(book), [(IntroKind.paragraph, 'Kept')]);
     });
+
+    test('// after a colon is text, elsewhere an optional break', () {
+      // Как выходные данные `bbb`: адрес сайта в `FRT`.
+      final book = parseUsfm(
+        '\\id XXA\n\\p See http://pngscriptures.org and long//word.\n',
+        periph: true,
+      );
+      expect(parts(book), [
+        (IntroKind.paragraph, 'See http://pngscriptures.org and longword.'),
+      ]);
+    });
   });
 
   test('selah is a styled span at the end of a line', () {

@@ -750,10 +750,15 @@ final _blank = RegExp(r'^[ \u00A0]*$');
 
 final _spaces = RegExp(r'[ \t\r\n\f\v]+');
 
-// Убирает `¶` и `//`, схлопывает пробелы, `~` делает неразрывным пробелом.
+// Необязательный перенос `//`; после двоеточия это не перенос, а адрес:
+// `http://pngscriptures.org`.
+final _optionalBreak = RegExp('(?<!:)//');
+
+// Убирает `¶` и необязательный перенос `//` (кроме `://` адреса),
+// схлопывает пробелы, `~` делает неразрывным пробелом.
 String _clean(String text) => text
     .replaceAll('¶', '')
-    .replaceAll('//', '')
+    .replaceAll(_optionalBreak, '')
     .replaceAll(_spaces, ' ')
     .replaceAll('~', ' ');
 
