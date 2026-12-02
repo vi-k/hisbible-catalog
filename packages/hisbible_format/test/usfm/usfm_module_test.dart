@@ -1281,11 +1281,18 @@ void main() {
 
     test('verses of FRT are dropped with a warning', () {
       final books = readUsfmBooks([
-        _file('a.usfm', '\\id FRT\n\\ip Front.\n\\c 1\n\\p\n\\v 1 Gone\n'),
+        _file(
+          'a.usfm',
+          '\\id FRT\n\\ip Front.\n\\c 1\n\\p\n\\v 1 Gone\\f + \\ft Lost.\\f*\n',
+        ),
       ]);
 
       expect(parts(books), [(IntroKind.paragraph, 'Front.')]);
       expect(books.warnings, ['FRT: verses dropped: 1']);
+      // Стихи `FRT` не книги: в счёт пропущенных стихов они не идут,
+      // и сноска выброшенного стиха в предисловие не попадает.
+      expect(books.skippedVerses, 0);
+      expect(books.prefaceNotes, isEmpty);
     });
 
     test('an article title falls back to toc2, toc1, mt1 and the code', () {

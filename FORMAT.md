@@ -265,8 +265,8 @@ Notes:
   inside such a book starts a new article as in `FRT`; an article with nothing
   after its name (and author) is dropped, here and in `FRT`, and a book left
   without text is skipped. Verses of the book are dropped. The `FRT` file is
-  read the same way, except that it takes no name from `\h`: its parts before
-  the first `\periph` form the article without a name.
+  read the same way, except that it takes no name from `\h` or the other lines:
+  its parts before the first `\periph` form the article without a name.
 - A part of kind `author` right after the name of an article names its author,
   for an article that is not by the author of the module. It is not a part of
   the text of the article: a reader may show it beside the name. In USFM it is
