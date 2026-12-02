@@ -223,14 +223,14 @@ Notes:
 - The lines of a book title, as the edition prints it above the first chapter,
   are parts of kind `bookTitle` and `bookSubtitle` at the start of the
   introduction. `bookTitle` is the main line (`\mt` or `\mt1` in USFM),
-  `bookSubtitle` a smaller one (`\mt2`, `\mt3` and so on): «Первая книга Моисея»
-  above «Бытие». They go in `position` order, so a smaller line may stand above
-  or below the main one, and like other parts they may carry footnotes. A reader
-  that knows them shows them in place of `books.title`; `books.title` stays the
-  one-line title for lists and for readers of an earlier version, which skip
-  these parts. The preface has no parts `bookTitle` and `bookSubtitle`: `\mt` in
-  the `FRT` file is the title of the whole edition and is dropped, and in a book
-  without verses (below) `\mt` gives headings of kind `title`.
+  `bookSubtitle` a smaller one (`\mt2`, `\mt3` and so on): «Первая книга
+  Моисея» above «Бытие». They go in `position` order, so a smaller line may
+  stand above or below the main one, and like other parts they may carry
+  footnotes. A reader that knows them shows them in place of `books.title`;
+  `books.title` stays the one-line title for lists and for readers of an
+  earlier version, which skip these parts. The preface has no parts `bookTitle`
+  and `bookSubtitle`: the `\mt` lines of the `FRT` file and of a book without
+  verses (below) give headings of kind `title`.
 - Rows of `intros` with `book` `FRT` are the preface of the module: the front
   matter of the edition, which stands before all books — a title page, a
   foreword. `FRT` is the USFM code of front matter; there is no such row in
@@ -247,24 +247,26 @@ Notes:
   them never asks for the book `FRT` and shows the preface without its
   footnotes.
 - The preface may be split into articles, each under its own name. A part of
-  kind `article` is the name of an article: the article is the parts after it up
-  to the next `article` part. Parts before the first name form an article
-  without a name. A reader that does not know the kind skips the names and shows
-  the preface as one text. A book introduction has no `article` parts. In USFM
-  an article starts with `\periph <name>` in the `FRT` file; attributes after
-  `|` other than `x-author` (below) are dropped, and `\periph` in a book of the
-  Bible is read as a title. Books of USFM without verses give articles too,
-  after those of `FRT` and in this order: `INT`, `BAK`, `OTH`, `CNC`, `GLO`,
-  `TDX`, `NDX`, `XXA` to `XXG`. The text of such a book (a glossary, an
-  introduction, an appendix of the edition) is an article named by the `\h` line
-  of the book, or else by `\toc2`, `\toc1`, the first `\mt` or `\mt1` line
+  kind `article` is the name of an article: the article is the parts after it
+  up to the next `article` part. Parts before the first name form an article
+  without a name. A reader that does not know the kind skips the names and
+  shows the preface as one text. A book introduction has no `article` parts. In
+  USFM an article starts with `\periph <name>` in the `FRT` file; attributes
+  after `|` other than `x-author` (below) are dropped, and `\periph` in a book
+  of the Bible is read as a title. Books of USFM without verses give articles
+  too, after those of `FRT` and in this order: `INT`, `BAK`, `OTH`, `CNC`,
+  `GLO`, `TDX`, `NDX`, `XXA` to `XXG`. The text of such a book (a glossary, an
+  introduction, an appendix of the edition) is an article named by the `\h`
+  line of the book, or else by `\toc2`, `\toc1`, the first `\mt` or `\mt1` line
   before the first chapter or the code of the book; a book whose text starts
-  with `\periph` takes the name from it. Unlike in `FRT`, the `\mt` lines of
-  such a book stay in its text as parts of kind `title`; only a first part that
+  with `\periph` takes the name from it. As in `FRT`, the `\mt` lines of such a
+  book stay in its text as parts of kind `title`; only a first part that
   repeats the name of the article, letter case aside, is dropped. `\periph`
   inside such a book starts a new article as in `FRT`; an article with nothing
-  after its name (and author) is dropped, and a book left without text is
-  skipped. Verses of the book are dropped.
+  after its name (and author) is dropped, here and in `FRT`, and a book left
+  without text is skipped. Verses of the book are dropped. The `FRT` file is
+  read the same way, except that it takes no name from `\h`: its parts before
+  the first `\periph` form the article without a name.
 - A part of kind `author` right after the name of an article names its author,
   for an article that is not by the author of the module. It is not a part of
   the text of the article: a reader may show it beside the name. In USFM it is

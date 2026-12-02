@@ -138,10 +138,13 @@ const List<String> periphBookCodes = [
 /// Разбирает [files] по порядку имён; книга без номера в справочнике,
 /// без `\id`, без стихов или повторная пропускается и попадает в
 /// [UsfmBooks.warnings]. Файл `\id FRT` (вводные страницы издания) — не
-/// книга: его вступление и сноски становятся [UsfmBooks.preface]
-/// и [UsfmBooks.prefaceNotes], а стихи в нём выбрасываются
-/// с предупреждением. [onProgress] — доля прочитанных
-/// файлов от 0 до 1.
+/// книга: он разбирается, как книга без стихов (`parseUsfm` с `periph:
+/// true`), и его части и сноски становятся [UsfmBooks.preface]
+/// и [UsfmBooks.prefaceNotes]. Строки `\mt` в нём — заголовки, абзацы,
+/// строки списка и таблицы — части; названия статьи из `\h` у него нет:
+/// части до первого `\periph` — статья без названия. Статья, у которой за
+/// названием нет текста, выбрасывается; стихи `FRT` выбрасываются
+/// с предупреждением. [onProgress] — доля прочитанных файлов от 0 до 1.
 ///
 /// Файл с кодом из [periphBookCodes] — тоже не книга: его текст
 /// (`parseUsfm` с `periph: true`) — статьи предисловия после частей `FRT`.
@@ -191,19 +194,18 @@ UsfmBooks readUsfmBooks(
       if (preface != null) {
         warnings.add('$code: second copy in ${file.name}, skipped');
       } else {
-        // Строк заглавия у предисловия нет: `\mt` в `FRT` — заглавие
-        // всего издания, его, как и прежде, не переносим.
-        preface = [
-          for (final part in usfm.intros)
-            if (part.kind != IntroKind.bookTitle &&
-                part.kind != IntroKind.bookSubtitle)
-              part,
-        ];
-        prefaceNotes = usfm.notes;
+        // Как книга без стихов: абзацы, строки списка и таблицы — части,
+        // `\mt` — заголовки. Названия из `\h` нет: части до первого
+        // `\periph` — статья без названия.
+        final periph = parseUsfm(text, periph: true);
+        preface = _withoutEmptyArticles(periph.intros);
+        prefaceNotes = periph.notes;
+        // Стихи считает обычный разбор: с `periph: true` они выброшены
+        // молча.
         if (usfm.verses.isNotEmpty) {
           warnings.add('$code: verses dropped: ${usfm.verses.length}');
         }
-        _noteControls(usfm, warnings);
+        _noteControls(periph, warnings);
       }
     } else if (periphBookCodes.contains(code)) {
       final verses = usfm.verses.length;

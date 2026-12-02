@@ -494,12 +494,19 @@ void main() {
     }
   });
 
-  test('the front matter keeps no lines of a book title', () {
+  test('title lines of the front matter are titles', () {
     final books = readUsfmBooks([
-      _file('00-FRT.usfm', '\\id FRT\n\\mt1 Библия\n\\ip Читатель!\n'),
+      _file(
+        '00-FRT.usfm',
+        '\\id FRT\n\\mt2 Первая\n\\mt1 Библия\n\\ip Читатель!\n',
+      ),
       _file('01-GEN.usfm', '\\id GEN\n\\c 1\n\\p\n\\v 1 В начале\n'),
     ]);
-    expect(books.preface.map((part) => part.kind), [IntroKind.paragraph]);
+    expect(books.preface.map((part) => (part.kind, plainText(part.nodes))), [
+      (IntroKind.title, 'Первая'),
+      (IntroKind.title, 'Библия'),
+      (IntroKind.paragraph, 'Читатель!'),
+    ]);
   });
 
   test('the front matter file is the preface of the module', () {
@@ -1199,6 +1206,86 @@ void main() {
         ['Sources', 'Text.'],
         ['Glossary', 'Abba Father.'],
       ]);
+    });
+
+    test('paragraphs, items and headings of FRT are kept', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id FRT\n\\h Front Matter\n\\mt1 Bible\n'
+              '\\pc \\fig |src="logo.jpg"\\fig*\n\\pb\n\\s1 Rights\n'
+              '\\pc © 2013\n\\m Free to share:\n\\li1 copy\n\\b\n\\p Notice.\n',
+        ),
+      ]);
+
+      // Название статьи из `\h` у `FRT` нет: части до `\periph` — статья
+      // без названия.
+      expect(parts(books), [
+        (IntroKind.title, 'Bible'),
+        (IntroKind.title, 'Rights'),
+        (IntroKind.paragraph, '© 2013'),
+        (IntroKind.paragraph, 'Free to share:'),
+        (IntroKind.item, 'copy'),
+        (IntroKind.paragraph, 'Notice.'),
+      ]);
+    });
+
+    test('a table of FRT is one part', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id FRT\n\\mt1 ABBREVIATIONS\n'
+              '\\tr \\tc1 Heb. \\tc2 Hebrew\n\\tr \\tc1 Gr. \\tc2 Greek\n',
+        ),
+      ]);
+
+      expect(books.preface.map((part) => part.kind), [
+        IntroKind.title,
+        IntroKind.paragraph,
+      ]);
+      expect(books.preface[1].nodes.whereType<TableRow>(), hasLength(2));
+      expect(books.preface[1].nodes.whereType<TableCell>(), hasLength(4));
+    });
+
+    test('FRT of title lines only is a preface of titles', () {
+      // Как титульный лист `engkjvcpb` и «Front Cover» `ulk1902`.
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id FRT\n\\mt3 THE\n\\mt1 HOLY BIBLE\n'
+              '\\periph Front Cover\n\\mt1 Bible\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.title, 'THE'),
+        (IntroKind.title, 'HOLY BIBLE'),
+        (IntroKind.article, 'Front Cover'),
+        (IntroKind.title, 'Bible'),
+      ]);
+    });
+
+    test('an empty article of FRT is dropped', () {
+      final books = readUsfmBooks([
+        _file(
+          'a.usfm',
+          '\\id FRT\n\\periph Title Page\n\\periph Preface\n\\p Text.\n',
+        ),
+      ]);
+
+      expect(parts(books), [
+        (IntroKind.article, 'Preface'),
+        (IntroKind.paragraph, 'Text.'),
+      ]);
+    });
+
+    test('verses of FRT are dropped with a warning', () {
+      final books = readUsfmBooks([
+        _file('a.usfm', '\\id FRT\n\\ip Front.\n\\c 1\n\\p\n\\v 1 Gone\n'),
+      ]);
+
+      expect(parts(books), [(IntroKind.paragraph, 'Front.')]);
+      expect(books.warnings, ['FRT: verses dropped: 1']);
     });
 
     test('an article title falls back to toc2, toc1, mt1 and the code', () {
