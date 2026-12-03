@@ -532,8 +532,11 @@ _Place? _verseInChapter(
   final match = _verseOnly.matchAsPrefix(text, at);
   // Номер, за которым идёт слово с большой буквы, — начало названия книги
   // (`2 Kings`, `1 Кор`), а не стих; слово с маленькой (`и 20`, `см.`) стиху
-  // не мешает.
-  if (match == null || _wordAfter.matchAsPrefix(text, match.end) != null) {
+  // не мешает. Так же и номер книги вплотную к незнакомому названию
+  // (`Mt 5:3, 1Sa 8.5`): «1» — не стих 1.
+  if (match == null ||
+      _wordAfter.matchAsPrefix(text, match.end) != null ||
+      _unknownName.matchAsPrefix(text, at) != null) {
     return null;
   }
 

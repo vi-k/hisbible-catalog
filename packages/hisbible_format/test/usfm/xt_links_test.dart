@@ -361,6 +361,29 @@ void main() {
       );
     });
 
+    test('a number glued to an unknown name after a comma is no verse', () {
+      expect(
+        out('Matt 5:3, 1Sa 8.5', 470),
+        '<x r="MAT.5.3">Matt 5:3</x>, 1Sa 8.5',
+      );
+      expect(
+        out('Matt 5:3, 2Klo 13:23', 470),
+        '<x r="MAT.5.3">Matt 5:3</x>, 2Klo 13:23',
+      );
+    });
+
+    test('a known glued name and a plain verse after a comma still link', () {
+      final glued = RefBooks({'Matt': 470, '1Ko': 530});
+      expect(
+        writeMarkup(resolve('Matt 5:3, 1Ko 13:4', book: 470, names: glued)),
+        '<x r="MAT.5.3">Matt 5:3</x>, <x r="1CO.13.4">1Ko 13:4</x>',
+      );
+      expect(
+        out('Matt 5:3, 7', 470),
+        '<x r="MAT.5.3">Matt 5:3</x>, <x r="MAT.5.7">7</x>',
+      );
+    });
+
     test('a lowercase word before a number does not stop the link', () {
       expect(
         out('Lev. cap. 3; 22.18,21', 30),
