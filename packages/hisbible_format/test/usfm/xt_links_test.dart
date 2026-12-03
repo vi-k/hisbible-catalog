@@ -391,6 +391,39 @@ void main() {
       );
       expect(out('см. 3:16; 4:2', 500), 'см. 3:16; <x r="JHN.4.2">4:2</x>');
     });
+
+    test('a known name before a lowercase word stops places of another '
+        'book', () {
+      int code(String c) => BookCatalog.numberOfCode(c)!;
+      final ita = RefBooks({
+        'Is': code('ISA'),
+        'Num': code('NUM'),
+        '1 Cron': code('1CH'),
+        'Lev': code('LEV'),
+      });
+      String out(String text, String book) =>
+          writeMarkup(resolve(text, book: code(book), names: ita));
+      // ita1885, Иер 50:1.
+      expect(
+        out('Is. cap. 13.1-14,23; 21.1-10; 47.1-15.', 'JER'),
+        'Is. cap. 13.1-14,23; 21.1-10; 47.1-15.',
+      );
+      // ita1885, Чис 1:47.
+      expect(
+        out('Num. 2.33; cap. 3 e 4; 26.57,62. 1 Cron. cap. 6; 21.6.', 'NUM'),
+        '<x r="NUM.2.33">Num. 2.33</x>; cap. 3 e 4; '
+        '<x r="NUM.26.57">26.57</x>,<x r="NUM.26.62">62</x>. '
+        '1 Cron. cap. 6; 21.6.',
+      );
+      expect(out('Lev. cap. 3; 22.18,21', 'NUM'), 'Lev. cap. 3; 22.18,21');
+    });
+
+    test('a capital word that is no book keeps the places after it', () {
+      expect(
+        writeMarkup(resolve('См. также 3:16; 4:2', book: 500)),
+        'См. также 3:16; <x r="JHN.4.2">4:2</x>',
+      );
+    });
   });
 
   group('names with a bracketed note and a known name that is no place', () {

@@ -355,9 +355,10 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
   var chapter = 0;
 
   // Между последним взятым местом и [at] стоит известное название книги
-  // с числом, но места из него не вышло: прежняя книга месту не годится.
+  // с числом, но места из него не вышло (или до числа строчные слова, как
+  // в «Is. cap. 13»): прежняя книга месту не годится.
   bool afterFailedName(int at) =>
-      _knownNameBeforeNumber(text, cursor, at, books);
+      _knownNameBeforeNumber(text, cursor, at, books, ownBook: book);
 
   // Разобрать место с позиции [at]: сначала с названием книги или с
   // главой и стихом в книге [book], потом, если [verseToo], одним стихом
@@ -431,7 +432,19 @@ typedef _Place = ({RefRange range, int end, int book, int chapter});
 
 // Известное название книги, начатое в [from]..[to), с числом за ним
 // (точка и пробелы между ними не мешают); число может начинаться в [to].
-bool _knownNameBeforeNumber(String text, int from, int to, RefBooks books) {
+//
+// Так же и название, за которым до числа идут строчные слова («Is. cap.
+// 13.1-14,23; 21.1-10» в `ita1885`): места без названия после него — его
+// книги, а не прежней. Но только если это не книга [ownBook], которую место
+// без названия и так возьмёт: «Lev. cap. 3; 22.18» в сноске Левита — Лев
+// 22:18 по обоим прочтениям.
+bool _knownNameBeforeNumber(
+  String text,
+  int from,
+  int to,
+  RefBooks books, {
+  required int ownBook,
+}) {
   for (var i = from; i < to; i++) {
     if (i > 0 && i > from && _wordInner.hasMatch(text[i - 1])) {
       continue;
@@ -448,12 +461,21 @@ bool _knownNameBeforeNumber(String text, int from, int to, RefBooks books) {
     if (j < text.length && _digit.hasMatch(text[j])) {
       return true;
     }
+    if (found.book != ownBook &&
+        _lowercaseWords.matchAsPrefix(text, j) != null) {
+      return true;
+    }
   }
 
   return false;
 }
 
 final _digit = RegExp(r'\d');
+// Строчные слова перед числом: `cap. 13`, `гл. 3`.
+final _lowercaseWords = RegExp(
+  r'(?:\p{Ll}[\p{L}\p{M}]*\.?\s*)+(?=\d)',
+  unicode: true,
+);
 final _wordInner = RegExp(r'[\p{L}\p{M}\d]', unicode: true);
 
 int _skipSpaces(String text, int from) {
