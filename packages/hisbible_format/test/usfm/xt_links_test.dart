@@ -418,6 +418,27 @@ void main() {
       expect(out('Lev. cap. 3; 22.18,21', 'NUM'), 'Lev. cap. 3; 22.18,21');
     });
 
+    test('lowercase prose after a known name with no number is quick', () {
+      final isaiah = RefBooks({'Is': BookCatalog.numberOfCode('ISA')!});
+      final watch = Stopwatch()..start();
+      final out = writeMarkup(
+        resolve(
+          'Is. vedi anche il commento al capitolo; 21.1',
+          book: BookCatalog.numberOfCode('JER')!,
+          names: isaiah,
+        ),
+      );
+      watch.stop();
+      expect(
+        out,
+        'Is. vedi anche il commento al capitolo; <x r="JER.21.1">21.1</x>',
+      );
+      // Строчные слова не должны перебирать разбиения слова на части:
+      // прежнее выражение тратило на эти 29 букв секунды, а каждая новая
+      // буква удваивала время.
+      expect(watch.elapsedMilliseconds, lessThan(200));
+    });
+
     test('a capital word that is no book keeps the places after it', () {
       expect(
         writeMarkup(resolve('См. также 3:16; 4:2', book: 500)),
