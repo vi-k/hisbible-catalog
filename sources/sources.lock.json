@@ -5705,6 +5705,20 @@
       "asset": "nldnbg-2024-08-13_usfm.zip",
       "fetched": "2026-10-26"
     },
+    "nldov": {
+      "updateDate": "2026-12-04",
+      "sha256": "8af88a237e9b6a9cb1c1e3a294f20b04da4b6a3f0bc0d8034c3ad81583da2c7e",
+      "release": "sources-2026-12-04",
+      "asset": "nldov-2026-12-04_usfm.zip",
+      "fetched": "2026-12-04"
+    },
+    "nldovp": {
+      "updateDate": "2026-12-04",
+      "sha256": "099c89f02a53aa65dece7a76d1fed96373c466d0b98fd97117e461574c4762d8",
+      "release": "sources-2026-12-04",
+      "asset": "nldovp-2026-12-04_usfm.zip",
+      "fetched": "2026-12-04"
+    },
     "nlg": {
       "updateDate": "2021-11-30",
       "sha256": "7401fc28f8d40cf4928ee52f91777ebde9e8f123fc6c15bae49244d9f865a5be",
