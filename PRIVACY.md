@@ -1,6 +1,6 @@
 # HisBible privacy policy
 
-*Effective November 23, 2026.*
+*Effective December 11, 2026.*
 
 HisBible is an app for reading and studying the Bible. It is non-commercial
 and collects no data about you.
@@ -20,7 +20,15 @@ and collects no data about you.
   can be downloaded again.
 - **Your own files.** Modules you open in the app yourself stay on the device
   and in its backup, and are sent nowhere else.
+- **Problem reports — only if you send one.** The app keeps a log of its work
+  for the last 7 days on the device: which passages you opened, what you
+  searched for, which files you added, what you installed from the catalog
+  and which errors happened. It leaves the device only when you choose
+  **Report a problem** and send the email (to nashol.dev@gmail.com) or share
+  the log yourself. The app never asks for your name or contacts and writes
+  none to the log.
 
-Questions go to the [repository issues](https://github.com/vi-k/hisbible-catalog/issues).
+Questions go to [nashol.dev@gmail.com](mailto:nashol.dev@gmail.com) or to the
+[repository issues](https://github.com/vi-k/hisbible-catalog/issues).
 If this policy changes, the new version will appear in this file, and the
 history of changes in the repository history.
