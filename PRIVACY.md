@@ -5,9 +5,9 @@
 HisBible is an app for reading and studying the Bible. It is non-commercial
 and collects no data about you.
 
-- **Nothing is collected or sent.** The app has no accounts, analytics, ads,
-  crash reports or tracking. Reading places, bookmarks, history, settings and
-  modules are stored only on your device.
+- **Nothing is collected or sent on its own.** The app has no accounts,
+  analytics, ads, crash reports or tracking. Reading places, bookmarks,
+  history, settings and modules are stored only on your device.
 - **The network is used only for the catalog.** The app downloads the list of
   modules, the modules themselves and fonts from GitHub (`github.com`,
   `raw.githubusercontent.com`), from the public repository
@@ -22,11 +22,16 @@ and collects no data about you.
   and in its backup, and are sent nowhere else.
 - **Problem reports — only if you send one.** The app keeps a log of its work
   for the last 7 days on the device: which passages you opened, what you
-  searched for, which files you added, what you installed from the catalog
-  and which errors happened. It leaves the device only when you choose
-  **Report a problem** and send the email (to nashol.dev@gmail.com) or share
-  the log yourself. The app never asks for your name or contacts and writes
-  none to the log.
+  searched for, which files you added, what you installed from the catalog,
+  the names of your compilations, readings and bookmarks, and which errors
+  happened. It leaves the device only when you choose **Report a problem**
+  and send the email (to nashol.dev@gmail.com) or share the log yourself.
+  The app never asks for your name or contacts and writes none to the log.
+- **What happens to a report.** A report you send arrives, together with
+  your email address, in the developer's Gmail mailbox (Google). It is used
+  only to find and fix the problem and to answer you, is passed to no one
+  else and is deleted once the problem is resolved. To have it deleted
+  sooner, write to the same address.
 
 Questions go to [nashol.dev@gmail.com](mailto:nashol.dev@gmail.com) or to the
 [repository issues](https://github.com/vi-k/hisbible-catalog/issues).
