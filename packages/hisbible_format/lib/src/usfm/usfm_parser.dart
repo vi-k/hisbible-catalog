@@ -63,7 +63,7 @@ UsfmBook parseUsfm(String text, {bool periph = false}) {
     return '';
   });
 
-  return _Parser(clean, controls, periph).parse();
+  return _Parser(clean, controls, periph: periph).parse();
 }
 
 final _controlCharacter = RegExp(r'[\u0080-\u009F]');
@@ -958,7 +958,7 @@ final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
 
 final class _Parser {
-  _Parser(String source, this._controls, this._periph)
+  _Parser(String source, this._controls, {required this.periph})
     : _tokens = _lex(source) {
     for (final token in _tokens) {
       if (token case _Marker(:final name, closing: true)) {
@@ -973,7 +973,7 @@ final class _Parser {
   final Map<int, int> _controls;
 
   // Книга без стихов: весь текст — части вступления.
-  final bool _periph;
+  final bool periph;
 
   // Часть-таблица книги без стихов: следующая строка или ячейка таблицы
   // продолжает её, пока текст идёт в неё.
@@ -1181,7 +1181,7 @@ final class _Parser {
       }
       return;
     }
-    if (name == _publishedNumberMarker && _periph) {
+    if (name == _publishedNumberMarker && periph) {
       // В книге без стихов номер не стиха, а текст, как напечатан.
       _openCharacter(_FrameKind.plain, name);
       return;
@@ -1272,7 +1272,7 @@ final class _Parser {
       _unknown.add(name);
     }
     final (kind, digit) = rule ?? (_Paragraph.paragraph, null);
-    if (_periph && _periphParagraph(name, kind, digit)) {
+    if (periph && _periphParagraph(name, kind, digit)) {
       return;
     }
     switch (kind) {
@@ -1282,7 +1282,7 @@ final class _Parser {
       case _Paragraph.field || _Paragraph.silent:
         _setTarget(_Target.silent);
       case _Paragraph.header when !_inChapters:
-        if (_introKindOf(name, periph: _periph) case final kind?) {
+        if (_introKindOf(name, periph: periph) case final kind?) {
           _startIntro(kind);
         } else {
           _setTarget(_Target.silent);
@@ -1561,7 +1561,7 @@ final class _Parser {
     final which = _awaitNumber;
     _awaitNumber = null;
     if (which == _Paragraph.chapter) {
-      if (_periph) {
+      if (periph) {
         // В книге без стихов глава не начинается: номер выбрасывается.
         return;
       }

@@ -47,7 +47,7 @@ jobs:
           ref: main
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: 3.13.0
+          sdk: 3.14.0
       - run: dart pub get
       # Прогон сперва удаляет файлы, которые прошлый прогон записал
       # в sources/pending-deletions.json, потом собирает и записывает туда
