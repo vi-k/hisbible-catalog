@@ -24,10 +24,11 @@ only if you choose to send it.
   move to a new phone and the old one runs Android 9 or later, the modules you
   opened yourself move too, if the system supports such a transfer.
   Downloaded modules are left out of every backup: they can be downloaded
-  again. The database also keeps, marked as deleted, what you have deleted
-  in the app (reading places, compilations, favourite translations, entries
-  of removed modules with the file names of your own) and older history the
-  app no longer shows; this goes into the iCloud and Google backups too.
+  again. The database also keeps what you have deleted in the app (reading
+  places together with their previous places, compilations, favourite
+  translations, entries of removed modules with the file names of your own)
+  and the previous places of bookmarks that the app no longer shows; this
+  goes into the iCloud and Google backups too.
 - **Your own files.** Modules you open in the app yourself stay on the device
   and in its backup (on Android, only in a move to a new phone), and are sent
   nowhere else.
