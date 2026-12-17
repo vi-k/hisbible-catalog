@@ -1,13 +1,14 @@
 # HisBible privacy policy
 
-*Effective December 11, 2026.*
+*Effective December 17, 2026.*
 
-HisBible is an app for reading and studying the Bible. It is non-commercial
-and collects no data about you.
+HisBible is an app for reading and studying the Bible. It is non-commercial.
+HisBible keeps a log of its work on your device; the developer receives it
+only if you choose to send it.
 
-- **Nothing is collected or sent on its own.** The app has no accounts,
-  analytics, ads, crash reports or tracking. Reading places, bookmarks,
-  history, settings and modules are stored only on your device.
+- **Nothing about you reaches the developer on its own.** The app has no
+  accounts, analytics, ads, crash reports or tracking. Reading places,
+  bookmarks, history, settings and modules are stored only on your device.
 - **The network is used only for the catalog.** The app downloads the list of
   modules, the modules themselves and fonts from GitHub (`github.com`,
   `raw.githubusercontent.com`), from the public repository
@@ -16,10 +17,14 @@ and collects no data about you.
   the device that downloads a file; this is governed by the
   [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 - **Backups.** If iCloud backup is on, iOS includes the app's data in it, as
-  it does for other apps. Downloaded modules are left out of the backup: they
-  can be downloaded again.
+  it does for other apps. On Android, if Google backup is on, only the app's
+  database goes into it: reading places, bookmarks, history and settings.
+  When you move to a new phone with Android 9 or later, the modules you opened
+  yourself move too, if the system supports such a transfer. Downloaded
+  modules are left out of every backup: they can be downloaded again.
 - **Your own files.** Modules you open in the app yourself stay on the device
-  and in its backup, and are sent nowhere else.
+  and in its backup (on Android, only in a move to a new phone), and are sent
+  nowhere else.
 - **Problem reports — only if you send one.** The app keeps a log of its work
   for the last 7 days on the device: which passages you opened, what you
   searched for, which files you added, what you installed from the catalog,
