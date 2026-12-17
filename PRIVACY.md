@@ -18,10 +18,13 @@ only if you choose to send it.
   [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 - **Backups.** If iCloud backup is on, iOS includes the app's data in it, as
   it does for other apps. On Android, if Google backup is on, only the app's
-  database goes into it: reading places, bookmarks, history and settings.
-  When you move to a new phone with Android 9 or later, the modules you opened
-  yourself move too, if the system supports such a transfer. Downloaded
-  modules are left out of every backup: they can be downloaded again.
+  database goes into it: reading places and bookmarks, history, settings
+  (including the last search), favourite translations, your compilations and
+  the list of installed modules with the file names of your own. When you
+  move to a new phone and the old one runs Android 9 or later, the modules you
+  opened yourself move too, if the system supports such a transfer.
+  Downloaded modules are left out of every backup: they can be downloaded
+  again.
 - **Your own files.** Modules you open in the app yourself stay on the device
   and in its backup (on Android, only in a move to a new phone), and are sent
   nowhere else.
