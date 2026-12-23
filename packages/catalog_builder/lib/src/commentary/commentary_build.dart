@@ -45,10 +45,22 @@ final class CommentaryOutcome {
     required this.bookArticles,
     required this.chapterArticles,
     required this.links,
+    required this.archiveVersion,
+    required this.languageName,
+    required this.languageNameEnglish,
   });
 
   /// Id модуля в каталоге.
   final String id;
+
+  /// Версия архива; у модуля она может быть её правкой.
+  final String archiveVersion;
+
+  /// Название языка на нём самом.
+  final String languageName;
+
+  /// Название языка по-английски.
+  final String languageNameEnglish;
 
   /// `meta` записанного модуля.
   final ModuleMeta meta;
@@ -86,17 +98,26 @@ final class CommentaryOutcome {
 /// из [commentaryTags] и закрываться на своём месте, статья к одному месту —
 /// быть одна, число статей книги — то, что названо в `commentary.json`.
 /// Иначе [FormatException] с причинами, а файл [outPath] не трогается.
+///
+/// Изъятые книги названы в `withdrawn` файла `commentary.json`; книга
+/// и оттуда, и из `books` — отказ. [version] — версия модуля, по умолчанию
+/// версия архива.
 CommentaryOutcome buildCommentary(
   List<int> zip,
   String outPath, {
   required DateTime now,
+  String? version,
 }) {
   final files = {
     for (final file in ZipDecoder().decodeBytes(zip, verify: true))
       if (file.isFile) file.name: file.content,
   };
-  final about = _About.parse(files.remove(commentaryAboutFile));
-  final problems = <String>[];
+  final aboutBytes = files.remove(commentaryAboutFile);
+  final about = _About.parse(aboutBytes);
+  final problems = <String>[
+    for (final code in readWithdrawnBooks(aboutBytes))
+      if (about.books.containsKey(code)) '$code: a withdrawn book',
+  ];
   final check = _Checker(about.numbering, problems);
   final articles = <_Article>[];
   for (final MapEntry(key: code, value: count) in about.books.entries) {
@@ -135,7 +156,7 @@ CommentaryOutcome buildCommentary(
     );
   }
 
-  final meta = about.meta(now);
+  final meta = about.meta(now, version);
   final part = File('$outPath.part')..parent.createSync(recursive: true);
   final writer = ModuleWriter.create(part.path, meta);
   try {
@@ -169,7 +190,29 @@ CommentaryOutcome buildCommentary(
         .where((a) => a.chapter > 0 && a.verse == 0)
         .length,
     links: check.links,
+    archiveVersion: about.text['version']!,
+    languageName: about.text['languageName']!,
+    languageNameEnglish: about.text['languageNameEnglish']!,
   );
+}
+
+/// Коды книг, изъятых из толкования, — `withdrawn` файла `commentary.json`
+/// [about]; поля нет — пусто. Не список кодов известных книг —
+/// [FormatException].
+List<String> readWithdrawnBooks(List<int>? about) {
+  final root = about == null ? null : jsonDecode(utf8.decode(about));
+  final codes = root is Map<String, Object?> ? root['withdrawn'] : null;
+  if (codes == null) {
+    return const [];
+  }
+  if (codes is! List<Object?> ||
+      !codes.every((c) => c is String && BookCatalog.bySilCode(c) != null)) {
+    throw const FormatException(
+      '$commentaryAboutFile: withdrawn is not a list of book codes',
+    );
+  }
+
+  return codes.cast<String>();
 }
 
 // Сведения `commentary.json`.
@@ -202,6 +245,8 @@ final class _About {
       'name',
       'description',
       'language',
+      'languageName',
+      'languageNameEnglish',
       'script',
       'license',
       'copyright',
@@ -246,7 +291,7 @@ final class _About {
   final Map<String, int> books;
   final Map<String, String> text;
 
-  ModuleMeta meta(DateTime now) => ModuleMeta(
+  ModuleMeta meta(DateTime now, String? version) => ModuleMeta(
     type: ModuleType.commentaries,
     abbreviation: text['abbreviation']!,
     name: text['name']!,
@@ -257,7 +302,7 @@ final class _About {
     copyright: text['copyright'],
     description: text['description'],
     source: 'commentary:$id',
-    version: text['version'],
+    version: version ?? text['version'],
     created: isoDate(now),
     catalog: 'hisbible',
     catalogId: id,

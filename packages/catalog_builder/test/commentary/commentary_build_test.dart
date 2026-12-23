@@ -1,25 +1,11 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'package:catalog_builder/catalog_builder.dart';
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-const _about = <String, Object?>{
-  'format': 1,
-  'id': 'lopukhin',
-  'abbreviation': 'Лоп',
-  'name': 'Толковая Библия Лопухина',
-  'description': 'Толкование.',
-  'language': 'ru',
-  'script': 'Cyrl',
-  'license': 'unknown',
-  'copyright': 'А. П. Лопухин и его преемники.',
-  'numbering': 'rso',
-  'version': '2026-12-23',
-};
+import 'commentary_fixture.dart';
 
 const _psalms = <Map<String, Object?>>[
   {'c': 0, 'v': 0, 'h': '<p><i>Автор</i></p>'},
@@ -32,30 +18,6 @@ const _psalms = <Map<String, Object?>>[
     'h': '<p>См. <a href="ref:MRK.1.1-MRK.1.3">Мк. 1:1–3</a>.</p>',
   },
 ];
-
-List<int> _zip(
-  Map<String, List<Map<String, Object?>>> books, {
-  Map<String, Object?> about = const {},
-  Map<String, String> extra = const {},
-}) {
-  final archive = Archive();
-  void add(String name, String text) =>
-      archive.addFile(ArchiveFile.bytes(name, utf8.encode(text)));
-  add(
-    'commentary.json',
-    jsonEncode({
-      ..._about,
-      'books': {for (final e in books.entries) e.key: e.value.length},
-      ...about,
-    }),
-  );
-  for (final MapEntry(:key, :value) in books.entries) {
-    add('$key.jsonl', value.map(jsonEncode).join('\n'));
-  }
-  extra.forEach(add);
-
-  return ZipEncoder().encodeBytes(archive);
-}
 
 void main() {
   late Directory dir;
@@ -80,7 +42,7 @@ void main() {
     File(path).writeAsStringSync('прежний');
     expect(
       () => buildCommentary(
-        _zip({
+        commentaryZip({
           'MRK': [article],
         }),
         path,
@@ -93,7 +55,11 @@ void main() {
   }
 
   test('writes a commentaries module', () {
-    final out = buildCommentary(_zip({'PSA': _psalms}), path, now: now);
+    final out = buildCommentary(
+      commentaryZip({'PSA': _psalms}),
+      path,
+      now: now,
+    );
 
     expect(out.id, 'lopukhin');
     expect(out.books, (ot: 1, nt: 0, dc: 0));
@@ -140,7 +106,7 @@ void main() {
 
     const one = {'c': 1, 'v': 1, 'h': '<p>а</p>'};
     build(
-      _zip(
+      commentaryZip(
         {
           'MRK': [one],
         },
@@ -151,13 +117,13 @@ void main() {
       '1 articles, 2 declared',
     );
     build(
-      _zip({
+      commentaryZip({
         'MRK': [one, one],
       }),
       'a second article',
     );
     build(
-      _zip(
+      commentaryZip(
         {
           'MRK': [one],
         },
@@ -166,24 +132,63 @@ void main() {
       'LUK.jsonl: not declared',
     );
     build(
-      _zip({
+      commentaryZip({
         'MRK': [
           {'c': '1', 'v': 1, 'h': 'а'},
         ],
       }),
       'MRK.jsonl:1: not an article',
     );
-    build(_zip({}), 'no articles');
-    build(_zip({'PSA': _psalms}, about: {'format': 2}), 'format 2');
-    build(_zip({'PSA': _psalms}, about: {'version': 'x'}), 'not a date');
-    build(_zip({'PSA': _psalms}, about: {'numbering': 'x'}), 'numbering');
-    build(_zip({'PSA': _psalms}, about: {'copyright': ''}), 'no copyright');
+    build(commentaryZip({}), 'no articles');
+    build(commentaryZip({'PSA': _psalms}, about: {'format': 2}), 'format 2');
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'version': 'x'}),
+      'not a date',
+    );
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'numbering': 'x'}),
+      'numbering',
+    );
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'copyright': ''}),
+      'no copyright',
+    );
     expect(File(path).existsSync(), isFalse);
+  });
+
+  test('withdrawn books are named and have no articles', () {
+    void refused(Object? withdrawn, String reason) => expect(
+      () => buildCommentary(
+        commentaryZip({'PSA': _psalms}, about: {'withdrawn': withdrawn}),
+        path,
+        now: now,
+      ),
+      fails(reason),
+    );
+
+    refused(['PSA'], 'PSA: a withdrawn book');
+    refused(['ХХХ'], 'not a list of book codes');
+    refused('GEN', 'not a list of book codes');
+    expect(File(path).existsSync(), isFalse);
+
+    final built = buildCommentary(
+      commentaryZip(
+        {'PSA': _psalms},
+        about: {
+          'withdrawn': ['GEN'],
+        },
+      ),
+      path,
+      now: now,
+      version: '2026-12-23.4',
+    );
+    expect(built.archiveVersion, '2026-12-23');
+    expect(readModuleMeta(path).version, '2026-12-23.4');
   });
 
   test('the command writes the module and says what is in it', () async {
     final zip = p.join(dir.path, 'a.zip');
-    File(zip).writeAsBytesSync(_zip({'PSA': _psalms}));
+    File(zip).writeAsBytesSync(commentaryZip({'PSA': _psalms}));
     final out = StringBuffer();
     final err = StringBuffer();
 

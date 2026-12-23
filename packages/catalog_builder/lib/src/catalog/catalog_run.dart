@@ -9,6 +9,8 @@ import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
 import 'package:catalog_builder/src/catalog/sources_lock.dart';
+import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
+import 'package:catalog_builder/src/commentary/commentary_build.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
@@ -38,6 +40,9 @@ const int massWithdrawalPercent = 5;
 
 /// Значение `source` записи указателя для модуля издания.
 const editionSource = 'edition';
+
+/// Значение `source` записи указателя для толкования из своего архива.
+const commentarySource = 'commentary';
 
 /// Каким должен быть `translationId`, чтобы стать именем файла и выпуска.
 final translationIdPattern = RegExp(r'^[A-Za-z0-9_-]+$');
@@ -76,8 +81,9 @@ final class CatalogRun {
   /// с указателем.
   final List<ReleaseAsset> deletions;
 
-  /// Новые отпечатки изданий для `sources/editions.lock.json`: id →
-  /// `editionDigest` папки, из которой собран модуль в указателе.
+  /// Новые отпечатки для `sources/editions.lock.json`: id → `editionDigest`
+  /// папки издания или sha256 архива толкования, из которых собран модуль
+  /// в указателе.
   final Map<String, String> editionDigests;
 }
 
@@ -174,6 +180,15 @@ final class CatalogRun {
 /// не отзывается. Новые отпечатки — в
 /// [CatalogRun.editionDigests].
 ///
+/// Толкования из своих архивов — [commentaries]
+/// (`sources/commentaries.lock.json`): идут сразу за изданиями и живут
+/// по их правилам — в [limit] не считаются, строку таблицы переводов с тем же
+/// id не берут, отзываются, только когда их записи больше нет, а несобранное
+/// названо среди несобранных изданий. Отпечаток — sha256 архива; он тот же —
+/// архив и не качается. Версия — версия архива, а если у прежней записи дата
+/// та же или позже — её следующая правка. Копии архива нет: он и так лежит
+/// в выпуске, и [pending] его не удаляет, пока он назван в [commentaries].
+///
 /// Удаления этого прогона не делаются сразу: они — в
 /// [CatalogRun.deletions], для следующего прогона. Файлы прогона лежат
 /// в [work]: `sources/`, `modules/`, `fonts/`; без [keepFiles] архив
@@ -194,6 +209,7 @@ Future<CatalogRun> runCatalogBuild({
   List<Edition> editions = const [],
   Map<String, String> brokenEditions = const {},
   Map<String, String> editionDigests = const {},
+  Map<String, CommentarySource> commentaries = const {},
   int? limit,
   Set<String> rebuild = const {},
   String? rebuildBefore,
@@ -213,7 +229,13 @@ Future<CatalogRun> runCatalogBuild({
       'is after the run date $date; the rebuild would never finish',
     );
   }
-  final cleanup = await _applyPending(pending, previous, lock, publisher);
+  final cleanup = await _applyPending(pending, publisher, {
+    for (final module in previous.modules) ?releaseAssetOf(module.url),
+    for (final font in previous.fonts.values) ?releaseAssetOf(font.url),
+    for (final source in lock.entries.values)
+      (release: source.release, asset: source.asset),
+    for (final archive in commentaries.values) archive.asset,
+  });
   final fontSection = await publishFonts(
     fonts,
     fetcher: fetcher,
@@ -224,11 +246,13 @@ Future<CatalogRun> runCatalogBuild({
     for (final edition in editions) edition.id,
     ...brokenEditions.keys,
   };
+  // Модули из этого репозитория: издания и толкования из своих архивов.
+  final ownIds = {...editionIds, ...commentaries.keys};
   final taken = <String, EbibleTranslation>{};
   final skipped = <String, String>{};
   for (final t in translations) {
     // Перевод с id издания собирается из издания, строка eBible не нужна.
-    if (editionIds.contains(t.translationId)) {
+    if (ownIds.contains(t.translationId)) {
       continue;
     }
     if (!t.redistributable ||
@@ -313,9 +337,9 @@ Future<CatalogRun> runCatalogBuild({
   final crosswireIds = {
     for (final module in crosswire.keys) crosswireCatalogId(module),
   };
-  // Издание и толкование CrossWire чужой версии сборщика: стоят в `staleIds`
+  // Издание и толкование чужой версии сборщика: стоят в `staleIds`
   // и собираются как `forced`.
-  for (final id in [...editionIds, ...crosswireIds]) {
+  for (final id in [...ownIds, ...crosswireIds]) {
     if (before[id]?.generator != currentGenerator && before[id] != null) {
       staleIds.add(id);
     }
@@ -323,7 +347,7 @@ Future<CatalogRun> runCatalogBuild({
   for (final id in rebuild.toList()..sort()) {
     if (!taken.containsKey(id) &&
         !crosswireIds.contains(id) &&
-        !editionIds.contains(id)) {
+        !ownIds.contains(id)) {
       failed[id] = [
         'cannot rebuild $id: the run did not take it from translations.csv',
       ];
@@ -370,7 +394,7 @@ Future<CatalogRun> runCatalogBuild({
   }
 
   final digests = {
-    for (final id in editionIds)
+    for (final id in ownIds)
       if (editionDigests[id] case final digest?) id: digest,
   };
   final editionLines = <String, ({String summary, List<String> warnings})>{};
@@ -437,7 +461,7 @@ Future<CatalogRun> runCatalogBuild({
     }
     (IndexModule?, List<String>, EditionOutcome?) outcome;
     try {
-      outcome = await run.edition(edition, _editionVersion(old, date));
+      outcome = await run.edition(edition, _datedVersion(old, date));
     } on Object catch (e) {
       outcome = (null, ['unexpected error: $e'], null);
     }
@@ -459,6 +483,55 @@ Future<CatalogRun> runCatalogBuild({
       if (run.entries.remove(id) case final copy?) {
         run.deletions.add((release: copy.release, asset: copy.asset));
       }
+    }
+  }
+
+  for (final id in commentaries.keys.toList()..sort()) {
+    final locked = commentaries[id]!;
+    final old = before[id];
+    if (editionIds.contains(id)) {
+      editionFailed(id, [
+        'both editions/ and $commentariesLockPath declare the id $id',
+      ]);
+      continue;
+    }
+    final forced =
+        rebuild.contains(id) ||
+        staleIds.contains(id) ||
+        (rebuildBefore != null &&
+            old != null &&
+            _builtBefore(old.url, rebuildBefore));
+    if (old != null &&
+        old.source == commentarySource &&
+        digests[id] == locked.sha256 &&
+        !forced) {
+      modules[id] = old;
+      unchanged.add(id);
+      continue;
+    }
+    stopped ??= stopReason();
+    if (stopped != null) {
+      if (old != null) {
+        modules[id] = old;
+      }
+      waiting.add(id);
+      continue;
+    }
+    (IndexModule?, List<String>) outcome;
+    try {
+      outcome = await run.commentary(
+        id,
+        locked,
+        _datedVersion(old, locked.version),
+      );
+    } on Object catch (e) {
+      outcome = (null, ['unexpected error: $e']);
+    }
+    if (outcome case (null, final reasons)) {
+      editionFailed(id, reasons);
+    } else {
+      settle(id, old, outcome);
+      digests[id] = locked.sha256;
     }
   }
 
@@ -539,7 +612,7 @@ Future<CatalogRun> runCatalogBuild({
       !taken.containsKey(id) &&
       !held.contains(id) &&
       !crosswireIds.contains(id) &&
-      !editionIds.contains(id);
+      !ownIds.contains(id);
   final leavers = [
     for (final old in previous.modules)
       if (leaving(old.id)) old,
@@ -631,16 +704,17 @@ Future<CatalogRun> runCatalogBuild({
   );
 }
 
-// Версия модуля издания при прежней записи [old] и дате прогона [date]:
-// [date], а если дата [old] — та же или позже — следующая правка [old]:
+// Версия модуля издания или толкования при прежней записи [old] и новой
+// версии [version] — дате прогона или версии архива: [version], а если дата
+// [old] — та же или позже — следующая правка [old]:
 // версия не идёт назад, иначе приложение не увидит обновления. Прежняя
 // версия с датой eBible (`2022-11-25.2`) обычно раньше даты прогона.
-String _editionVersion(IndexModule? old, String date) {
+String _datedVersion(IndexModule? old, String version) {
   final oldDate = old == null ? null : moduleVersionDate(old.version);
 
-  return oldDate != null && oldDate.compareTo(date) >= 0
+  return oldDate != null && oldDate.compareTo(moduleVersionDate(version)!) >= 0
       ? _nextRevision(old!.version)
-      : date;
+      : version;
 }
 
 final _buildRelease = RegExp(r'^build-(\d{4}-\d{2}-\d{2})(?:-\d+)?$');
@@ -737,21 +811,14 @@ typedef _Cleanup = ({
   List<ReleaseAsset> failed,
 });
 
-// Удаляет файлы [pending], на которые не ссылаются ни [index], ни [lock]:
-// удалённые, причины неудач и неудавшиеся файлы. Файл, на который снова
-// ссылаются, не удаляется и из списка уходит.
+// Удаляет файлы [pending], кроме нужных [used]: удалённые, причины неудач
+// и неудавшиеся файлы. Файл, который снова нужен, не удаляется и из списка
+// уходит.
 Future<_Cleanup> _applyPending(
   List<ReleaseAsset> pending,
-  CatalogIndex index,
-  SourcesLock lock,
   Publisher publisher,
+  Set<ReleaseAsset> used,
 ) async {
-  final used = <ReleaseAsset>{
-    for (final module in index.modules) ?releaseAssetOf(module.url),
-    for (final font in index.fonts.values) ?releaseAssetOf(font.url),
-    for (final source in lock.entries.values)
-      (release: source.release, asset: source.asset),
-  };
   final deleted = <String>[];
   final problems = <String>[];
   final failed = <ReleaseAsset>[];
@@ -1042,6 +1109,87 @@ final class _Run {
         languageName: crosswireLanguageName,
         languageNameEnglish: crosswireLanguageName,
         script: meta.script ?? 'Latn',
+        direction: meta.direction,
+        license: meta.license,
+        copyright: meta.copyright,
+        books: outcome.books,
+        size: size,
+        sha256: moduleSha256,
+        url: url.toString(),
+        version: version,
+        moduleFormat: formatVersion,
+        generator: currentGenerator,
+      ),
+      const <String>[],
+    );
+  }
+
+  // Собирает из архива [locked] и выкладывает модуль толкования [id] с
+  // версией [version]: запись указателя или `null` и причины.
+  Future<(IndexModule?, List<String>)> commentary(
+    String id,
+    CommentarySource locked,
+    String version,
+  ) async {
+    final List<int> bytes;
+    try {
+      bytes = await fetcher.get(Uri.parse(locked.url));
+    } on Exception catch (e) {
+      return (null, ['cannot fetch the archive of $id: $e']);
+    }
+    final sha256 = crypto.sha256.convert(bytes).toString();
+    if (sha256 != locked.sha256) {
+      return (
+        null,
+        ['${locked.url}: sha256 $sha256, expected ${locked.sha256}'],
+      );
+    }
+    final file = File(
+      p.join(work.path, 'modules', '$id-$version$moduleExtension'),
+    );
+    final CommentaryOutcome outcome;
+    try {
+      outcome = buildCommentary(bytes, file.path, now: now, version: version);
+    } on FormatException catch (e) {
+      return (null, ['cannot build $id: ${e.message}']);
+    }
+    if (outcome.id != id || outcome.archiveVersion != locked.version) {
+      _remove(file);
+
+      final reason =
+          'the archive of $id is of ${outcome.id} ${outcome.archiveVersion}, '
+          'expected ${locked.version}';
+
+      return (null, [reason]);
+    }
+    final size = file.lengthSync();
+    final moduleSha256 = crypto.sha256
+        .convert(file.readAsBytesSync())
+        .toString();
+    final (:url, :problem, release: _) = await _upload(_builds, file);
+    _remove(file);
+    if (url == null) {
+      return (null, [problem]);
+    }
+    commentaries[id] =
+        'comments ${outcome.comments}, '
+        'book articles ${outcome.bookArticles}, '
+        'chapter articles ${outcome.chapterArticles}, '
+        'links ${outcome.links}';
+    final meta = outcome.meta;
+
+    return (
+      IndexModule(
+        id: id,
+        type: 'commentaries',
+        source: commentarySource,
+        abbreviation: meta.abbreviation,
+        name: meta.name,
+        description: meta.description,
+        language: meta.language,
+        languageName: outcome.languageName,
+        languageNameEnglish: outcome.languageNameEnglish,
+        script: meta.script!,
         direction: meta.direction,
         license: meta.license,
         copyright: meta.copyright,

@@ -1,0 +1,429 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:catalog_builder/catalog_builder.dart';
+import 'package:crypto/crypto.dart';
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+import '../catalog/catalog_run_test.dart'
+    show FakeFetcher, FakePublisher, regenerated;
+import 'commentary_fixture.dart';
+
+const _release = 'https://github.com/vi-k/hisbible-catalog/releases/download';
+const _id = 'lopukhin';
+const _mark = [
+  {'c': 1, 'v': 1, 'h': '<p>Марк.</p>'},
+];
+const _luke = [
+  {'c': 1, 'v': 1, 'h': '<p>Лука.</p>'},
+];
+
+// Репозиторий каталога на диске и выпуски в памяти: выкладка архива, прогоны
+// каталога и проверка изъятия идут одни за другими, как у человека.
+void main() {
+  late Directory root;
+  late FakePublisher publisher;
+  late FakeFetcher fetcher;
+  late StringBuffer out;
+  late StringBuffer err;
+
+  File file(String path) => File(p.join(root.path, path));
+
+  ProcessResult git(List<String> arguments) {
+    final result = Process.runSync('git', [
+      '-C',
+      root.path,
+      '-c',
+      'user.name=test',
+      '-c',
+      'user.email=test@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'core.hooksPath=/dev/null',
+      ...arguments,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+
+    return result;
+  }
+
+  // Коммит и отправка: приложения видят указатель копии.
+  void push() {
+    git(['add', '.']);
+    git(['commit', '--quiet', '--allow-empty', '-m', 'step']);
+    fetcher.other[liveIndexUrl] = file('index/index.json').readAsBytesSync();
+  }
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('commentary_catalog_test');
+    addTearDown(() => root.deleteSync(recursive: true));
+    git(['init', '--quiet']);
+    publisher = FakePublisher();
+    fetcher = FakeFetcher(publisher);
+    out = StringBuffer();
+    err = StringBuffer();
+  });
+
+  Future<int> publish(
+    List<int> zip, {
+    bool dryRun = false,
+    DateTime? now,
+  }) async {
+    final path = p.join(root.path, '.git', 'archive.zip');
+    File(path).writeAsBytesSync(zip);
+
+    return publishCommentary(
+      path,
+      fetcher: fetcher,
+      publisher: publisher,
+      root: root,
+      now: now ?? DateTime.utc(2026, 12, 24),
+      dryRun: dryRun,
+      out: out,
+      err: err,
+    );
+  }
+
+  T? read<T>(String path, T Function(String json) parse) =>
+      file(path).existsSync() ? parse(file(path).readAsStringSync()) : null;
+
+  // Прогон каталога в день [day] декабря: читает и пишет те же файлы, что
+  // команда сборки.
+  Future<CatalogRun> run(
+    int day, {
+    Set<String> rebuild = const {},
+    String? generator,
+    List<Edition> editions = const [],
+  }) async {
+    final previous =
+        read('index/index.json', CatalogIndex.parse) ?? CatalogIndex.empty();
+    final result = await runCatalogBuild(
+      pause: (_) async {},
+      translations: const [],
+      previous: previous,
+      lock: const SourcesLock({}),
+      pending: read(pendingDeletionsPath, parseDeletions) ?? const [],
+      editions: editions,
+      editionDigests: read(editionsLockPath, parseEditionsLock) ?? const {},
+      commentaries:
+          read(commentariesLockPath, parseCommentariesLock) ?? const {},
+      overrides: const Overrides(),
+      fetcher: fetcher,
+      publisher: publisher,
+      work: Directory(p.join(root.path, '.git', 'work')),
+      now: DateTime.utc(2026, 12, day),
+      rebuild: rebuild,
+    );
+    final written = generator == null ? result : regenerated(result, generator);
+    for (final MapEntry(:key, :value) in {
+      'index/index.json': written.index.toJson(),
+      pendingDeletionsPath: deletionsToJson(result.deletions),
+      editionsLockPath: editionsLockToJson(result.editionDigests),
+    }.entries) {
+      file(key)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(value);
+    }
+
+    return result;
+  }
+
+  IndexModule entry(CatalogRun result) =>
+      result.index.modules.singleWhere((m) => m.id == _id);
+
+  Future<List<String>> check() => checkWithdrawal(
+    _id,
+    root: root,
+    fetcher: fetcher,
+    run: (program, arguments) async => program == 'git'
+        ? Process.run(program, arguments)
+        : ProcessResult(
+            0,
+            0,
+            [
+              for (final MapEntry(:key, :value) in publisher.releases.entries)
+                for (final asset in value.keys) '$key\t$asset\n',
+            ].join(),
+            '',
+          ),
+  );
+
+  group('publishing an archive', () {
+    test('uploads it, checks the copy and records it', () async {
+      final zip = commentaryZip({'MRK': _mark});
+
+      expect(await publish(zip), 0, reason: '$err');
+
+      expect(publisher.uploads, ['commentaries/$_id-2026-12-23.zip']);
+      expect(publisher.prerelease, {'commentaries'});
+      final locked = parseCommentariesLock(
+        file(commentariesLockPath).readAsStringSync(),
+      )[_id]!;
+      expect(locked.url, '$_release/commentaries/$_id-2026-12-23.zip');
+      expect(locked.sha256, sha256.convert(zip).toString());
+      expect((locked.version, locked.published), ('2026-12-23', '2026-12-24'));
+      expect(file(pendingDeletionsPath).existsSync(), isFalse);
+
+      expect(await publish(zip), 0);
+      expect(publisher.uploads, hasLength(1), reason: 'already there');
+    });
+
+    test('a dry run writes and uploads nothing', () async {
+      expect(await publish(commentaryZip({'MRK': _mark}), dryRun: true), 0);
+
+      expect('$out', contains('would upload commentaries/$_id-2026-12-23.zip'));
+      expect(publisher.uploads, isEmpty);
+      expect(file('sources').existsSync(), isFalse);
+      expect(Directory(p.join(root.path, 'sources')).existsSync(), isFalse);
+    });
+
+    test('a broken archive is not uploaded', () async {
+      final zip = commentaryZip({
+        'MRK': [
+          {'c': 1, 'v': 99, 'h': '<p>а</p>'},
+        ],
+      });
+
+      expect(await publish(zip), 1);
+      expect('$err', contains('no such place'));
+      expect(publisher.uploads, isEmpty);
+    });
+
+    test('another archive never replaces a published one', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      final before = file(commentariesLockPath).readAsStringSync();
+
+      expect(await publish(commentaryZip({'LUK': _luke})), 1);
+      expect('$err', contains('2026-12-23.1'));
+      final older = commentaryZip(
+        {'LUK': _luke},
+        about: {'version': '2026-12-22'},
+      );
+      expect(await publish(older), 1);
+      expect('$err', contains('is older than 2026-12-23'));
+
+      expect(publisher.uploads, hasLength(1));
+      expect(file(commentariesLockPath).readAsStringSync(), before);
+    });
+
+    test('an upload that was not recorded is taken by the next try', () async {
+      final zip = commentaryZip({'MRK': _mark});
+      final url = Uri.parse('$_release/commentaries/$_id-2026-12-23.zip');
+      fetcher.other[url] = [1, 2, 3];
+      expect(await publish(zip), 1);
+      expect(file(commentariesLockPath).existsSync(), isFalse);
+
+      fetcher.other.clear();
+      expect(await publish(zip), 0);
+      expect(publisher.uploads, hasLength(1));
+      expect(file(commentariesLockPath).existsSync(), isTrue);
+    });
+  });
+
+  group('the catalog run', () {
+    test('builds the module once and enters it into the index', () async {
+      await publish(commentaryZip({'MRK': _mark, 'LUK': _luke}));
+
+      final first = await run(24);
+
+      final module = entry(first);
+      expect(module.type, 'commentaries');
+      expect(module.source, 'commentary');
+      expect(module.license, 'unknown');
+      expect(module.languageName, 'русский');
+      expect(module.languageNameEnglish, 'Russian');
+      expect(module.books, (ot: 0, nt: 2, dc: 0));
+      expect(module.version, '2026-12-23');
+      expect(module.url, '$_release/build-2026-12-24/$_id-2026-12-23.hb');
+      expect(first.report.built, [_id]);
+      expect(first.report.toMarkdown(), contains('`$_id`: comments 2'));
+      expect(catalogExitCode(first.report), 0);
+
+      fetcher.calls.clear();
+      final second = await run(25);
+      expect(second.report.unchanged, [_id]);
+      expect(entry(second), module);
+      expect(second.index.withdrawn, isEmpty);
+      expect(fetcher.calls, isEmpty);
+    });
+
+    test('a rebuild and another builder give the next revision', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      await run(24, generator: 'catalog_builder 0.1.0');
+
+      final stale = await run(25);
+      expect(entry(stale).version, '2026-12-23.1');
+      final rebuilt = await run(26, rebuild: {_id});
+      expect(entry(rebuilt).version, '2026-12-23.2');
+      expect(rebuilt.report.rebuildMissed, isEmpty);
+      final bytes =
+          publisher.releases['build-2026-12-26']!['$_id-2026-12-23.2.hb']!;
+      final module = file('.git/m.hb')..writeAsBytesSync(bytes);
+      expect(readModuleMeta(module.path).version, '2026-12-23.2');
+    });
+
+    test('a failed build keeps the module and turns the run red', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      final first = await run(24);
+      final next = commentaryZip(
+        {'LUK': _luke},
+        about: {'version': '2026-12-25'},
+      );
+      await publish(next);
+      publisher.releases['commentaries']!['$_id-2026-12-25.zip'] = [1];
+
+      final second = await run(25);
+
+      expect(entry(second), entry(first));
+      expect(second.report.failed[_id]!.single, contains('expected'));
+      expect(second.report.editionProblem, contains(_id));
+      expect(catalogExitCode(second.report), redRunExitCode);
+      expect(second.editionDigests, first.editionDigests);
+
+      publisher.releases['commentaries']!['$_id-2026-12-25.zip'] = next;
+      expect(entry(await run(26)).version, '2026-12-25');
+    });
+
+    test('an archive in use is not deleted', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      file(pendingDeletionsPath)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          deletionsToJson([
+            (release: 'commentaries', asset: '$_id-2026-12-23.zip'),
+          ]),
+        );
+
+      final result = await run(24);
+
+      expect(publisher.deletes, isEmpty);
+      expect(result.deletions, isEmpty);
+      expect(result.report.built, [_id]);
+    });
+
+    test('an archive taken out of the lock withdraws the module', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      await run(24);
+      file(commentariesLockPath).writeAsStringSync('{}');
+
+      final result = await run(25);
+
+      expect(result.index.modules, isEmpty);
+      expect(result.index.withdrawn.single.id, _id);
+      expect(result.editionDigests, isEmpty);
+    });
+  });
+
+  test('withdrawing a book: a failed deletion is seen and retried', () async {
+    await publish(commentaryZip({'MRK': _mark, 'LUK': _luke}));
+    await run(24);
+    push();
+    expect(await check(), [contains('names no withdrawn books')]);
+
+    // Новый архив без Луки; прежний файл ещё в выпуске.
+    final zip = commentaryZip(
+      {'MRK': _mark},
+      about: {
+        'version': '2026-12-25',
+        'withdrawn': ['LUK'],
+      },
+    );
+    expect(await publish(zip, now: DateTime.utc(2026, 12, 25)), 0);
+    const oldZip = 'commentaries/$_id-2026-12-23.zip';
+    const oldModule = 'build-2026-12-24/$_id-2026-12-23.hb';
+    expect(parseDeletions(file(pendingDeletionsPath).readAsStringSync()), [
+      (release: 'commentaries', asset: '$_id-2026-12-23.zip'),
+    ]);
+
+    // Прогон сразу удаляет архив, но GitHub отказывает.
+    publisher.brokenDeletes.add(oldZip);
+    final result = await run(25);
+    expect(entry(result).books, (ot: 0, nt: 1, dc: 0));
+    expect(result.report.deletionProblems.single, contains('cannot delete'));
+    expect(
+      await check(),
+      contains(contains('the index the apps read names')),
+      reason: 'not pushed',
+    );
+    push();
+    expect(
+      await check(),
+      unorderedEquals([
+        'still served: $_release/$oldZip',
+        'still served: $_release/$oldModule',
+        'still in the releases: $oldZip',
+        'still in the releases: $oldModule',
+      ]),
+    );
+
+    // Удаление вручную срывается на первом файле, второй уходит.
+    Future<List<String>> apply() => applyDeletions(
+      parseDeletions(file(pendingDeletionsPath).readAsStringSync()),
+      publisher,
+    );
+    expect(await apply(), hasLength(1));
+    expect(
+      await check(),
+      unorderedEquals([
+        'still served: $_release/$oldZip',
+        'still in the releases: $oldZip',
+      ]),
+    );
+    publisher.brokenDeletes.clear();
+    expect(await apply(), isEmpty);
+    expect(await check(), isEmpty);
+
+    // Модуль прогона, который не дошёл до записи, истории неизвестен.
+    publisher.releases['build-2026-12-25']!['$_id-2026-12-24.hb'] = [1];
+    expect(await check(), [
+      'still in the releases: build-2026-12-25/$_id-2026-12-24.hb',
+    ]);
+  });
+
+  test('a withdrawn module needs no current files', () async {
+    await publish(commentaryZip({'MRK': _mark}));
+    await run(24);
+    push();
+    file(commentariesLockPath).writeAsStringSync('{}');
+    await run(25);
+    push();
+    expect(await check(), hasLength(4));
+
+    publisher.releases.clear();
+    expect(await check(), isEmpty);
+  });
+
+  test('an unknown module is not a finished withdrawal', () async {
+    await run(24);
+    push();
+
+    expect(check, throwsA(isA<PublishException>()));
+  });
+
+  test('the lock refuses entries that the run could not use', () {
+    String lock(Map<String, Object?> change) => jsonEncode({
+      _id: {
+        'url': '$_release/commentaries/$_id-2026-12-23.zip',
+        'sha256': 'a',
+        'version': '2026-12-23',
+        'published': '2026-12-24',
+        ...change,
+      },
+    });
+    expect(parseCommentariesLock(lock({})), hasLength(1));
+    for (final change in [
+      {'url': 'https://example.com/a.zip'},
+      {'version': 'x'},
+      {'sha256': 1},
+    ]) {
+      expect(
+        () => parseCommentariesLock(lock(change)),
+        throwsFormatException,
+        reason: '$change',
+      );
+    }
+  });
+}

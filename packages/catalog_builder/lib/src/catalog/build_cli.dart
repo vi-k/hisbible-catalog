@@ -11,7 +11,10 @@ import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
 import 'package:catalog_builder/src/catalog/sources_lock.dart';
+import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
 import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/commentary/commentary_publish.dart';
+import 'package:catalog_builder/src/commentary/withdrawal_check.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
@@ -75,15 +78,18 @@ const _usage =
     '  dart run catalog_builder:build --crosswire <module> <out.hb> '
     '[--accept-new-source]\n'
     '  dart run catalog_builder:build --commentary <zip> <out.hb>\n'
+    '  dart run catalog_builder:build --publish-commentary <zip> '
+    '[--dry-run]\n'
+    '  dart run catalog_builder:build --check-withdrawal <id>\n'
     '  dart run catalog_builder:build --edition <dir> <out.hb>';
 
 const _defaultCsv = 'https://ebible.org/Scriptures/translations.csv';
 
 final _datedId = RegExp(r'^(.+)-\d{4}-\d{2}-\d{2}$');
 
-/// Список удалений, которые ждут следующего прогона: пишется рядом
-/// с указателем и коммитится с ним.
-const pendingDeletionsPath = 'sources/pending-deletions.json';
+// Сколько ждать архив и модуль толкования: это десятки мегабайт, а команды
+// запускает человек со своей сетью.
+const _largeFile = Duration(minutes: 15);
 
 /// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
 /// `--crosswire <module> <out.hb>` — путь модуля; первое лежит под
@@ -122,6 +128,8 @@ CliOptions? parseCliOptions(List<String> args) {
     '--rebuild-before',
     '--apply-deletions',
     '--openbible',
+    '--publish-commentary',
+    '--check-withdrawal',
   };
   const flags = {'--dry-run', '--allow-mass-withdrawal', '--accept-new-source'};
   final options = <String, String>{};
@@ -202,6 +210,22 @@ final class _Cli {
     if (commentary != null) {
       return rebuild.isEmpty && options.length == 2
           ? _commentary(commentary, options[commentaryOutKey]!)
+          : _badArguments();
+    }
+    final published = options['--publish-commentary'];
+    if (published != null) {
+      return rebuild.isEmpty &&
+              options.keys.every(
+                (key) =>
+                    const {'--publish-commentary', '--dry-run'}.contains(key),
+              )
+          ? _publishCommentary(published, options.containsKey('--dry-run'))
+          : _badArguments();
+    }
+    final withdrawal = options['--check-withdrawal'];
+    if (withdrawal != null) {
+      return rebuild.isEmpty && options.length == 1
+          ? _checkWithdrawal(withdrawal)
           : _badArguments();
     }
     final crossWire = options['--crosswire'];
@@ -337,6 +361,54 @@ final class _Cli {
     }
   }
 
+  // Выкладывает архив толкования [zip] и пишет его в `sources/`.
+  Future<int> _publishCommentary(String zip, bool dryRun) async {
+    final fetcher = HttpFetcher(timeout: _largeFile);
+    try {
+      return await publishCommentary(
+        zip,
+        fetcher: fetcher,
+        publisher: GhPublisher(),
+        root: Directory.current,
+        now: DateTime.now().toUtc(),
+        dryRun: dryRun,
+        out: _out,
+        err: _err,
+      );
+    } finally {
+      fetcher.close();
+    }
+  }
+
+  // Закончено ли изъятие книг из толкования [id]; только читает.
+  Future<int> _checkWithdrawal(String id) async {
+    final fetcher = HttpFetcher(timeout: _largeFile);
+    try {
+      final problems = await checkWithdrawal(
+        id,
+        root: Directory.current,
+        fetcher: fetcher,
+        run: Process.run,
+      );
+      for (final problem in problems) {
+        _err.writeln(problem);
+      }
+      _out.writeln(
+        problems.isEmpty
+            ? 'the withdrawal from $id is complete'
+            : 'the withdrawal from $id is not complete',
+      );
+
+      return problems.isEmpty ? 0 : 1;
+    } on Exception catch (e) {
+      _err.writeln('cannot check the withdrawal: $e');
+
+      return 1;
+    } finally {
+      fetcher.close();
+    }
+  }
+
   // Модуль толкований CrossWire [module] в [outPath].
   Future<int> _crossWire(
     String module,
@@ -400,6 +472,8 @@ final class _Cli {
         brokenEditions: editions.broken,
         editionDigests:
             _readJson(editionsLockPath, parseEditionsLock) ?? const {},
+        commentaries:
+            _readJson(commentariesLockPath, parseCommentariesLock) ?? const {},
         fetcher: fetcher,
         publisher: publisher,
         work: Directory(work)..createSync(recursive: true),

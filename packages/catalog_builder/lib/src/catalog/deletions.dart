@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:catalog_builder/src/catalog/publisher.dart';
 
+/// Список удалений, которые ждут следующего прогона: пишется рядом
+/// с указателем и коммитится с ним.
+const pendingDeletionsPath = 'sources/pending-deletions.json';
+
 /// JSON списка файлов выпусков к удалению,
 /// `sources/pending-deletions.json`: `{"deletions": [{"release": …,
 /// "asset": …}]}` с отступом в два пробела и переводом строки в конце.

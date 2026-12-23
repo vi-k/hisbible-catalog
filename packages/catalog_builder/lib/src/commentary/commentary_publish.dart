@@ -1,0 +1,120 @@
+import 'dart:io';
+
+import 'package:catalog_builder/src/catalog/catalog_run.dart';
+import 'package:catalog_builder/src/catalog/deletions.dart';
+import 'package:catalog_builder/src/catalog/fetcher.dart';
+import 'package:catalog_builder/src/catalog/publisher.dart';
+import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
+import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/text_helpers.dart';
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:path/path.dart' as p;
+
+/// Выкладывает архив толкования [zipPath] в выпуск [commentaryRelease]
+/// и пишет его в `sources/commentaries.lock.json` каталога [root]; прежний
+/// архив того же id идёт в `sources/pending-deletions.json`.
+///
+/// Сначала из архива собирается модуль — негодный архив не выкладывается.
+/// Файл с тем же именем в выпуске не заменяется: тот же архив (выкладка
+/// прошла, а запись — нет) принимается, другой — отказ. Выложенный файл
+/// скачивается по своему адресу и сверяется до записи. Список удалений
+/// пишется раньше записи: сорвалось между ними — прежний архив защищён
+/// прежней записью, а повтор команды доведёт дело до конца.
+///
+/// [dryRun] ничего не выкладывает и не пишет. Код выхода: 0 — готово, 1 —
+/// нет, причина в [err].
+Future<int> publishCommentary(
+  String zipPath, {
+  required Fetcher fetcher,
+  required Publisher publisher,
+  required Directory root,
+  required DateTime now,
+  required bool dryRun,
+  required StringSink out,
+  required StringSink err,
+}) async {
+  final temp = Directory.systemTemp.createTempSync('publish_commentary');
+  try {
+    final bytes = File(zipPath).readAsBytesSync();
+    final built = buildCommentary(bytes, p.join(temp.path, 'm.hb'), now: now);
+    final id = built.id;
+    final version = built.archiveVersion;
+    if (!translationIdPattern.hasMatch(id)) {
+      throw FormatException('id "$id" is not letters, digits, _ and -');
+    }
+    out.writeln(built.summary());
+    final sha256 = crypto.sha256.convert(bytes).toString();
+
+    final lockFile = File(p.join(root.path, commentariesLockPath));
+    final lock = lockFile.existsSync()
+        ? parseCommentariesLock(lockFile.readAsStringSync())
+        : <String, CommentarySource>{};
+    final old = lock[id];
+    if (old != null && old.sha256 == sha256) {
+      out.writeln('$id $version is already in $commentariesLockPath');
+
+      return 0;
+    }
+    if (old != null &&
+        moduleVersionDate(version)!.compareTo(moduleVersionDate(old.version)!) <
+            0) {
+      throw FormatException(
+        'version $version is older than ${old.version} in '
+        '$commentariesLockPath',
+      );
+    }
+
+    final asset = commentaryAsset(id, version);
+    if (dryRun) {
+      out.writeln('would upload $commentaryRelease/$asset');
+      if (old != null) {
+        final (:release, asset: former) = old.asset;
+        out.writeln('would delete $release/$former');
+      }
+
+      return 0;
+    }
+    final present = await publisher.assets(commentaryRelease);
+    if (!present.containsKey(asset)) {
+      final file = File(p.join(temp.path, asset))..writeAsBytesSync(bytes);
+      await publisher.upload(commentaryRelease, file, prerelease: true);
+    }
+    final url = releaseAssetUrl(commentaryRelease, asset);
+    final served = crypto.sha256.convert(await fetcher.get(url)).toString();
+    if (served != sha256) {
+      throw FormatException(
+        '$commentaryRelease/$asset holds another archive (sha256 $served); '
+        'give this one a new version, such as $version.1',
+      );
+    }
+
+    if (old != null) {
+      final pendingFile = File(p.join(root.path, pendingDeletionsPath));
+      final pending = pendingFile.existsSync()
+          ? parseDeletions(pendingFile.readAsStringSync())
+          : const <ReleaseAsset>[];
+      pendingFile
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(deletionsToJson({...pending, old.asset}.toList()));
+    }
+    lock[id] = CommentarySource(
+      url: url.toString(),
+      sha256: sha256,
+      version: version,
+      published: isoDate(now),
+    );
+    lockFile
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(commentariesLockToJson(lock));
+    out.writeln('published $url; commit sources/ and run the catalog build');
+
+    return 0;
+  } on Exception catch (e) {
+    err.writeln('commentary not published: $e');
+
+    return 1;
+  } finally {
+    temp.deleteSync(recursive: true);
+  }
+}
