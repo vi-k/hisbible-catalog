@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-04",
+  "updated": "2026-12-23",
   "modules": [
     {
       "id": "aai",
@@ -414,9 +414,9 @@
         "dc": 0
       },
       "size": 1339392,
-      "sha256": "a171b81a3d4402da674c54cb99ff4b28e8e256a855734741cdd75dc4e6e55914",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/adz-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "48a283b64e615b58876a6b1ebb287b4646d9013a4f66adcdc2318ee937560e4e",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/adz-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -1558,9 +1558,9 @@
         "dc": 0
       },
       "size": 2371584,
-      "sha256": "4fff49a4a21c8007fdb97bbac1e035acf686fb45079fa555edc259786f7cfd98",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/apr-2025-03-20.15.hb",
-      "version": "2025-03-20.15",
+      "sha256": "006ec410f5ffafef23294bd285d14028360235da0192f240615db231d8ca4112",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/apr-2026-12-16.hb",
+      "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -1688,9 +1688,9 @@
         "dc": 0
       },
       "size": 9019392,
-      "sha256": "5bf83728feafa9f842904ba90a39b7e4d053fdaee90031912e47f641932c65c9",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/arb-vd-2020-08-03.16.hb",
-      "version": "2020-08-03.16",
+      "sha256": "396964b07ac6de765d82246d123371d3858598768b1006a3572773ac03b19f0d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/arb-vd-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -7980,9 +7980,9 @@
         "dc": 0
       },
       "size": 23502848,
-      "sha256": "549069cc1b9310e7057551f2ac119ee11f4e07b725685693c26ff8097d2910a1",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-asv-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "6301ec0a3da2c527a317daf58a284598f5d51f626e27fd844da21dcf5099bbdf",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-asv-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8110,9 +8110,9 @@
         "dc": 14
       },
       "size": 24940544,
-      "sha256": "3182c5b957736ed67381dff97a2d23d8663123f77950f3b34d277ff1715764da",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-rv-2026-10-30.16.hb",
-      "version": "2026-10-30.16",
+      "sha256": "c30d2d25334170a97a74078ea821c2e298c65a3e90f801fdf9e1b966aed17f9a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-rv-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8135,10 +8135,10 @@
         "nt": 27,
         "dc": 0
       },
-      "size": 30191616,
-      "sha256": "3bca32c6acbd6668eea9ceffe95cb6a3968a97fbff9061133811495989c4ab0f",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-t4t-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "size": 8511488,
+      "sha256": "ee50f43c044e8dc317f17671da8e557a90b50731b2b28b475d3ff81758ca74ac",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-t4t-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8187,10 +8187,10 @@
         "nt": 27,
         "dc": 16
       },
-      "size": 23523328,
-      "sha256": "a9ac487168ff16c05542d3c6f62d247a9e1bd9c37d70769f42e5060af2589e70",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-web-2026-11-13.15.hb",
-      "version": "2026-11-13.15",
+      "size": 23527424,
+      "sha256": "3aef5246f566b547a52b004817789dde0000d2665f165df248b04839b89f4d85",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-web-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8214,9 +8214,9 @@
         "dc": 8
       },
       "size": 22986752,
-      "sha256": "edcbc8bf9c57879efd495e84df103c79d9f9541ddc819cdb5bde8fa752836e4c",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-web-c-2026-10-30.17.hb",
-      "version": "2026-10-30.17",
+      "sha256": "db9cf1677787569dc795c5c5b603f28e87bc352359127a7e7d06dd3f084cfe37",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-web-c-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8240,9 +8240,9 @@
         "dc": 16
       },
       "size": 23851008,
-      "sha256": "d0d16352b6974f0bfc625b7d363e60b5081dcbf94cb33a61146a0fef50d9ca09",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-webbe-2026-10-30.17.hb",
-      "version": "2026-10-30.17",
+      "sha256": "58b4065f2ca1b2bba23b111f27bbfab7939eb2074762323779862603dd35d53d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/eng-webbe-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8317,10 +8317,10 @@
         "nt": 27,
         "dc": 7
       },
-      "size": 21127168,
-      "sha256": "889c41b810ed292477e1198a7e530823110f964cebd3ba895c8945a8e50de0f7",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engDRA-2022-11-03.17.hb",
-      "version": "2022-11-03.17",
+      "size": 6201344,
+      "sha256": "f7e12131d34dcc9fb99bcb4cda62ab2f60b67e4e2fe5831485bd1439115c14fb",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engDRA-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8344,9 +8344,9 @@
         "dc": 0
       },
       "size": 11042816,
-      "sha256": "581bc6add5547ac57a87fa2a4dd66c04fa2be8ec8b50df3337988571f7d9d9f0",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engPEV-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "ad33bd4a9bb2b2e7f65fd8f4d1700ee4808455d10c3b77e9860a4e8f1e3a7bb2",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engPEV-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8448,9 +8448,9 @@
         "dc": 16
       },
       "size": 24862720,
-      "sha256": "13c59ce1ed6f032b888dc2ffc036c5c685231e71026fed1e8c60f59ce50cd350",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engasvbt-2026-11-13.15.hb",
-      "version": "2026-11-13.15",
+      "sha256": "ee171848de2f0b15768ed6eecb1c88005ff54b9c50f828cf0c659fb5d498d221",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engasvbt-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8500,9 +8500,9 @@
         "dc": 0
       },
       "size": 21188608,
-      "sha256": "23c12f5747b6b94ed5fcc0e52ee2e03336fd8d39bad9e4272a0b3eb9fd9ba124",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engbsb-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "3dfdded23e71e267dbf0f8f5ed7dd53b88a08b7fe072e1eed9606ae209b57c67",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engbsb-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8578,9 +8578,9 @@
         "dc": 0
       },
       "size": 6451200,
-      "sha256": "300d3dccf9675385e4b6988ac003c14b9436ab20a1a53d52fcff5087a4ee52e9",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engf35-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "af521d1dc04522baf94369811db1317725672864d2a1fcab8093ff9e355894ce",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engf35-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8604,9 +8604,9 @@
         "dc": 0
       },
       "size": 19902464,
-      "sha256": "7d235a48c48559149001fbe2bf3deb25c3080ffa658c817200e121e3813f4d00",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engfbv-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "089fe17e727d190a81c9dcc2c2ec3593a2b1ea60179915c31c9c91ecc4480f62",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engfbv-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8734,9 +8734,9 @@
         "dc": 0
       },
       "size": 23085056,
-      "sha256": "f5f85b0f601ad3399ffa710b4727c42cd334f51337f6da7b668a1160456bfccd",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/englsv-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "d369889936e9fac40d8371ff49af56ec589745175bee4a35fa788d56af8a631d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/englsv-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8812,9 +8812,9 @@
         "dc": 0
       },
       "size": 20287488,
-      "sha256": "a8d9188db9a4369c5833046b193f4d6ae03e1164ee0228cabdf1e1520547ae2b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engmsb-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "edbd864ed60dd04c84911c3117f07948b782357822ff7b3291af599257209785",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engmsb-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8838,9 +8838,9 @@
         "dc": 0
       },
       "size": 21336064,
-      "sha256": "2c55826eb602534ede3b371871f27ec87aeed74966d7b8f46d18f893f5edd0a7",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engnet-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "6e74ddefec4f20d9f453d1057777d207be85248abb9035b1469a352866057db7",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engnet-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8916,9 +8916,9 @@
         "dc": 0
       },
       "size": 8232960,
-      "sha256": "e891589e2f993a917ae666c31d4eda104102b8b859873b746e8a97ac7236e9af",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engoebcw-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "067bb0c13f4434df63b65494f533aca3902ec9ea0583e9ac27bf0125151ca88e",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engoebcw-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8942,9 +8942,9 @@
         "dc": 0
       },
       "size": 8232960,
-      "sha256": "7df5214ae8dd16ed43c0180a7fdcb0371cbddd41fda0eb59a53738a9dc09811b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engoebus-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "a3b32398f2b393b3380561e781e14ab090317328e36cfc8c6598ebb27c45443c",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engoebus-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8968,9 +8968,9 @@
         "dc": 0
       },
       "size": 7073792,
-      "sha256": "48341c8fbc3e84e76f3328a6b03208b70decf900c98454ed70625f97b24d09c6",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engojb-2026-01-06.16.hb",
-      "version": "2026-01-06.16",
+      "sha256": "5672d8f4a66af4d2f9785a8c5e2168d06e1f301939b45fbfb650a599a5394a67",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engojb-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9046,9 +9046,9 @@
         "dc": 0
       },
       "size": 5181440,
-      "sha256": "9c1eda56bdfce8a7c4c88e3d42f3a64f18a9c2275a8fdb42af0564cee772bb73",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engtcent-2026-11-13.13.hb",
-      "version": "2026-11-13.13",
+      "sha256": "d7d5e548f4f54ed8382dff99f7ae3a23640166a1f7311af455bc0c7c8c02ec23",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engtcent-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9083,7 +9083,7 @@
       "type": "bible",
       "source": "ebible",
       "abbreviation": "WEB",
-      "name": "World English Bible",
+      "name": "World English Bible Updated",
       "description": "The World English Bible is a Public Domain translation of the Holy Bible into modern English. This edition omits the Deuterocanon/Apocrypha, but is otherwise identical to the World English Bible Updated.",
       "language": "en",
       "languageName": "English",
@@ -9098,9 +9098,9 @@
         "dc": 0
       },
       "size": 22622208,
-      "sha256": "ea8d2c1855286533ebcdee6efebff367c8807be59750ad20dcdc73f88b49f823",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engwebp-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "9d69729d7a8d096924f9623361a66633563ea1f09666f716489021ebb8ad1fa3",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engwebp-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9124,9 +9124,9 @@
         "dc": 0
       },
       "size": 22581248,
-      "sha256": "fdab1edda1d375aba597e2990a4b6c1ee6d82a77ed4759b2b32486bead23eaec",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engwebpb-2026-10-17.16.hb",
-      "version": "2026-10-17.16",
+      "sha256": "029113aa0c4e8265d2effd5d1d45837b52cf3d9416d00d3b875ecb57f1b12ebb",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engwebpb-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9161,7 +9161,7 @@
       "type": "bible",
       "source": "ebible",
       "abbreviation": "WEBU",
-      "name": "World English Bible Updated",
+      "name": "World English Bible Updated with Deuterocanon",
       "description": "The Holy Bible in English, World English Bible Updated translation. This edition in American English uses \"LORD\" or \"GOD\" (all caps) for God's Proper Name in the Old Testament. It is otherwise identical to the Classic edition.",
       "language": "en",
       "languageName": "English",
@@ -9176,9 +9176,9 @@
         "dc": 16
       },
       "size": 23896064,
-      "sha256": "3e177071bbdf4a4d688e51082d9311267d8d6787cec5c06b3ba94cdf2e7601ef",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engwebu-2026-11-17.14.hb",
-      "version": "2026-11-17.14",
+      "sha256": "1bce438d6a62fae8698bd0083eb5fc64cf04dc66bf71a73e5f91e2af942bc9a5",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engwebu-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9228,9 +9228,9 @@
         "dc": 0
       },
       "size": 22482944,
-      "sha256": "89d2ee62b8b19dcf9c7b281c328f7430f647b5582804c98505c3258834675a51",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engwmbb-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "b1248a53eda3695cd6c64bbe34e1f4ff16fd6ea7e3a449c7ab1a88372f77625a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/engwmbb-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9696,9 +9696,9 @@
         "dc": 0
       },
       "size": 25526272,
-      "sha256": "d7125174eb5bc1a0cdb60c41c86e6506d7ac60954bf8b2bd5bb81ab0be04357e",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/fraLSG-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "79204426c4c56e1c96ca88af97a8c7ad396813e6caf9fd86bb2cbcf0dc823521",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/fraLSG-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9722,9 +9722,9 @@
         "dc": 0
       },
       "size": 22745088,
-      "sha256": "e9781391adb52b1bace1b39ad1515269ffa6444bf45101ea7b467e97e55b7f41",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/fra_fob-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "2e73a7c777f474dc64fdf220c23e1d5c09968c6247f03baf2cb1a9d7c68710a4",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/fra_fob-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -9800,9 +9800,9 @@
         "dc": 16
       },
       "size": 23629824,
-      "sha256": "c299ddc4183d77a452fb962f7af8f12f00163213432e01c2909c9f59ef4f6d74",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/frasbl-2026-10-30.17.hb",
-      "version": "2026-10-30.17",
+      "sha256": "6fd7ecc38c1ffdd8e0db590b6655fc3d323418ab433f3add1b1ba7d55c775e46",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/frasbl-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -10242,9 +10242,9 @@
         "dc": 0
       },
       "size": 1318912,
-      "sha256": "3a38a809cac2128e1d218208f5affb2f39bddfee455ede8005ce09d916fdbc2b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/gel-2025-05-02.15.hb",
-      "version": "2025-05-02.15",
+      "sha256": "f42b9c2e16a1d1cdbc880e1ec6e69fe489de6fdb9f717dc4a935aedc8cca4d9d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/gel-2026-12-23.hb",
+      "version": "2026-12-23",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -10814,9 +10814,9 @@
         "dc": 0
       },
       "size": 3006464,
-      "sha256": "a65850d290fa8ab33beb51086a7d6f18a466ab3aa91cf7576ab0769f3c40bbca",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/goj-2025-05-03.15.hb",
-      "version": "2025-05-03.15",
+      "sha256": "1f92baa7370590710e27bebc689244efe69b9f115c13cfff89c0ac6d5217ccb6",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/goj-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -10843,6 +10843,32 @@
       "sha256": "9276c99b71d3c708c22a794ecf9c49f138ac0a6128aa4ad275be5d179a9ae32f",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/gok-2025-05-03.15.hb",
       "version": "2025-05-03.15",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "gqa",
+      "type": "bible",
+      "source": "ebible",
+      "abbreviation": "gqa",
+      "name": "Ga'anda",
+      "description": "Portions of the Holy Bible in the Ga’anda language of Nigeria: Ga'anda",
+      "language": "gqa",
+      "languageName": "Ga'anda",
+      "languageNameEnglish": "Ga'anda",
+      "script": "Latn",
+      "direction": "ltr",
+      "license": "CC-BY-SA-4.0",
+      "copyright": "Copyright © 2r025 Luke Initiative for Scripture Translationand The Seed Company",
+      "books": {
+        "ot": 0,
+        "nt": 11,
+        "dc": 0
+      },
+      "size": 917504,
+      "sha256": "3dcf8633f12abfdc5dd3838925bd902a74c474f62041402f8f47e0b431a65cb4",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/gqa-2025-07-02.hb",
+      "version": "2025-07-02",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -10892,9 +10918,9 @@
         "dc": 15
       },
       "size": 8294400,
-      "sha256": "31a32b8984a5be48045149bfb0154cc7364197e4ec5dac0a6b43b4882ad1ca8c",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/grcbrent-2026-11-04.15.hb",
-      "version": "2026-11-04.15",
+      "sha256": "2228a844e08d5457b0773cb2ef1472dbd947eeec6f6a60aa4e2e81f3d59c2b72",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/grcbrent-2026-12-19.hb",
+      "version": "2026-12-19",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -11048,9 +11074,9 @@
         "dc": 0
       },
       "size": 7340032,
-      "sha256": "14ac1284ff510ff92e7f79bfaad4de3ed4ee8fe84ccb3cf4558101beebfd5a18",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/grcsr-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "8a56ef3e2d27fc34aedfec14e1a393abdcc8b2d3dd0d92ebdc676d375fbd5f81",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/grcsr-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -11073,10 +11099,10 @@
         "nt": 27,
         "dc": 0
       },
-      "size": 6750208,
-      "sha256": "5f95d328aa32b017d3d1b29f916fbca86461ae7026f907f5ecf6419b9fbf7839",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/grctcgnt-2026-11-13.13.hb",
-      "version": "2026-11-13.13",
+      "size": 6754304,
+      "sha256": "8bc306460602987650066bfd91c1924eeb9364cc6839eab7f4d6b5e716c5f08f",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/grctcgnt-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -11594,9 +11620,9 @@
         "dc": 0
       },
       "size": 3096576,
-      "sha256": "96cf66ae86a8c6e0fec261f33cad3ee1e97cfd6a164f58b320e632dff197123f",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/gvs-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "11cced0b91a68f64865b69fdb77ab4ea742f39b47a6a8d416645514c66a38abd",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/gvs-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -13487,14 +13513,14 @@
       "license": "PD",
       "copyright": "public domain",
       "books": {
-        "ot": 8,
+        "ot": 39,
         "nt": 27,
-        "dc": 0
+        "dc": 11
       },
-      "size": 3092480,
-      "sha256": "92f19e1d2d2ce1e7a2d0f1ad92a42b5bd97533b2d88317340be6d7b4bc3f426b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/itafb-2026-12-02.hb",
-      "version": "2026-12-02",
+      "size": 6733824,
+      "sha256": "3fef36b1a7fc4737f0a40aad4dcf006fa8e6bc384bf40fbf25bf6edfd2912065",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/itafb-2026-12-14.hb",
+      "version": "2026-12-14",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -13907,10 +13933,10 @@
         "nt": 27,
         "dc": 0
       },
-      "size": 6848512,
-      "sha256": "3daa307e7d389a8a40ab19b271704bfe0569b8fa4fd527651a37c47bb993fa77",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/jpnm-2026-12-02.hb",
-      "version": "2026-12-02",
+      "size": 6860800,
+      "sha256": "59ab72e74caccc00a1e3d50d8b4e8f8eb5087b3b8d28f137e92e6560e4c68492",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/jpnm-2026-12-19.hb",
+      "version": "2026-12-19",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -14012,9 +14038,9 @@
         "dc": 0
       },
       "size": 14159872,
-      "sha256": "fbcf90c32977cc57f4492c43c3847849534b6a3226d65825744c8d3fd3ea0b03",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/kanirv-2023-04-12.15.hb",
-      "version": "2023-04-12.15",
+      "sha256": "c5f17adef26843912b50ef403ea1e34fee428bb3c5f6b32ec36d2141ebb79e05",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/kanirv-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -15598,9 +15624,9 @@
         "dc": 0
       },
       "size": 1056768,
-      "sha256": "f31e748a474d44756e94e1292c0ea3ccf74b96e15f62ae2263c57451146b1163",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/kqf-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "a2f679c21907aebbd27973e4b59610f72d7c97a81650e69d1e425f4de38e58ea",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/kqf-2026-12-18.hb",
+      "version": "2026-12-18",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -15728,9 +15754,9 @@
         "dc": 0
       },
       "size": 1945600,
-      "sha256": "e4c97fbffe76aff5fba353ebdba53c18b65f03499aaf3abd5ae503483b23fc7f",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/ksj-2026-11-08.14.hb",
-      "version": "2026-11-08.14",
+      "sha256": "e88770c7f426b703302bcc5a3d0de692cdb7894c572a636713ef184001a3ac9b",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/ksj-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -17912,9 +17938,9 @@
         "dc": 0
       },
       "size": 2162688,
-      "sha256": "b1cd2549be9384c1e90596d515f32d8e686bc557ca142a2397786b3d492d3819",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/met-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "62402ad589a1d836d0f4939b62d5d08458738564bda98fee70bd9078884c7ee9",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/met-2026-12-05.hb",
+      "version": "2026-12-05",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -18926,9 +18952,9 @@
         "dc": 0
       },
       "size": 1691648,
-      "sha256": "4fc7cd241cc2d6063520fc7377dac058ab7d29f89a48820f38c61eafe6d89d3a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/mpa-2025-05-14.15.hb",
-      "version": "2025-05-14.15",
+      "sha256": "c09350293ec1314b17ecc7428d92347da8b59c3aaac5c8df0f768733c3aa6cca",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/mpa-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -20252,9 +20278,9 @@
         "dc": 0
       },
       "size": 1728512,
-      "sha256": "db591059b2d06e229018c5e4c9b950b3f34f76b4a054a5f30ec54148bfd34bec",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/ncf-2026-11-05.14.hb",
-      "version": "2026-11-05.14",
+      "sha256": "f098e80bbdebc062f304b0bdf43eaef206a9116a399fdde97762a6ac5fbb93f6",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/ncf-2026-12-19.hb",
+      "version": "2026-12-19",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21032,9 +21058,9 @@
         "dc": 7
       },
       "size": 5922816,
-      "sha256": "8969a613f6e9c1c07ebf4c0fa739a2e39199e4bae218584b492f68e98f3e1045",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nld1939-2024-08-06.17.hb",
-      "version": "2024-08-06.17",
+      "sha256": "fb597d258cff6e73008678d9c3940179afaa0133f7542a62b8d0e6f4f613a710",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nld1939-2026-12-18.hb",
+      "version": "2026-12-18",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21109,10 +21135,10 @@
         "nt": 27,
         "dc": 15
       },
-      "size": 21528576,
-      "sha256": "418b02af6e3f7819bb1fcf5f28ed4a6f1cf11480cad7f9cd123cf168512e597a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nldov-2026-12-04.hb",
-      "version": "2026-12-04",
+      "size": 21549056,
+      "sha256": "41ae63664ab94fc3e71e0e8fddb2384ed5d19ff1404fdeaa1a36c18dfbc68d4a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nldov-2026-12-16.hb",
+      "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21136,9 +21162,9 @@
         "dc": 15
       },
       "size": 6504448,
-      "sha256": "cdbda97f1f4eec7936ea8be0a74497a5d004c61a49475c628946004edda84677",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nldovp-2026-12-04.hb",
-      "version": "2026-12-04",
+      "sha256": "43e14553a661659df7e20cc7d7f5bc718abb0305b458aa8c650dfb081de3bad4",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nldovp-2026-12-16.hb",
+      "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21165,6 +21191,32 @@
       "sha256": "ca0c4381a1b6f5a970cda057915feceb50201e9a4d9d75f0b3e9670c053f8e61",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nlg-2021-11-30.15.hb",
       "version": "2021-11-30.15",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "nlx",
+      "type": "bible",
+      "source": "ebible",
+      "abbreviation": "nlx",
+      "name": "खेरलो वचन",
+      "description": "Nahali: खेरलो वचन (Bible)",
+      "language": "nlx",
+      "languageName": "Nahali",
+      "languageNameEnglish": "Nahali",
+      "script": "Deva",
+      "direction": "ltr",
+      "license": "CC-BY-SA-4.0",
+      "copyright": "Copyright © 2020 The Word for the World International",
+      "books": {
+        "ot": 0,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 3399680,
+      "sha256": "db71b231dfefae81b0ceaa1033b09828ce7df5b5276a0f021f594b6ceeeeed6d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nlx-2024-02-11.hb",
+      "version": "2024-02-11",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21526,9 +21578,9 @@
         "dc": 0
       },
       "size": 1720320,
-      "sha256": "2507bd8a73022a6d1c171f7c2869f062449691c2a075e581fd3fcadb73fa1483",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nrz-2026-11-19.12.hb",
-      "version": "2026-11-19.12",
+      "sha256": "ba578dfd8f12baac357ac26b6a78105e30815f6c180216bd1cbd1611778fc19b",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nrz-2026-12-15.hb",
+      "version": "2026-12-15",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21578,9 +21630,9 @@
         "dc": 0
       },
       "size": 2404352,
-      "sha256": "7a8c78b39a15a4f18de24f5d5cb29fb0ad9c5d5a29ba44f66071ee4ea64d3f4a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/nss-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "a27a3ee44e59ca1c935ac514dba7c9828c932e3f62898cc4221d0b2b0f243ce7",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nss-2026-12-22.hb",
+      "version": "2026-12-22",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24022,9 +24074,9 @@
         "dc": 0
       },
       "size": 2293760,
-      "sha256": "948d876163ca036c3bbf8caa25245a1d2fbdbf257d7271a78dbc425877e32e94",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/rai-2025-08-30.15.hb",
-      "version": "2025-08-30.15",
+      "sha256": "25c3abfcf9e39dfc1576f720f73c124479eba663779620450883831a8b6100df",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/rai-2026-12-19.hb",
+      "version": "2026-12-19",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24438,9 +24490,9 @@
         "dc": 0
       },
       "size": 253952,
-      "sha256": "e4f61f27d92c4b992d0570c43062afb5c3364829fc98af3198fe46ff0f5dcab9",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/rmyArli-2026-12-01.1.hb",
-      "version": "2026-12-01.1",
+      "sha256": "2964177994e8a7f0dd5762edf119424c8e6da87092e534e992f997bb624af4d5",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/rmyArli-2026-12-23.hb",
+      "version": "2026-12-23",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24593,36 +24645,10 @@
         "nt": 27,
         "dc": 0
       },
-      "size": 8302592,
-      "sha256": "131df56381e599897fcda54075f8b9c18df64c9cc7515d7ade5e04cade34fa3c",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/ron1924-2022-01-13.15.hb",
-      "version": "2022-01-13.15",
-      "moduleFormat": 2,
-      "generator": "catalog_builder 0.4.0"
-    },
-    {
-      "id": "ronBayash",
-      "type": "bible",
-      "source": "ebible",
-      "abbreviation": "ronBayash",
-      "name": "Sfanta Biblie",
-      "description": "Portions of the Holy Bible in the Bayash dialect of the Romanian language",
-      "language": "ro",
-      "languageName": "Bayash",
-      "languageNameEnglish": "Romanian",
-      "script": "Latn",
-      "direction": "ltr",
-      "license": "CC-BY-4.0",
-      "copyright": "Copyright ©",
-      "books": {
-        "ot": 0,
-        "nt": 1,
-        "dc": 0
-      },
-      "size": 233472,
-      "sha256": "39269f295f5fa6b4d6f06ecc4a2e25e2c5c834289675f2f64ac31d013df08329",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/ronBayash-2026-12-02.hb",
-      "version": "2026-12-02",
+      "size": 8314880,
+      "sha256": "c587a6b9fcc4c8df0dee8d659b3252c4973508dc39a679097c052c7d9dc45e28",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/ron1924-2026-12-16.hb",
+      "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24646,9 +24672,9 @@
         "dc": 0
       },
       "size": 1482752,
-      "sha256": "a0778fa37647a5a1e30a6ca6ce62d27d500aac0f70ea86bb6a98b32b48b1aeb1",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/ronbl-2026-10-28.15.hb",
-      "version": "2026-10-28.15",
+      "sha256": "c0cf31c8c76bddbbbcb0312afe207f69c468d9b312a8576c1102625fa663394a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/ronbl-2026-12-08.hb",
+      "version": "2026-12-08",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24903,12 +24929,12 @@
       "books": {
         "ot": 39,
         "nt": 27,
-        "dc": 0
+        "dc": 13
       },
-      "size": 7790592,
-      "sha256": "5066ae68079a89fd9ce237a2f6dec7671ef265b65b3f2b7a228a7e22e2262434",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/rusfb-2026-12-01.hb",
-      "version": "2026-12-01",
+      "size": 9580544,
+      "sha256": "8067e59b513aa81976274d3906d64fb787cc13b8775ecbb5ecab1c33b66b1727",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/rusfb-2026-12-16.hb",
+      "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -24931,10 +24957,10 @@
         "nt": 27,
         "dc": 11
       },
-      "size": 10932224,
-      "sha256": "2fc330f4ca7e5947620dcfb83d2c97d2342ea92fd796729019afa9254794cd71",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/russyn-2026-12-04.hb",
-      "version": "2026-12-04",
+      "size": 10940416,
+      "sha256": "7deaf8b21fb28514280ab26c63bd45f3030d6793fe5095ab2f403a9619e64ac6",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/russyn-2026-12-23.hb",
+      "version": "2026-12-23",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26440,9 +26466,9 @@
         "dc": 0
       },
       "size": 12398592,
-      "sha256": "9548276fed280456d8080ef93e61979d2a97ddd1e98a01de4594dc4f813c317b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/spabes-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "2d3f4562fae8d2b176ebf6f3e6b1676dd89efe2cd485ef749e1fdb6f4a1ee267",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/spabes-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26466,9 +26492,9 @@
         "dc": 16
       },
       "size": 14815232,
-      "sha256": "8c101c41292db49a9dcf908073d874cdc2896f31c06a239a14d1238f76af673c",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/spabll-2026-10-30.17.hb",
-      "version": "2026-10-30.17",
+      "sha256": "f4737ae6c3d54fb7ef03243f00cc83398445bd80cbf4f3972db9834505d939b3",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/spabll-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26492,9 +26518,9 @@
         "dc": 16
       },
       "size": 15618048,
-      "sha256": "4f7f445cfcfd7472b6fe12ffe4232bf9e2c03be2a3228ae0d05cf572bb302fe4",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/spablm-2026-10-30.17.hb",
-      "version": "2026-10-30.17",
+      "sha256": "a14201887f2a9b7b52cb4b79765790c652601ea751b91b9221eb4e9ce6aad7bf",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/spablm-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26544,9 +26570,9 @@
         "dc": 0
       },
       "size": 13303808,
-      "sha256": "78259fb308935a314309cff1d90f3f42dbf2756c799979f09bffa975e2f18a48",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/spapddpt-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "edcb980b1a966635d48c59eb7fe6dae6c3269afea21c9d0b6e597613c219d76c",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/spapddpt-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26570,9 +26596,9 @@
         "dc": 0
       },
       "size": 14962688,
-      "sha256": "d3e19e5653b1994ad427500975d79774bd70f259127c5c1da8d94e95e05e178b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/sparvg-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "8b4ca9e5562fc91e9ba23e68448837797ea64138f2ea2e95f2d0f0cd13a8dd04",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/sparvg-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -26622,9 +26648,9 @@
         "dc": 0
       },
       "size": 13602816,
-      "sha256": "2f0b025fbfa03458e717a430e46e4c51d9990dea9bde0356dd11bdf1c0a6ba0b",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/spavbl-2026-10-30.15.hb",
-      "version": "2026-10-30.15",
+      "sha256": "8b80b5a898a9f64b30829707b5a7b65660ac70550efd3c211200e08472df67f4",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/spavbl-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -27929,32 +27955,6 @@
       "generator": "catalog_builder 0.4.0"
     },
     {
-      "id": "tczchongthu",
-      "type": "bible",
-      "source": "ebible",
-      "abbreviation": "tczchongthu",
-      "name": "PATHEN LEKHABU THENG",
-      "description": "The Holy Bible in the Chongthu Dialect of India",
-      "language": "tcz",
-      "languageName": "Chongthu",
-      "languageNameEnglish": "Chin, Thado",
-      "script": "Latn",
-      "direction": "ltr",
-      "license": "CC-BY-SA-4.0",
-      "copyright": "Copyright © 2020 Chongthu Bible Translation Team",
-      "books": {
-        "ot": 39,
-        "nt": 27,
-        "dc": 0
-      },
-      "size": 6606848,
-      "sha256": "6c9e7016cc28d43820e4d0b20587cb4d92595d8e6ae353e7d33f7e35ef74984e",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/tczchongthu-2026-12-01.1.hb",
-      "version": "2026-12-01.1",
-      "moduleFormat": 2,
-      "generator": "catalog_builder 0.4.0"
-    },
-    {
       "id": "tdt",
       "type": "bible",
       "source": "ebible",
@@ -27974,9 +27974,9 @@
         "dc": 0
       },
       "size": 2957312,
-      "sha256": "1229af8686b432f1b19bfc6752715f0bc6aa7dad6f19d61f524a2320685b7515",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/tdt-2026-12-02.hb",
-      "version": "2026-12-02",
+      "sha256": "bab3d49fa50c3b8537fd9c6dec66fa5d091890d6d5df30c3b247ac8fbb788acb",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/tdt-2026-12-21.hb",
+      "version": "2026-12-21",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -29244,13 +29244,13 @@
       "copyright": "public domain",
       "books": {
         "ot": 0,
-        "nt": 1,
+        "nt": 5,
         "dc": 0
       },
-      "size": 159744,
-      "sha256": "813a3fc257f888ba74533fb95b123be7f6a5e9735b328ef769940319986938a5",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/tsnsa-2026-11-24.10.hb",
-      "version": "2026-11-24.10",
+      "size": 897024,
+      "sha256": "3d1795716b25496b4a398b605304cce174f70c32bac98b9e3ebc34260b415429",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/tsnsa-2026-12-21.hb",
+      "version": "2026-12-21",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -29560,9 +29560,9 @@
         "dc": 0
       },
       "size": 5545984,
-      "sha256": "fcdf0eb82ccf41b5ecee8ba8c221ed1e683ce4d94b135d494521efe3c223e961",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/turytc-2026-12-01.1.hb",
-      "version": "2026-12-01.1",
+      "sha256": "47e6b281758d1332cc5e3178904cdcf3b9b8c43c8d91162fb36685c5b540b3ad",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/turytc-2026-12-21.hb",
+      "version": "2026-12-21",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -30529,6 +30529,32 @@
       "generator": "catalog_builder 0.4.0"
     },
     {
+      "id": "urdgvhmu",
+      "type": "bible",
+      "source": "ebible",
+      "abbreviation": "urdgvhmu",
+      "name": "اردو جیو ورژن",
+      "description": "The Holy Bible in Urdu, Urdu Geo Version, Humwatan Edition, Urdu Script",
+      "language": "ur",
+      "languageName": "اردو",
+      "languageNameEnglish": "Urdu",
+      "script": "Arab",
+      "direction": "rtl",
+      "license": "CC-BY-NC-ND-4.0",
+      "copyright": "Copyright © 2026 Urdu Geo Version",
+      "books": {
+        "ot": 39,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 8593408,
+      "sha256": "e22a6b0bb4527b429bc95bfb4f3a098f7c90481e7000ea0daa9754208c1e76c2",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/urdgvhmu-2026-12-09.hb",
+      "version": "2026-12-09",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
       "id": "urdgvr",
       "type": "bible",
       "source": "ebible",
@@ -30548,9 +30574,9 @@
         "dc": 0
       },
       "size": 6541312,
-      "sha256": "4035b8a44cc4b4410b1355175d45aa3d6fe03eddd10764d1ec05afefbd2f7ad9",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/urdgvr-2025-08-30.15.hb",
-      "version": "2025-08-30.15",
+      "sha256": "e9271232aad6267298e89ad249dfbd4decb92040e431f0f2103fa5e75a6bd613",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/urdgvr-2026-12-07.hb",
+      "version": "2026-12-07",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -30574,9 +30600,9 @@
         "dc": 0
       },
       "size": 8556544,
-      "sha256": "ea37a8e883bd737c3b12ab95e4fcedd803f18fbdbeb64673930a674a50bc7aa4",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/urdgvu-2025-08-30.15.hb",
-      "version": "2025-08-30.15",
+      "sha256": "b46f1cbc9a2e2b608c5b837524415d9886792d4c34279acf658418322db58514",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/urdgvu-2026-12-08.hb",
+      "version": "2026-12-08",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -33886,5 +33912,18 @@
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/fonts/NotoSansYi-Regular-ab2c8257.ttf"
     }
   },
-  "withdrawn": []
+  "withdrawn": [
+    {
+      "id": "ronBayash",
+      "abbreviation": "ronBayash",
+      "name": "Sfanta Biblie",
+      "since": "2026-12-23"
+    },
+    {
+      "id": "tczchongthu",
+      "abbreviation": "tczchongthu",
+      "name": "PATHEN LEKHABU THENG",
+      "since": "2026-12-23"
+    }
+  ]
 }

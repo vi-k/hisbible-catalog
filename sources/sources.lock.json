@@ -106,11 +106,11 @@
       "fetched": "2026-10-26"
     },
     "adz": {
-      "updateDate": "2026-12-02",
-      "sha256": "b008e7d50bf1b235b5f90a3954810fb4cd55a16b95a16a30b19aa0dfa0afb3cb",
-      "release": "sources-2026-12-04",
-      "asset": "adz-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-22",
+      "sha256": "7ea76cdd5472ffb90da32ff278101216d4eae5fbed1162594be2155f118baba2",
+      "release": "sources-2026-12-23",
+      "asset": "adz-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "aeb": {
       "updateDate": "2025-04-26",
@@ -421,11 +421,11 @@
       "fetched": "2026-10-26"
     },
     "apr": {
-      "updateDate": "2025-03-20",
-      "sha256": "9dfab975728fccc6df39631acca363f7363a068e05a7c5bdd6f26b589e8a8f71",
-      "release": "sources-2026-10-26",
-      "asset": "apr-2025-03-20_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-16",
+      "sha256": "d51f82b1ca3220b937129147aa6c0cd52fe889df4feffe05509d11175a74dc40",
+      "release": "sources-2026-12-23",
+      "asset": "apr-2026-12-16_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "apuNT": {
       "updateDate": "2014-04-21",
@@ -456,11 +456,11 @@
       "fetched": "2026-10-26"
     },
     "arb-vd": {
-      "updateDate": "2020-08-03",
-      "sha256": "8c3b212750ca37850c94d53ebdf8a5919fc5c5d4d0a986de17f900ba84ac6e80",
-      "release": "sources-2026-10-26",
-      "asset": "arb-vd-2020-08-03_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "89338970a0d4a7528252d7a885c2ca2800894c089477ba308aac2a4905dfc3ec",
+      "release": "sources-2026-12-23",
+      "asset": "arb-vd-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "arbnav": {
       "updateDate": "2025-04-25",
@@ -2157,11 +2157,11 @@
       "fetched": "2026-12-04"
     },
     "eng-asv": {
-      "updateDate": "2026-10-30",
-      "sha256": "00b7b6c76cb1eb67b22ca51bd5ac13c2df526c13e1c38e78b862a7a2367f7071",
-      "release": "sources-2026-10-30",
-      "asset": "eng-asv-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "61922caa2ecb1c052314dfcc2ec57e49fe95dc9e5564e92c17d4ac2ac2a10f63",
+      "release": "sources-2026-12-23",
+      "asset": "eng-asv-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "eng-glw": {
       "updateDate": "2018-08-24",
@@ -2192,18 +2192,18 @@
       "fetched": "2026-12-04"
     },
     "eng-rv": {
-      "updateDate": "2026-10-30",
-      "sha256": "69252651f89ed5922f650a9a965dff5cc88981708fe5dad87a392f734794208e",
-      "release": "sources-2026-10-30",
-      "asset": "eng-rv-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "718f8f05b56f50a91c9356df1473612daae4d8ff84a2e930c934d4bb9ef7fddf",
+      "release": "sources-2026-12-23",
+      "asset": "eng-rv-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "eng-t4t": {
-      "updateDate": "2026-10-30",
-      "sha256": "c116f36cf7e21a5f8668dc556c98f5bcc10be3281fcf06456eb66c2e09ec2073",
-      "release": "sources-2026-10-30",
-      "asset": "eng-t4t-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-22",
+      "sha256": "579659ea3d2572aaafaddce2be40c3ba5265964a584807247a0584dc5fdaaaa9",
+      "release": "sources-2026-12-23",
+      "asset": "eng-t4t-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "eng-uk-lxx2012": {
       "updateDate": "2026-12-02",
@@ -2213,25 +2213,25 @@
       "fetched": "2026-12-04"
     },
     "eng-web": {
-      "updateDate": "2026-11-13",
-      "sha256": "107c0c220a67b9e43baa18e849e19076d41b8e169a0c71d4b9fd2d77db94c152",
-      "release": "sources-2026-11-13",
-      "asset": "eng-web-2026-11-13_usfm.zip",
-      "fetched": "2026-11-13"
+      "updateDate": "2026-12-07",
+      "sha256": "20e9aa0854e4a7f00153f6acdff2ca51bd9e939380736c01db3bf6bb9f0b3dcd",
+      "release": "sources-2026-12-23",
+      "asset": "eng-web-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "eng-web-c": {
-      "updateDate": "2026-10-30",
-      "sha256": "85a6599ccd65c8d71a62fb0d7e1739e4c776a970e05f25d5f881684550e7620c",
-      "release": "sources-2026-10-30",
-      "asset": "eng-web-c-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "cdb1511dec8c745d75a2223fe237bcd10f707dccfa435120dca8d97cc1d52ded",
+      "release": "sources-2026-12-23",
+      "asset": "eng-web-c-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "eng-webbe": {
-      "updateDate": "2026-10-30",
-      "sha256": "e21e8d2365679ecda3b47037d40f53f502fef07422ae9e793aaa68fc0b1ded46",
-      "release": "sources-2026-10-30",
-      "asset": "eng-webbe-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "10cb045e49e709d9466399fa2e84ce27dc91e6271b818ec2a0f4abead4270e94",
+      "release": "sources-2026-12-23",
+      "asset": "eng-webbe-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engBBE": {
       "updateDate": "2020-04-17",
@@ -2248,18 +2248,18 @@
       "fetched": "2026-10-26"
     },
     "engDRA": {
-      "updateDate": "2022-11-03",
-      "sha256": "2f991375420fcbff9a8000912920a8d4c1b665d766fdd23f22c9d433e53444eb",
-      "release": "sources-2026-10-26",
-      "asset": "engDRA-2022-11-03_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "db9f8b67bfb320b044797302ec3e968e3efe0c9717e9e16bf12e5a17e8cff14f",
+      "release": "sources-2026-12-23",
+      "asset": "engDRA-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engPEV": {
-      "updateDate": "2026-10-30",
-      "sha256": "ca159ed20a0a71874b227a7dce8f48488e5e66105cdcf5763ab33d7520debe09",
-      "release": "sources-2026-10-30",
-      "asset": "engPEV-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "4e57d3e773d144fca7e9da572e399872279a3918a53e697bcd66d9e0b507a2dc",
+      "release": "sources-2026-12-23",
+      "asset": "engPEV-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engULB": {
       "updateDate": "2020-12-04",
@@ -2283,11 +2283,11 @@
       "fetched": "2026-10-26"
     },
     "engasvbt": {
-      "updateDate": "2026-11-13",
-      "sha256": "92e34fd641501eb26ba655622e3c14a4cdb3d60e118c98ca2de82679427994bb",
-      "release": "sources-2026-11-13",
-      "asset": "engasvbt-2026-11-13_usfm.zip",
-      "fetched": "2026-11-13"
+      "updateDate": "2026-12-07",
+      "sha256": "46bf07f0ef878e3480c78a82d917076a433f2aac4813f3da85fa1471bbfa6937",
+      "release": "sources-2026-12-23",
+      "asset": "engasvbt-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engbarkly": {
       "updateDate": "2026-04-14",
@@ -2297,11 +2297,11 @@
       "fetched": "2026-10-26"
     },
     "engbsb": {
-      "updateDate": "2026-10-30",
-      "sha256": "75ca91d5a5c69ca4cbdeabdb03ea1a458db20cf3966abe15d86df086acf7fbc4",
-      "release": "sources-2026-10-30",
-      "asset": "engbsb-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "6afa872ce853160e8ef3b7c8f7a18fcaf37ee1de97ec1dd1fab272275e860564",
+      "release": "sources-2026-12-23",
+      "asset": "engbsb-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "enge2t": {
       "updateDate": "2025-10-24",
@@ -2318,18 +2318,18 @@
       "fetched": "2026-10-26"
     },
     "engf35": {
-      "updateDate": "2026-10-30",
-      "sha256": "e57e7662adca20445884cb92201d5fa548d09f752e88e866f3026b396e02cba6",
-      "release": "sources-2026-10-30",
-      "asset": "engf35-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "686586879c5e31d6c05170fbe45ed444acdf8ab2eec5b27ba3d48ec212832b86",
+      "release": "sources-2026-12-23",
+      "asset": "engf35-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engfbv": {
-      "updateDate": "2026-10-30",
-      "sha256": "70dd8d66abe162b50ebfa6fc962a239086f22a3a0c8c3b794010a9cd5bd21db8",
-      "release": "sources-2026-10-30",
-      "asset": "engfbv-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "2907f43aeb1c9ed804a84e482bdbcd50ddbce7dea3173c96c80835d2a4d861c4",
+      "release": "sources-2026-12-23",
+      "asset": "engfbv-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "enggnv": {
       "updateDate": "2024-03-16",
@@ -2360,11 +2360,11 @@
       "fetched": "2026-10-26"
     },
     "englsv": {
-      "updateDate": "2026-10-30",
-      "sha256": "b5fd551d49086785430ca4d670e2914b53c63fd65cb84717b7b200466305861f",
-      "release": "sources-2026-10-30",
-      "asset": "englsv-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "efa59995034fcb3b873863cbfd52846fbfbf20ddd0fa6aabfd239babfc5c5bda",
+      "release": "sources-2026-12-23",
+      "asset": "englsv-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "englxxup": {
       "updateDate": "2026-11-23",
@@ -2381,18 +2381,18 @@
       "fetched": "2026-11-11"
     },
     "engmsb": {
-      "updateDate": "2026-10-30",
-      "sha256": "8224adbd55ddde440d2461234590caf01c3c91b2d0a260b6c00703769077384b",
-      "release": "sources-2026-10-30",
-      "asset": "engmsb-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "b0af7e5df71eaa5786e8eba0cdad6821a566ddf849ccb9b9c3b56107e1e47433",
+      "release": "sources-2026-12-23",
+      "asset": "engmsb-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engnet": {
-      "updateDate": "2026-10-30",
-      "sha256": "f6541e3790f9fc47ec77cb6cb574e85a0555db1c19ed1e7f588724a0eae606c1",
-      "release": "sources-2026-10-30",
-      "asset": "engnet-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "319a12831e21982f2a4c3c92e492a915c14fafe1d53a0e23630c3d8aba4ba74a",
+      "release": "sources-2026-12-23",
+      "asset": "engnet-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engnna": {
       "updateDate": "2026-01-06",
@@ -2409,25 +2409,25 @@
       "fetched": "2026-10-26"
     },
     "engoebcw": {
-      "updateDate": "2026-10-30",
-      "sha256": "85e5d854094d9d59a94cf6ec70547699899957c8b488600827a64a8c3ad029b1",
-      "release": "sources-2026-10-30",
-      "asset": "engoebcw-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "0bc3c004a7daabfed3ad5f601cab19cf80e94f0009c35c9b0ad8dd813763109c",
+      "release": "sources-2026-12-23",
+      "asset": "engoebcw-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engoebus": {
-      "updateDate": "2026-10-30",
-      "sha256": "da884dcf57e84b79c45fbf3943ec55dab0e834c68723732d9222be1220210bc7",
-      "release": "sources-2026-10-30",
-      "asset": "engoebus-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "e5b88b28fce8339c2a2df562ce095c7f0f0c50d51ca459de4857bd4c3b4159a8",
+      "release": "sources-2026-12-23",
+      "asset": "engoebus-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engojb": {
-      "updateDate": "2026-01-06",
-      "sha256": "d02920d323228124782d4c3f3072bf78e7ebecbafb7cee5cb07fb3e694b2d8a3",
-      "release": "sources-2026-10-26",
-      "asset": "engojb-2026-01-06_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "b26fba553b20f2dba67dcb0c635db982d3e696c84c91a167812d810942b2f26c",
+      "release": "sources-2026-12-23",
+      "asset": "engojb-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engoke": {
       "updateDate": "2020-12-20",
@@ -2444,11 +2444,11 @@
       "fetched": "2026-10-26"
     },
     "engtcent": {
-      "updateDate": "2026-11-13",
-      "sha256": "b34a26bc23d2ec1bbd291f161d1b02a33602a6b15b709fb1a1457690bd000296",
-      "release": "sources-2026-11-13",
-      "asset": "engtcent-2026-11-13_usfm.zip",
-      "fetched": "2026-11-13"
+      "updateDate": "2026-12-07",
+      "sha256": "bacb1e0b6a7d18804e562b630a829f5d99dd388ca0738a72ed418cf7f5bc3e5c",
+      "release": "sources-2026-12-23",
+      "asset": "engtcent-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engtnt": {
       "updateDate": "2020-12-20",
@@ -2458,18 +2458,18 @@
       "fetched": "2026-10-26"
     },
     "engwebp": {
-      "updateDate": "2026-10-30",
-      "sha256": "a93df5571009fed56f77e3ac1d3ce71c9a3a3df1486f7570cc7a8f823192fdba",
-      "release": "sources-2026-10-30",
-      "asset": "engwebp-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "806602a6d4946fadfe2977e29a2c39d1e89dedfbdd259a61c99cfe245540da45",
+      "release": "sources-2026-12-23",
+      "asset": "engwebp-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engwebpb": {
-      "updateDate": "2026-10-17",
-      "sha256": "cdbcc8174cb32522336fac99c440f59f9fc1a840f1cce123facf2a705ffc610e",
-      "release": "sources-2026-10-26",
-      "asset": "engwebpb-2026-10-17_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-07",
+      "sha256": "3030b276b851fe1cd1c7fa7bbe489f4a60b604ee56385d2b58161622178a92ad",
+      "release": "sources-2026-12-23",
+      "asset": "engwebpb-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engwebster": {
       "updateDate": "2024-08-01",
@@ -2479,11 +2479,11 @@
       "fetched": "2026-10-26"
     },
     "engwebu": {
-      "updateDate": "2026-11-17",
-      "sha256": "8115a4293ea019dcbc2d2b515439a19792cc6165895df61bb96b797537e5e677",
-      "release": "sources-2026-11-20",
-      "asset": "engwebu-2026-11-17_usfm.zip",
-      "fetched": "2026-11-20"
+      "updateDate": "2026-12-07",
+      "sha256": "57513d0fdbc27a4f369d3bb9b53721b99e14ccbafaa7794934efacaa7f3e490c",
+      "release": "sources-2026-12-23",
+      "asset": "engwebu-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engwmb": {
       "updateDate": "2026-10-30",
@@ -2493,11 +2493,11 @@
       "fetched": "2026-10-30"
     },
     "engwmbb": {
-      "updateDate": "2026-10-30",
-      "sha256": "988c162bba60ad81c6ba623dd708938207174f91499d5eb774f5b8b0f6f5775d",
-      "release": "sources-2026-10-30",
-      "asset": "engwmbb-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "20433e4bffd8eb55441ebcc0aaa4b02b40e21b7936874248c8ec2f438d7d2087",
+      "release": "sources-2026-12-23",
+      "asset": "engwmbb-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "engwyc2017": {
       "updateDate": "2019-09-26",
@@ -2619,18 +2619,18 @@
       "fetched": "2026-10-26"
     },
     "fraLSG": {
-      "updateDate": "2026-10-30",
-      "sha256": "64c4fe2a84d92f958deb0d1add4247d126a21c8a51e5b3058338f661a42d4900",
-      "release": "sources-2026-10-30",
-      "asset": "fraLSG-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "8099c448e9595dca7271ac6ec808bd19156b5a31e252bf753293a0e5d4ac1f3e",
+      "release": "sources-2026-12-23",
+      "asset": "fraLSG-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "fra_fob": {
-      "updateDate": "2026-10-30",
-      "sha256": "4631037b5b9e137f8496ad02424d1968da5405537f3bc98e2b2a44e08334d3ec",
-      "release": "sources-2026-10-30",
-      "asset": "fra_fob-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "f3191107aade86d216704845dfa69cae65d4b0c01d0a147fb798d1f159fdfb4c",
+      "release": "sources-2026-12-23",
+      "asset": "fra_fob-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "frajnd": {
       "updateDate": "2025-05-02",
@@ -2647,11 +2647,11 @@
       "fetched": "2026-11-20"
     },
     "frasbl": {
-      "updateDate": "2026-10-30",
-      "sha256": "1cae473f9d4ded70fc7651f129e03780634997b8265c15bc5c5a93af139bad03",
-      "release": "sources-2026-10-30",
-      "asset": "frasbl-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "537feed3a286271d04d4a1a6ac790e1adf58fe7db76fc1d815b507b01ac4b351",
+      "release": "sources-2026-12-23",
+      "asset": "frasbl-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "fue": {
       "updateDate": "2014-10-16",
@@ -2766,11 +2766,11 @@
       "fetched": "2026-10-26"
     },
     "gel": {
-      "updateDate": "2025-05-02",
-      "sha256": "19b2dda107a4d2ce044eff6f7df873e33b5548fe2b37f8f987139be27d29cc74",
-      "release": "sources-2026-10-26",
-      "asset": "gel-2025-05-02_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-23",
+      "sha256": "4c6a8eb361a8ebcb4bc28c2d44abb37b5bbad70f48ae9c4b9ad7d6b05d080184",
+      "release": "sources-2026-12-23",
+      "asset": "gel-2026-12-23_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "gfk": {
       "updateDate": "2022-03-02",
@@ -2920,11 +2920,11 @@
       "fetched": "2026-10-26"
     },
     "goj": {
-      "updateDate": "2025-05-03",
-      "sha256": "2faae3870afe3454e1fb37a61dfaa447ee6777424126def7a5343047aba4d215",
-      "release": "sources-2026-10-26",
-      "asset": "goj-2025-05-03_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "942f1524546cc215c027e2ddcc1874c6efe91f3f7f0af74fbc1da4344450f90d",
+      "release": "sources-2026-12-23",
+      "asset": "goj-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "gok": {
       "updateDate": "2025-05-03",
@@ -2932,6 +2932,13 @@
       "release": "sources-2026-10-26",
       "asset": "gok-2025-05-03_usfm.zip",
       "fetched": "2026-10-26"
+    },
+    "gqa": {
+      "updateDate": "2025-07-02",
+      "sha256": "5e5910ca135b73bb865ca0ab7b2950615dd31b4081f49755b100f290c314ff4d",
+      "release": "sources-2026-12-23",
+      "asset": "gqa-2025-07-02_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "grc-tisch": {
       "updateDate": "2014-01-11",
@@ -2941,11 +2948,11 @@
       "fetched": "2026-10-26"
     },
     "grcbrent": {
-      "updateDate": "2026-11-04",
-      "sha256": "9de434f4922f85a475276e4754f6d114dee0f3bf5323d90dcd559a1f8286e9a4",
-      "release": "sources-2026-11-11",
-      "asset": "grcbrent-2026-11-04_usfm.zip",
-      "fetched": "2026-11-11"
+      "updateDate": "2026-12-19",
+      "sha256": "40cd8f4523ad93c3aebb0b70415c4693b7287d17738b2d6c116d58fb816f0c80",
+      "release": "sources-2026-12-23",
+      "asset": "grcbrent-2026-12-19_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "grcbyz": {
       "updateDate": "2026-10-30",
@@ -2983,18 +2990,18 @@
       "fetched": "2026-10-30"
     },
     "grcsr": {
-      "updateDate": "2026-10-30",
-      "sha256": "fed30d4da9f0669026ee0dfb2a5d933e4bf13394011ac64be6b552c56f877444",
-      "release": "sources-2026-10-30",
-      "asset": "grcsr-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "63f3e8b69af25cfbcaf7188d72383b0ad7cd62cf7fd442ee48bae523f4a8afa9",
+      "release": "sources-2026-12-23",
+      "asset": "grcsr-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "grctcgnt": {
-      "updateDate": "2026-11-13",
-      "sha256": "1e319d0c705f662929c78f093a1b83220d7daf492e5c62834a5e51ecf0ff0b8a",
-      "release": "sources-2026-11-13",
-      "asset": "grctcgnt-2026-11-13_usfm.zip",
-      "fetched": "2026-11-13"
+      "updateDate": "2026-12-07",
+      "sha256": "1b02bdc81a1800f8dc965f859d3d86a2c22d5cc3d6b926b3f277fc36019df969",
+      "release": "sources-2026-12-23",
+      "asset": "grctcgnt-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "grctr": {
       "updateDate": "2026-10-30",
@@ -3130,11 +3137,11 @@
       "fetched": "2026-10-26"
     },
     "gvs": {
-      "updateDate": "2026-12-02",
-      "sha256": "bd894775806943f9547c9983ae05c64667e6ff3855d6144dc71004a232f66ae2",
-      "release": "sources-2026-12-04",
-      "asset": "gvs-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-22",
+      "sha256": "52b0389e495d0741f340fc9d1321a16388cb02390acf20360308a611c46c6830",
+      "release": "sources-2026-12-23",
+      "asset": "gvs-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "gwiNT": {
       "updateDate": "2014-04-25",
@@ -3326,11 +3333,11 @@
       "fetched": "2026-10-26"
     },
     "hltmcsb": {
-      "updateDate": "2026-10-19",
-      "sha256": "055628e23943284a92a5ee660498a6d6480de46a63f44a3d668d5ced72c6d8cf",
-      "release": "sources-2026-10-26",
-      "asset": "hltmcsb-2026-10-19_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-17",
+      "sha256": "819c8b182ce062bf44644bfdfa9f8ffad5b8eb0f53d8fd557075563e0756eaed",
+      "release": "sources-2026-12-23",
+      "asset": "hltmcsb-2026-12-17_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "hltthb": {
       "updateDate": "2026-07-26",
@@ -3648,11 +3655,11 @@
       "fetched": "2026-10-26"
     },
     "itafb": {
-      "updateDate": "2026-12-02",
-      "sha256": "b0772ebd73a56c31ac1de4820026a016b55e89dae445b4be7e4c4aaa2592eff8",
-      "release": "sources-2026-12-04",
-      "asset": "itafb-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-14",
+      "sha256": "027f910951da531de7be86aa31b247f9c392d69d0a5024e150e64ee879ff31f3",
+      "release": "sources-2026-12-23",
+      "asset": "itafb-2026-12-14_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "iws": {
       "updateDate": "2012-10-23",
@@ -3760,11 +3767,11 @@
       "fetched": "2026-10-26"
     },
     "jpnm": {
-      "updateDate": "2026-12-02",
-      "sha256": "0d5fe93db31781514c4053f36987637511280f3dc60047945e697c1c01db7b2b",
-      "release": "sources-2026-12-04",
-      "asset": "jpnm-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-19",
+      "sha256": "620d7672d5d08f1285e0336207f75937bb266328d6f7fdb0d47e82fd9af8727f",
+      "release": "sources-2026-12-23",
+      "asset": "jpnm-2026-12-19_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "jum": {
       "updateDate": "2025-05-06",
@@ -3788,11 +3795,11 @@
       "fetched": "2026-10-26"
     },
     "kanirv": {
-      "updateDate": "2023-04-12",
-      "sha256": "de5d1af50ada5887ca5346265086adfdd6d89504e3acc9705da0486c355cffbb",
-      "release": "sources-2026-10-26",
-      "asset": "kanirv-2023-04-12_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "e81f780c3afcb30e12cf9143a1cbc64d1149e794e7b71c4bc07a21be31308e88",
+      "release": "sources-2026-12-23",
+      "asset": "kanirv-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "kanokcv": {
       "updateDate": "2025-05-06",
@@ -4222,11 +4229,11 @@
       "fetched": "2026-10-26"
     },
     "kqf": {
-      "updateDate": "2026-12-02",
-      "sha256": "a36e20246a27e254d91d2149511009a3076cf361983cc571204c926c57f77603",
-      "release": "sources-2026-12-04",
-      "asset": "kqf-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-18",
+      "sha256": "cd9435ef1b8452249094a66ce32db0b116f8ba16d839c0ff060a920e7813a705",
+      "release": "sources-2026-12-23",
+      "asset": "kqf-2026-12-18_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "kql": {
       "updateDate": "2025-05-07",
@@ -4257,11 +4264,11 @@
       "fetched": "2026-10-26"
     },
     "ksj": {
-      "updateDate": "2026-11-08",
-      "sha256": "ba15f72fbad9c759b7258addd7367f75415bafa14b6bf97a4b6f6a621287b282",
-      "release": "sources-2026-11-11",
-      "asset": "ksj-2026-11-08_usfm.zip",
-      "fetched": "2026-11-11"
+      "updateDate": "2026-12-22",
+      "sha256": "515a633d49b78bcc91f70debd0fe550646bd7b5e581f080da06932e5cf62e18c",
+      "release": "sources-2026-12-23",
+      "asset": "ksj-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "ksr": {
       "updateDate": "2015-01-26",
@@ -4845,11 +4852,11 @@
       "fetched": "2026-10-26"
     },
     "met": {
-      "updateDate": "2026-12-02",
-      "sha256": "5ad4c50e9df5d4a32d52a75682f472c1664bd9ffaafc09c1cc5c595ad1861407",
-      "release": "sources-2026-12-04",
-      "asset": "met-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-05",
+      "sha256": "82f45766ce3eeedbcd6637eac774635cce42d7eeb3c664d4b6079c6c196dde54",
+      "release": "sources-2026-12-23",
+      "asset": "met-2026-12-05_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "meu": {
       "updateDate": "2020-10-09",
@@ -5118,11 +5125,11 @@
       "fetched": "2026-10-26"
     },
     "mpa": {
-      "updateDate": "2025-05-14",
-      "sha256": "6dce11c15fb9a1bccdd3f324656aaa0a2d0bfb50297af4e4ee3492e4ac775adf",
-      "release": "sources-2026-10-26",
-      "asset": "mpa-2025-05-14_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-22",
+      "sha256": "03ddb786eb778e12f66bc1508e66b69922b11997a90f776c3c146fc1fb469172",
+      "release": "sources-2026-12-23",
+      "asset": "mpa-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "mph": {
       "updateDate": "2026-11-03",
@@ -5475,11 +5482,11 @@
       "fetched": "2026-10-26"
     },
     "ncf": {
-      "updateDate": "2026-11-05",
-      "sha256": "5f30c9556d28cc8e00b83fc677f4dab4a10562ecda85461e82455d3211bfc980",
-      "release": "sources-2026-11-11",
-      "asset": "ncf-2026-11-05_usfm.zip",
-      "fetched": "2026-11-11"
+      "updateDate": "2026-12-19",
+      "sha256": "3cab29e87f08cf216dbbae8bf1174907425eba6578e22e1fb9a0f53010fa73b8",
+      "release": "sources-2026-12-23",
+      "asset": "ncf-2026-12-19_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nchBl": {
       "updateDate": "2014-04-30",
@@ -5685,11 +5692,11 @@
       "fetched": "2026-10-26"
     },
     "nld1939": {
-      "updateDate": "2024-08-06",
-      "sha256": "a780f4b4a9bb7d51919245c114bfa46727965a00bb606b884d2381707b4ccd7f",
-      "release": "sources-2026-10-26",
-      "asset": "nld1939-2024-08-06_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-18",
+      "sha256": "8ebf2dd96cc21795a12714309eac7ea6aabd7697ec2a8faa8d67d616e76a9cf6",
+      "release": "sources-2026-12-23",
+      "asset": "nld1939-2026-12-18_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nldgbv": {
       "updateDate": "2025-05-17",
@@ -5706,18 +5713,18 @@
       "fetched": "2026-10-26"
     },
     "nldov": {
-      "updateDate": "2026-12-04",
-      "sha256": "8af88a237e9b6a9cb1c1e3a294f20b04da4b6a3f0bc0d8034c3ad81583da2c7e",
-      "release": "sources-2026-12-04",
-      "asset": "nldov-2026-12-04_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-16",
+      "sha256": "28c0382af2b930ecf8a384c78ca4a52cdb7a6bec694a4c5fee3442816c7cf7fc",
+      "release": "sources-2026-12-23",
+      "asset": "nldov-2026-12-16_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nldovp": {
-      "updateDate": "2026-12-04",
-      "sha256": "099c89f02a53aa65dece7a76d1fed96373c466d0b98fd97117e461574c4762d8",
-      "release": "sources-2026-12-04",
-      "asset": "nldovp-2026-12-04_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-16",
+      "sha256": "8920a4f61ff05afcd1c8f296dd52d621980108678daef0de51f74a3129e9b5a9",
+      "release": "sources-2026-12-23",
+      "asset": "nldovp-2026-12-16_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nlg": {
       "updateDate": "2021-11-30",
@@ -5725,6 +5732,13 @@
       "release": "sources-2026-10-26",
       "asset": "nlg-2021-11-30_usfm.zip",
       "fetched": "2026-10-26"
+    },
+    "nlx": {
+      "updateDate": "2024-02-11",
+      "sha256": "3cfd93abfc6ccb803cf837f2864dd55260395b139f9687da975cf4d24ff2d219",
+      "release": "sources-2026-12-23",
+      "asset": "nlx-2024-02-11_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nmws": {
       "updateDate": "2023-08-25",
@@ -5818,11 +5832,11 @@
       "fetched": "2026-10-26"
     },
     "nrz": {
-      "updateDate": "2026-11-19",
-      "sha256": "203ed6a7788932d0e3776e0e4a5b511a67a236a4777d56bf39eaf955c0f55036",
-      "release": "sources-2026-11-20",
-      "asset": "nrz-2026-11-19_usfm.zip",
-      "fetched": "2026-11-20"
+      "updateDate": "2026-12-15",
+      "sha256": "e5b5b1b6c210d969bbdc9f3ffdeb7ff590eb52ffffd40f22fe9b03b98daa4ce5",
+      "release": "sources-2026-12-23",
+      "asset": "nrz-2026-12-15_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "nsn": {
       "updateDate": "2012-01-19",
@@ -5832,11 +5846,11 @@
       "fetched": "2026-10-26"
     },
     "nss": {
-      "updateDate": "2026-12-02",
-      "sha256": "d6dcf0db11a81b6a1dd8b79b5a5da0a750cafaae90a487e2531028aad1afb5c9",
-      "release": "sources-2026-12-04",
-      "asset": "nss-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-22",
+      "sha256": "75ab5fc061e6675ae3ad0fe2ae0a2b521f066ee5147e1ce37683cda0293818bb",
+      "release": "sources-2026-12-23",
+      "asset": "nss-2026-12-22_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "ntj": {
       "updateDate": "2021-11-12",
@@ -6490,11 +6504,11 @@
       "fetched": "2026-10-26"
     },
     "rai": {
-      "updateDate": "2025-08-30",
-      "sha256": "9bc5870ac59896f3ad63429ffdd47ffdacc9d78b26109b42f77e646af9c37ee1",
-      "release": "sources-2026-10-26-2",
-      "asset": "rai-2025-08-30_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-19",
+      "sha256": "7c0342ffcf9de6761ce1e6c358b538fc30de6c16d4b036f78a558208b8a3c57c",
+      "release": "sources-2026-12-23",
+      "asset": "rai-2026-12-19_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "reg": {
       "updateDate": "2020-10-06",
@@ -6602,11 +6616,11 @@
       "fetched": "2026-10-26"
     },
     "rmyArli": {
-      "updateDate": "2026-12-01",
-      "sha256": "4b0c14376e77b1fff983f6d0c30351ba84b41ada1bb46f90bae3b9638b5890c8",
-      "release": "sources-2026-12-03",
-      "asset": "rmyArli-2026-12-01_usfm.zip",
-      "fetched": "2026-12-03"
+      "updateDate": "2026-12-23",
+      "sha256": "02aabb5a9553c7f6be593befee234512f269d43c90c562dc5c10f25f8afd1078",
+      "release": "sources-2026-12-23",
+      "asset": "rmyArli-2026-12-23_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "rmyChergash": {
       "updateDate": "2025-06-28",
@@ -6644,25 +6658,18 @@
       "fetched": "2026-10-26"
     },
     "ron1924": {
-      "updateDate": "2022-01-13",
-      "sha256": "9d4dca0b5e4fc8e747f31aba350d63fba2cbc65ce0cf2d4d71ba530406b57f47",
-      "release": "sources-2026-10-26-2",
-      "asset": "ron1924-2022-01-13_usfm.zip",
-      "fetched": "2026-10-26"
-    },
-    "ronBayash": {
-      "updateDate": "2026-12-02",
-      "sha256": "6ab0b813215e7008877587250b38da25ec1c21c1d94fc6fc885a2b9a572d3a63",
-      "release": "sources-2026-12-04",
-      "asset": "ronBayash-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-16",
+      "sha256": "f41536688c991fca3a9cf60f613868b0605be732d87d238b58ccadb22ca600b3",
+      "release": "sources-2026-12-23",
+      "asset": "ron1924-2026-12-16_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "ronbl": {
-      "updateDate": "2026-10-28",
-      "sha256": "1c48e5620334edd7b1367e005582720e06444979b88024c383ee7d469a36219e",
-      "release": "sources-2026-10-30",
-      "asset": "ronbl-2026-10-28_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-08",
+      "sha256": "060fb1c8f2fa1084f857b96e7040b35d942a2d2a130b5ae17d1b7707d11fa45a",
+      "release": "sources-2026-12-23",
+      "asset": "ronbl-2026-12-08_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "ronludari": {
       "updateDate": "2026-07-15",
@@ -6721,11 +6728,11 @@
       "fetched": "2026-10-26"
     },
     "rusfb": {
-      "updateDate": "2026-12-01",
-      "sha256": "0cf4d8c81d89d1ee7325634b14c1832ace78e85baefe1c86563702b56a4e73f7",
-      "release": "sources-2026-12-04",
-      "asset": "rusfb-2026-12-01_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-16",
+      "sha256": "5438cc812d7ff172c95dac9b1e4742b05ebca1c63aa28d477f41c62d158fdb45",
+      "release": "sources-2026-12-23",
+      "asset": "rusfb-2026-12-16_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "rwo-karo": {
       "updateDate": "2016-09-22",
@@ -7127,25 +7134,25 @@
       "fetched": "2026-10-26"
     },
     "spabes": {
-      "updateDate": "2026-10-30",
-      "sha256": "45c412d35fd1cbcf51ad4405ed0c3dea840cb7db39b157c0bbebd244fe51c578",
-      "release": "sources-2026-10-30",
-      "asset": "spabes-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "f1a1cc59a68d5cbb81b1eacc1512edcaacc3ad081c44cb4e463e02c2ef0d88c8",
+      "release": "sources-2026-12-23",
+      "asset": "spabes-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "spabll": {
-      "updateDate": "2026-10-30",
-      "sha256": "02a28e412ac61d1683b18352557fbf73afd6cfe1a1d6da3d9b56c78a5b2c2d33",
-      "release": "sources-2026-10-30",
-      "asset": "spabll-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "ab0fcc7898f83f1cbaa1b3c0b8a8385ce6978feaf62ae4135a0e564ca4ef2158",
+      "release": "sources-2026-12-23",
+      "asset": "spabll-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "spablm": {
-      "updateDate": "2026-10-30",
-      "sha256": "69ff87d19976bfc2306cb11ffeffd9fe0b4163eac9bd09da7f687b53a4de90f5",
-      "release": "sources-2026-10-30",
-      "asset": "spablm-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "5f61eabdf49f190d29e3d2a089391a9a20304eb685146f8156ea22aee3e7e301",
+      "release": "sources-2026-12-23",
+      "asset": "spablm-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "spaonbv": {
       "updateDate": "2025-05-21",
@@ -7155,18 +7162,18 @@
       "fetched": "2026-10-26"
     },
     "spapddpt": {
-      "updateDate": "2026-10-30",
-      "sha256": "e0d556bb087b16b039a7b7bded086ec3ab95a7bff5eb18b89751f2e8f8785e1b",
-      "release": "sources-2026-10-30",
-      "asset": "spapddpt-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "67fd578641560d18e03c7869a68388ebd90f978466bceb725d2411e84b8d0bfe",
+      "release": "sources-2026-12-23",
+      "asset": "spapddpt-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "sparvg": {
-      "updateDate": "2026-10-30",
-      "sha256": "fa839fbe14a06a9db8e57cea780896338fe8bd7b5b8434de576b3a48ecd9147a",
-      "release": "sources-2026-10-30",
-      "asset": "sparvg-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "9f0bfa715ad75427e1fa85820243dc253bb54f405e4f641732c6ef7a17abfb32",
+      "release": "sources-2026-12-23",
+      "asset": "sparvg-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "spav1602p": {
       "updateDate": "2026-10-30",
@@ -7176,11 +7183,11 @@
       "fetched": "2026-10-30"
     },
     "spavbl": {
-      "updateDate": "2026-10-30",
-      "sha256": "7c7b35801c6d18789fd4f4dbc259d0686d1322b6269f9c70db84526627485638",
-      "release": "sources-2026-10-30",
-      "asset": "spavbl-2026-10-30_usfm.zip",
-      "fetched": "2026-10-30"
+      "updateDate": "2026-12-07",
+      "sha256": "b1b187e79687c934d6ee6d99e03dc6aaf26268ae217a5553685985329b98211c",
+      "release": "sources-2026-12-23",
+      "asset": "spavbl-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "spl": {
       "updateDate": "2012-10-23",
@@ -7532,19 +7539,12 @@
       "asset": "tcs-2024-04-12_usfm.zip",
       "fetched": "2026-10-26"
     },
-    "tczchongthu": {
-      "updateDate": "2026-12-01",
-      "sha256": "8653d45659f660b3c0bcd4b2c1dcd4968b0e24a379cbf1ef2f7d7cc8e63e985b",
-      "release": "sources-2026-12-03",
-      "asset": "tczchongthu-2026-12-01_usfm.zip",
-      "fetched": "2026-12-03"
-    },
     "tdt": {
-      "updateDate": "2026-12-02",
-      "sha256": "cbb9111bb8bdf5172db58d5189872247245c2b31c66c3a2c8d843e9a43906395",
-      "release": "sources-2026-12-04",
-      "asset": "tdt-2026-12-02_usfm.zip",
-      "fetched": "2026-12-04"
+      "updateDate": "2026-12-21",
+      "sha256": "ce58cd665f0e43b4c15f68203f1cfa870c036a709eea6da5b7c5d777c5aeff0c",
+      "release": "sources-2026-12-23",
+      "asset": "tdt-2026-12-21_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "tdx": {
       "updateDate": "2024-12-05",
@@ -7883,11 +7883,11 @@
       "fetched": "2026-11-25"
     },
     "tsnsa": {
-      "updateDate": "2026-11-24",
-      "sha256": "60a3587f5fac50680bc0eec43a620792f5df2769bf22541a5fb73af5158b06e6",
-      "release": "sources-2026-11-24",
-      "asset": "tsnsa-2026-11-24_usfm.zip",
-      "fetched": "2026-11-24"
+      "updateDate": "2026-12-21",
+      "sha256": "a5be3dd459f7a5db918ccfb412d2331fae0d41231c2401db41692da256c0f27c",
+      "release": "sources-2026-12-23",
+      "asset": "tsnsa-2026-12-21_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "tsw": {
       "updateDate": "2025-07-09",
@@ -7967,11 +7967,11 @@
       "fetched": "2026-10-26"
     },
     "turytc": {
-      "updateDate": "2026-12-01",
-      "sha256": "9cbf051564a23af74d1a2dd56c19766a695e942b1ca486c182ebbf9a111ffdef",
-      "release": "sources-2026-12-03",
-      "asset": "turytc-2026-12-01_usfm.zip",
-      "fetched": "2026-12-03"
+      "updateDate": "2026-12-21",
+      "sha256": "7107f7db984915f6efa4c08e14d6e25b208b36efe3d5aaf181b362f40cee1d5a",
+      "release": "sources-2026-12-23",
+      "asset": "turytc-2026-12-21_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "tvk": {
       "updateDate": "2016-09-06",
@@ -8232,19 +8232,26 @@
       "asset": "urdgvh-2024-09-20_usfm.zip",
       "fetched": "2026-10-26"
     },
+    "urdgvhmu": {
+      "updateDate": "2026-12-09",
+      "sha256": "cdbdd308eed8fb3d1b177d696b5c7b16113f38ab622c4f707e6503b4b2233879",
+      "release": "sources-2026-12-23",
+      "asset": "urdgvhmu-2026-12-09_usfm.zip",
+      "fetched": "2026-12-23"
+    },
     "urdgvr": {
-      "updateDate": "2025-08-30",
-      "sha256": "b6804b1fd056452c1e360d44bfe85dc24a833f18458fddcb22e98564e9ce5cc9",
-      "release": "sources-2026-10-26-2",
-      "asset": "urdgvr-2025-08-30_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-07",
+      "sha256": "7d0c40f16c154eb82b9e4994a49a9bc7236d841f2281cea27c0481b40a3e3d0a",
+      "release": "sources-2026-12-23",
+      "asset": "urdgvr-2026-12-07_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "urdgvu": {
-      "updateDate": "2025-08-30",
-      "sha256": "202716bb113b560afdcade0f22821b60aea780426387484a1ef2c82de3759801",
-      "release": "sources-2026-10-26-2",
-      "asset": "urdgvu-2025-08-30_usfm.zip",
-      "fetched": "2026-10-26"
+      "updateDate": "2026-12-08",
+      "sha256": "871899e44bbaa0de7f2197aa548f829f72cf0ea982ae8b2f3f54cbc388b1ed7e",
+      "release": "sources-2026-12-23",
+      "asset": "urdgvu-2026-12-08_usfm.zip",
+      "fetched": "2026-12-23"
     },
     "urdoucv": {
       "updateDate": "2025-05-22",
