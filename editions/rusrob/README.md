@@ -52,10 +52,9 @@ their reasons, then the verses where only quotation marks and dashes changed.
   as in the Synodal Bible, and in 16:25–27, as in the English one.
 - Square brackets, mostly in 3 Kingdoms (1 Kings), mark the words that the
   Synodal Bible adds from the Septuagint.
-- Thirteen quotation marks have no pair, because the end or the beginning of the
-  speech is not clear: Psalms 38:5 and 44:2, Proverbs 24:25, Isaiah 30:1, 45:1,
-  48:16 and 49:1, Jeremiah 25:3, 25:32 and 46:3, Amos 4:3, Micah 7:20,
-  Revelation 11:1.
+- Ten quotation marks have no pair, because the end or the beginning of the
+  speech is not clear: Psalm 44:2, Isaiah 30:1, 45:1, 48:16 and 49:1, Jeremiah
+  25:3, 25:32 and 46:3, Micah 7:20, Revelation 11:1.
 - 1 Kingdoms (1 Samuel) 6:21 breaks off in the source: «Придите и». The edition
   puts an ellipsis there and adds no words.
 
@@ -63,7 +62,8 @@ their reasons, then the verses where only quotation marks and dashes changed.
 
 - `edition.json`: module description. `schemes` sets the numbering of Romans by
   hand: the doxology in two places leaves the builder in doubt.
-- `usfm/`: one USFM file per book.
+- `usfm/`: one USFM file per book and `00-FRT.usfm`, the article «Исправления»
+  that lists the corrections for the reader of the module.
 - `CHANGES.md`: log of changes to the source text.
 - `spelling.tsv`: spelling table.
 
