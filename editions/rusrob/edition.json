@@ -1,0 +1,15 @@
+{
+  "id": "rusrob",
+  "abbreviation": "РОБ",
+  "name": "Русская Открытая Библия",
+  "description": "Современный русский перевод, сделанный от Синодального: 66 книг без неканонических. Распространяется по лицензии CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Деление на абзацы наше, по Синодальному изданию: в исходнике его нет. Опечатки, кавычки и тире исправлены, счёт стихов приведён к Синодальному; перечень правок и сам исходник — в открытом каталоге HisBible.",
+  "language": "ru",
+  "languageName": "русский",
+  "languageNameEnglish": "Russian",
+  "script": "Cyrl",
+  "direction": "ltr",
+  "license": "CC-BY-SA-4.0",
+  "copyright": "© Russian Open Bible Committee и Door43 World Missions Community. Лицензия Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). Текст изменён: исправлены опечатки и набор, добавлены абзацы, счёт стихов приведён к Синодальному.",
+  "sourceUrl": "https://git.door43.org/Door43-Catalog/ru_rob",
+  "schemes": {"ROM": "rsc", "ROM 16": "eng"}
+}
