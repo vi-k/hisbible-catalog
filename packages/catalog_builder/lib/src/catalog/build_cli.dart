@@ -11,6 +11,7 @@ import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
 import 'package:catalog_builder/src/catalog/sources_lock.dart';
+import 'package:catalog_builder/src/commentary/commentary_build.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
@@ -73,6 +74,7 @@ const _usage =
     '[--accept-new-source]\n'
     '  dart run catalog_builder:build --crosswire <module> <out.hb> '
     '[--accept-new-source]\n'
+    '  dart run catalog_builder:build --commentary <zip> <out.hb>\n'
     '  dart run catalog_builder:build --edition <dir> <out.hb>';
 
 const _defaultCsv = 'https://ebible.org/Scriptures/translations.csv';
@@ -92,14 +94,20 @@ const crosswireOutKey = '--crosswire <out.hb>';
 /// `--edition <dir> <out.hb>` — путь модуля; первое лежит под `--edition`.
 const editionOutKey = '--edition <out.hb>';
 
+/// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
+/// `--commentary <zip> <out.hb>` — путь модуля; первое лежит под
+/// `--commentary`.
+const commentaryOutKey = '--commentary <out.hb>';
+
 /// Разобранные аргументы сборки: ключи со значениями и флаги в
 /// `options`, id из повторяемого ключа `--rebuild` в `rebuild`.
 typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
 
 /// Разбирает аргументы [args] сборки: ключи со значениями, флаги
 /// `--dry-run`, `--allow-mass-withdrawal` и `--accept-new-source` (значение —
-/// пустая строка), повторяемый `--rebuild <id>`, `--crosswire` и `--edition`
-/// с двумя значениями (второе — под [crosswireOutKey] и [editionOutKey]);
+/// пустая строка), повторяемый `--rebuild <id>`, `--crosswire`, `--edition`
+/// и `--commentary` с двумя значениями (второе — под [crosswireOutKey],
+/// [editionOutKey] и [commentaryOutKey]);
 /// незнакомый ключ, ключ без значения, повтор другого ключа, id `--rebuild`
 /// не по [translationIdPattern] или `--rebuild-before` не датой `YYYY-MM-DD` —
 /// `null`.
@@ -129,6 +137,9 @@ CliOptions? parseCliOptions(List<String> args) {
     } else if (key == '--edition' && i + 2 < args.length) {
       options[key] = args[++i];
       options[editionOutKey] = args[++i];
+    } else if (key == '--commentary' && i + 2 < args.length) {
+      options[key] = args[++i];
+      options[commentaryOutKey] = args[++i];
     } else if (key == '--rebuild' && i + 1 < args.length) {
       final id = args[++i];
       if (!translationIdPattern.hasMatch(id)) {
@@ -185,6 +196,12 @@ final class _Cli {
     if (edition != null) {
       return rebuild.isEmpty && options.length == 2
           ? _edition(edition, options[editionOutKey]!)
+          : _badArguments();
+    }
+    final commentary = options['--commentary'];
+    if (commentary != null) {
+      return rebuild.isEmpty && options.length == 2
+          ? _commentary(commentary, options[commentaryOutKey]!)
           : _badArguments();
     }
     final crossWire = options['--crosswire'];
@@ -297,6 +314,24 @@ final class _Cli {
       return 1;
     } on FileSystemException catch (e) {
       _err.writeln('edition not built: $e');
+
+      return 1;
+    }
+  }
+
+  // Модуль из архива толкования [zip] в [outPath]: ничего не выкладывает.
+  int _commentary(String zip, String outPath) {
+    try {
+      final outcome = buildCommentary(
+        File(zip).readAsBytesSync(),
+        outPath,
+        now: DateTime.now().toUtc(),
+      );
+      _out.writeln(outcome.summary());
+
+      return 0;
+    } on Exception catch (e) {
+      _err.writeln('commentary not built: $e');
 
       return 1;
     }

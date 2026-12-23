@@ -14,6 +14,7 @@ export 'src/catalog/overrides.dart';
 export 'src/catalog/publisher.dart';
 export 'src/catalog/report.dart';
 export 'src/catalog/sources_lock.dart';
+export 'src/commentary/commentary_build.dart';
 export 'src/crosswire/articles.dart';
 export 'src/crosswire/crosswire_build.dart';
 export 'src/crosswire/kjv_canon.dart';

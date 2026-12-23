@@ -1,0 +1,423 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:catalog_builder/src/build/module_build.dart';
+import 'package:catalog_builder/src/text_helpers.dart';
+import 'package:hisbible_format/hisbible_format.dart';
+
+/// Имя файла со сведениями о модуле в архиве толкования.
+const commentaryAboutFile = 'commentary.json';
+
+/// Формат архива толкования, который читает эта сборка.
+const commentaryArchiveFormat = 1;
+
+/// Теги, которые бывают в статьях: их показывает приложение.
+const commentaryTags = {
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'i',
+  'b',
+  'small',
+  'sup',
+  'table',
+  'tr',
+  'td',
+  'a',
+};
+
+/// Сколько причин отказа называет сборка: остальные — числом.
+const _namedProblems = 20;
+
+/// Итог сборки модуля из архива толкования.
+final class CommentaryOutcome {
+  /// Создаёт итог.
+  const CommentaryOutcome({
+    required this.id,
+    required this.meta,
+    required this.books,
+    required this.comments,
+    required this.bookArticles,
+    required this.chapterArticles,
+    required this.links,
+  });
+
+  /// Id модуля в каталоге.
+  final String id;
+
+  /// `meta` записанного модуля.
+  final ModuleMeta meta;
+
+  /// Книги Ветхого и Нового Заветов и второканонические.
+  final ({int ot, int nt, int dc}) books;
+
+  /// Статьи к стихам и промежуткам.
+  final int comments;
+
+  /// Статьи к книгам.
+  final int bookArticles;
+
+  /// Статьи к главам.
+  final int chapterArticles;
+
+  /// Ссылки `ref:`.
+  final int links;
+
+  /// Итог одной строкой.
+  String summary() =>
+      '${meta.name}, version ${meta.version}: books OT ${books.ot}, '
+      'NT ${books.nt}, DC ${books.dc}; comments $comments, book articles '
+      '$bookArticles, chapter articles $chapterArticles, links $links';
+}
+
+/// Собирает модуль толкования из архива [zip] в [outPath].
+///
+/// Архив — `commentary.json` со сведениями о модуле и `<КОД>.jsonl` на книгу:
+/// в строке статья `{"c": глава, "v": стих, "e": конец, "h": HTML}`; глава 0 —
+/// статья к книге, стих 0 — к главе, `e` есть только у промежутка.
+///
+/// Архив принимается целиком или никак. Место каждой статьи и каждая ссылка
+/// `ref:` обязаны существовать в нумерации архива, тег — быть
+/// из [commentaryTags] и закрываться на своём месте, статья к одному месту —
+/// быть одна, число статей книги — то, что названо в `commentary.json`.
+/// Иначе [FormatException] с причинами, а файл [outPath] не трогается.
+CommentaryOutcome buildCommentary(
+  List<int> zip,
+  String outPath, {
+  required DateTime now,
+}) {
+  final files = {
+    for (final file in ZipDecoder().decodeBytes(zip, verify: true))
+      if (file.isFile) file.name: file.content,
+  };
+  final about = _About.parse(files.remove(commentaryAboutFile));
+  final problems = <String>[];
+  final check = _Checker(about.numbering, problems);
+  final articles = <_Article>[];
+  for (final MapEntry(key: code, value: count) in about.books.entries) {
+    final bytes = files.remove('$code.jsonl');
+    final book = BookCatalog.bySilCode(code);
+    if (bytes == null || book == null) {
+      problems.add('$code: ${book == null ? 'unknown book' : 'no file'}');
+      continue;
+    }
+    final own = _readBook(book.number, code, utf8.decode(bytes), problems);
+    if (own.length != count) {
+      problems.add('$code: ${own.length} articles, $count declared');
+    }
+    final places = <(int, int, int)>{};
+    for (final article in own) {
+      if (!places.add((article.chapter, article.verse, article.end ?? 0))) {
+        problems.add('${article.place}: a second article');
+      }
+      check.article(article);
+    }
+    articles.addAll(own);
+  }
+  for (final name in files.keys) {
+    problems.add('$name: not declared in $commentaryAboutFile');
+  }
+  if (articles.isEmpty && problems.isEmpty) {
+    problems.add('no articles');
+  }
+  if (problems.isNotEmpty) {
+    final rest = problems.length - _namedProblems;
+    throw FormatException(
+      [
+        ...problems.take(_namedProblems),
+        if (rest > 0) 'and $rest more',
+      ].join('; '),
+    );
+  }
+
+  final meta = about.meta(now);
+  final part = File('$outPath.part')..parent.createSync(recursive: true);
+  final writer = ModuleWriter.create(part.path, meta);
+  try {
+    for (final article in articles) {
+      writer.addComment(
+        article.book,
+        article.chapter,
+        article.verse,
+        article.html,
+        chapterEnd: article.end == null ? null : article.chapter,
+        verseEnd: article.end,
+      );
+    }
+    writer.finish();
+    part.renameSync(outPath);
+  } on Object {
+    writer.abort();
+    if (part.existsSync()) {
+      part.deleteSync();
+    }
+    rethrow;
+  }
+
+  return CommentaryOutcome(
+    id: about.id,
+    meta: meta,
+    books: _bookCounts(about.books.keys),
+    comments: articles.where((a) => a.verse > 0).length,
+    bookArticles: articles.where((a) => a.chapter == 0).length,
+    chapterArticles: articles
+        .where((a) => a.chapter > 0 && a.verse == 0)
+        .length,
+    links: check.links,
+  );
+}
+
+// Сведения `commentary.json`.
+final class _About {
+  _About({
+    required this.id,
+    required this.numbering,
+    required this.books,
+    required this.text,
+  });
+
+  factory _About.parse(List<int>? bytes) {
+    if (bytes == null) {
+      throw const FormatException('no $commentaryAboutFile in the archive');
+    }
+    final root = jsonDecode(utf8.decode(bytes));
+    if (root is! Map<String, Object?>) {
+      throw const FormatException('$commentaryAboutFile is not an object');
+    }
+    if (root['format'] != commentaryArchiveFormat) {
+      throw FormatException(
+        '$commentaryAboutFile: format ${root['format']}, '
+        'not $commentaryArchiveFormat',
+      );
+    }
+    final text = <String, String>{};
+    for (final key in const [
+      'id',
+      'abbreviation',
+      'name',
+      'description',
+      'language',
+      'script',
+      'license',
+      'copyright',
+      'numbering',
+      'version',
+    ]) {
+      final value = root[key];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('$commentaryAboutFile: no $key');
+      }
+      text[key] = value;
+    }
+    final version = text['version']!;
+    if (moduleVersionDate(version) == null) {
+      throw FormatException(
+        '$commentaryAboutFile: version "$version" is not a date',
+      );
+    }
+    final numbering = VerseScheme.values.asNameMap()[text['numbering']];
+    if (numbering == null) {
+      throw FormatException(
+        '$commentaryAboutFile: numbering "${text['numbering']}" is unknown',
+      );
+    }
+    final books = root['books'];
+    if (books is! Map<String, Object?> || books.values.any((v) => v is! int)) {
+      throw const FormatException('$commentaryAboutFile: no books');
+    }
+
+    return _About(
+      id: text['id']!,
+      numbering: numbering,
+      books: books.cast<String, int>(),
+      text: text,
+    );
+  }
+
+  final String id;
+  final VerseScheme numbering;
+
+  // Код книги → число её статей.
+  final Map<String, int> books;
+  final Map<String, String> text;
+
+  ModuleMeta meta(DateTime now) => ModuleMeta(
+    type: ModuleType.commentaries,
+    abbreviation: text['abbreviation']!,
+    name: text['name']!,
+    language: text['language']!,
+    direction: WritingDirection.ltr,
+    script: text['script'],
+    license: text['license']!,
+    copyright: text['copyright'],
+    description: text['description'],
+    source: 'commentary:$id',
+    version: text['version'],
+    created: isoDate(now),
+    catalog: 'hisbible',
+    catalogId: id,
+    numbering: numbering.name,
+    generator: currentGenerator,
+  );
+}
+
+// Статья архива.
+final class _Article {
+  const _Article(
+    this.book,
+    this.code,
+    this.chapter,
+    this.verse,
+    this.end,
+    this.html,
+  );
+
+  final int book;
+  final String code;
+  final int chapter;
+  final int verse;
+  final int? end;
+  final String html;
+
+  String get place => '$code $chapter:$verse${end == null ? '' : '-$end'}';
+}
+
+List<_Article> _readBook(
+  int book,
+  String code,
+  String text,
+  List<String> problems,
+) {
+  final articles = <_Article>[];
+  for (final (i, line) in const LineSplitter().convert(text).indexed) {
+    Object? row;
+    try {
+      row = jsonDecode(line);
+    } on FormatException {
+      row = null;
+    }
+    if (row
+        case {
+          'c': final int chapter,
+          'v': final int verse,
+          'h': final String html,
+        }
+        when row['e'] is int?) {
+      articles.add(
+        _Article(book, code, chapter, verse, row['e'] as int?, html),
+      );
+    } else {
+      problems.add('$code.jsonl:${i + 1}: not an article');
+    }
+  }
+
+  return articles;
+}
+
+final _tag = RegExp('<(/?)([A-Za-z][A-Za-z0-9]*)([^<>]*)>');
+
+final _href = RegExp(r'^ href="ref:([^"]+)"$');
+
+// Проверка статей: место, теги, ссылки.
+final class _Checker {
+  _Checker(this._numbering, this._problems);
+
+  final VerseScheme _numbering;
+  final List<String> _problems;
+  final Map<int, Map<int, int>> _lasts = {};
+  int links = 0;
+
+  int _last(int book, int chapter) =>
+      (_lasts[book] ??= Versification.standard.lastVerses(
+        _numbering,
+        book,
+      ))[chapter] ??
+      0;
+
+  void article(_Article article) {
+    final _Article(:book, :chapter, :verse, :end, :place, :html) = article;
+    final last = _last(book, chapter);
+    final placed = switch ((chapter, verse)) {
+      (0, 0) => end == null,
+      (> 0, 0) => end == null && last > 0,
+      (> 0, > 0) =>
+        verse <= last && (end == null || end > verse && end <= last),
+      _ => false,
+    };
+    if (!placed) {
+      _problems.add('$place: no such place');
+    }
+    if (html.trim().isEmpty) {
+      _problems.add('$place: empty');
+    }
+    _markup(place, html);
+  }
+
+  void _markup(String place, String html) {
+    final open = <String>[];
+    for (final match in _tag.allMatches(html)) {
+      final tag = match[2]!;
+      final attributes = match[3]!;
+      if (!commentaryTags.contains(tag)) {
+        _problems.add('$place: tag <$tag>');
+      } else if (match[1]!.isNotEmpty) {
+        if (open.isEmpty || open.removeLast() != tag) {
+          _problems.add('$place: </$tag> out of place');
+
+          return;
+        }
+      } else {
+        open.add(tag);
+        if (tag == 'a') {
+          _link(place, attributes);
+        } else if (attributes.isNotEmpty) {
+          _problems.add('$place: attributes of <$tag>');
+        }
+      }
+    }
+    if (open.isNotEmpty) {
+      _problems.add('$place: <${open.last}> is not closed');
+    }
+    if (html.replaceAll(_tag, '').contains(RegExp('[<>]'))) {
+      _problems.add('$place: a bare < or >');
+    }
+  }
+
+  void _link(String place, String attributes) {
+    final ref = _href.firstMatch(attributes)?[1];
+    final range = ref == null ? null : RefRange.parse(ref);
+    if (range == null ||
+        ![
+          range.start,
+          ?range.end,
+        ].every((v) => v.verse >= 1 && v.verse <= _last(v.book, v.chapter))) {
+      _problems.add('$place: link$attributes leads nowhere');
+
+      return;
+    }
+    links++;
+  }
+}
+
+({int ot, int nt, int dc}) _bookCounts(Iterable<String> codes) {
+  var ot = 0;
+  var nt = 0;
+  var dc = 0;
+  for (final code in codes) {
+    final info = BookCatalog.bySilCode(code)!;
+    if (info.deuterocanonical) {
+      dc++;
+    } else if (info.testament == Testament.old) {
+      ot++;
+    } else {
+      nt++;
+    }
+  }
+
+  return (ot: ot, nt: nt, dc: dc);
+}
