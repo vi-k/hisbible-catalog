@@ -32,15 +32,15 @@ translation do not endorse it.
   a sentence of this translation (1 Chronicles 4:38 and 23:27, Isaiah 28:16,
   Mark 8:10, John 18:32).
 - **Typos.** Evident slips of the keyboard are corrected: a missing or extra
-  letter, a Latin letter in a Russian word, words run together, a stray digit
-  or asterisk. Names of people and places keep the spelling of the source, even
+  letter, a Latin letter in a Russian word, `е` where the source writes `ё`
+  elsewhere, words run together, a stray digit or asterisk. Names of people and places keep the spelling of the source, even
   where it varies.
 - **Quotation marks and dashes.** The outer marks are `«»`, the inner ones
   `„“`, the dash is ` — ` with spaces. The source mixes `«»`, `"` and `„“` and
   often leaves a speech open. A mark is added or removed only where the end of
   the speech is clear.
-- **Title.** «1 Тимофею» is «Первое послание к Тимофею», as the titles of the
-  other epistles.
+- **Titles.** «1 Тимофею» is «Первое послание к Тимофею», as the titles of the
+  other epistles, and «Четвертая книга Царств» gets its `ё`.
 
 Every change of the text has a row in `CHANGES.md`: first the corrections with
 their reasons, then the verses where only quotation marks and dashes changed.
