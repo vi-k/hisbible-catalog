@@ -18,6 +18,12 @@ the edition follows the book. The spelling is modern.
 - Italics mark words the translators added for the sense.
 - Dashes and quotation marks are set as in the printed book: a long dash
   with spaces (` — `) and guillemets (`«»`).
+- Paragraphs are those of the printed book, `\p`. Seventeen of them, besides
+  Esther 1:1 below, begin inside a verse, as printed: `Отче наш` in Matthew 6:9
+  or `Сынов же у Иакова было двенадцать` in Genesis 35:22. Where the title of
+  a psalm is its first numbered verse or two, the psalm itself begins a new
+  paragraph after it. The poetic books are set as prose, as in the printed
+  book.
 - Stress marks are kept where the edition has them.
 - Footnotes are the notes of the edition.
 - Cross-references are the parallel passages of the edition. A verse lists
