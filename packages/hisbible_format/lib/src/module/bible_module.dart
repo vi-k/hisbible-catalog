@@ -386,7 +386,8 @@ final class BibleModule {
   /// Дом Молитвы Манассии [BookSchemes.manasseh]: есть книга 145 —
   /// [ManassehHome.book]; иначе у 2 Пар 36 больше 23 стихов —
   /// [ManassehHome.chronicles36]; иначе есть 2 Пар 37 —
-  /// [ManassehHome.chronicles37]; иначе [ManassehHome.book].
+  /// [ManassehHome.chronicles37]; иначе [ManassehHome.book]. Сусанна и Вил
+  /// в главах второго Даниила — [BookSchemes.danielLxxOf].
   BookSchemes get schemes => BookSchemes(
     schemes: {for (final book in books) book.number: book.scheme},
     chapters: {
@@ -394,6 +395,9 @@ final class BibleModule {
         if (book.chapterSchemes.isNotEmpty) book.number: book.chapterSchemes,
     },
     manasseh: _manasseh,
+    inDanielLxx: BookSchemes.danielLxxOf({
+      for (final book in books) book.number: book.chapters,
+    }),
   );
 
   // Дом Молитвы Манассии по книгам и главам модуля; правило — у [schemes].

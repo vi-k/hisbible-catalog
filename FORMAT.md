@@ -134,22 +134,23 @@ Notes:
   `eng`. The SIL files `eng` and `rso` do not map the deuterocanonical books;
   for them `eng` (numbered as the KJV and Brenton number them) and `rso` map to
   `org` (the Greek text as Rahlfs numbers it) by the tables of
-  `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`).
+  `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
+  file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
+  chapters 3 and 4 of `DAN`.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the
   rest as the Synodal (`rsc`: 11:12, 12:14), the book is `rsc` and the table
   has the rows `('HOS', 1, 'org')` and `('HOS', 2, 'org')`. A place in such a
-  chapter maps to other schemes by the scheme of the chapter. A place that
-  comes from another scheme goes first by the scheme of the book; when it lands
-  in the same book in a chapter with a scheme of its own, the schemes of the
-  chapters are tried in the order of the chapters, and the place goes where the
-  first of them puts it into a chapter of that scheme; when none does, it stays
-  where the scheme of the book put it. Chapter schemes are set by hand: a
-  reader does not guess them from the lengths of chapters. A reader skips a row
-  with a scheme it does not know, of a book not in `books`, of a chapter
-  without verses, or with the scheme of its book. A reader of an earlier
-  version ignores the table and reads the whole book by its scheme.
+  chapter maps to other schemes by the scheme of the chapter. For a place that
+  comes from another scheme the schemes of the chapters are tried first, in the
+  order of the chapters, and the place goes where the first of them puts it
+  into a chapter of that scheme; when none does, it goes by the scheme of the
+  book. Chapter schemes are set by hand: a reader does not guess them from the
+  lengths of chapters. A reader skips a row with a scheme it does not know, of
+  a book not in `books`, of a chapter without verses, or with the scheme of its
+  book. A reader of an earlier version ignores the table and reads the whole
+  book by its scheme.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader

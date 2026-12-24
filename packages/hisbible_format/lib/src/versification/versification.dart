@@ -3,6 +3,7 @@ import 'package:hisbible_format/src/books/book_info.dart';
 import 'package:hisbible_format/src/refs/verse_ref.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:hisbible_format/src/versification/eng_deutero_vrs.dart';
+import 'package:hisbible_format/src/versification/lxx_daniel_vrs.dart';
 import 'package:hisbible_format/src/versification/rso_deutero_vrs.dart';
 import 'package:hisbible_format/src/versification/vrs_data.dart';
 
@@ -26,13 +27,14 @@ final class Versification {
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
   /// К `eng` и `rso` дописаны свои соответствия неканонических книг
   /// (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`); у `eng` они стоят
-  /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`.
+  /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`. К `lxx`
+  /// дописаны строки Даниила (`lxx_daniel_vrs.dart`).
   static final Versification standard = Versification.fromVrs({
     VerseScheme.eng: '$engDeuteroVrs\n$engVrs\n$engDeuteroLengths',
     VerseScheme.org: orgVrs,
     VerseScheme.rso: '$rsoVrs\n$rsoDeuteroVrs',
     VerseScheme.rsc: rscVrs,
-    VerseScheme.lxx: lxxVrs,
+    VerseScheme.lxx: '$lxxDanielVrs\n$lxxVrs',
     VerseScheme.vul: _vulFixed,
   });
 
@@ -148,24 +150,18 @@ final class Versification {
   /// [schemes]: по схеме книги места ([BookSchemes.of]), Молитва Манассии —
   /// по [BookSchemes.manasseh].
   ///
-  /// У книги с главами своей схемы ([BookSchemes.chapters]) место по схеме
-  /// книги годно, только если попало в главу той же схемы. Иначе схемы
-  /// глав пробуются по очереди, и место берёт первая, чья глава его
+  /// У книги с главами своей схемы ([BookSchemes.chapters]) сначала по
+  /// очереди пробуются схемы глав, и место берёт первая, чья глава его
   /// принимает: у Осии со схемой `rsc` и главами 1–2 `org` канонический
   /// Ос 1:10 — Ос 2:1, а Ос 11:12 — Ос 11:12. Не принимает ни одна — место
-  /// по схеме книги.
+  /// по схеме книги. Главы идут раньше книги: их схемы заданы руками, а по
+  /// схеме книги место могло бы попасть в другую её главу. У Даниила `rso`
+  /// с главой 4 `lxx` канонический Дан 4:1 — Дан 4:1, а не 3:98.
   VerseRef fromCanonicalIn(VerseRef ref, BookSchemes schemes) {
     final book = ref.book;
     final scheme = schemes.of(book);
     final manasseh = schemes.manasseh;
-    final place = fromCanonical(ref, scheme, manasseh: manasseh);
-    final chapters = schemes.chapters[book];
-    if (chapters == null ||
-        place.book != book ||
-        schemes.ofChapter(book, place.chapter) == scheme) {
-      return place;
-    }
-    for (final other in {...chapters.values}..remove(scheme)) {
+    for (final other in {...?schemes.chapters[book]?.values}..remove(scheme)) {
       final there = fromCanonical(ref, other, manasseh: manasseh);
       if (there.book == book &&
           schemes.ofChapter(book, there.chapter) == other) {
@@ -173,7 +169,7 @@ final class Versification {
       }
     }
 
-    return place;
+    return fromCanonical(ref, scheme, manasseh: manasseh);
   }
 
   // Место Молитвы Манассии в 2 Пар схемы [from] у перевода с домом молитвы

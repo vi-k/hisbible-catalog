@@ -40,7 +40,29 @@ final class BookSchemes {
     this.chapters = const {},
     this.uncertain = const {},
     this.manasseh = ManassehHome.book,
+    this.inDanielLxx = const {},
   });
+
+  /// Какие из книг Сусанны (325) и Вила (345) модуль держит главами 13 и 14
+  /// второго Даниила (341): значение [inDanielLxx] по главам его книг
+  /// [chapters] (номер книги → главы).
+  ///
+  /// Своя книга и глава самого Даниила (340) важнее: в них место и так есть.
+  static Set<int> danielLxxOf(Map<int, Iterable<int>> chapters) {
+    bool holds(int book, int chapter) =>
+        chapters[book]?.contains(chapter) ?? false;
+
+    return {
+      for (final MapEntry(key: book, value: chapter) in const {
+        325: 13,
+        345: 14,
+      }.entries)
+        if (!chapters.containsKey(book) &&
+            !holds(340, chapter) &&
+            holds(341, chapter))
+          book,
+    };
+  }
 
   /// Схема каждой распознанной книги; ключ — номер книги справочника.
   final Map<int, VerseScheme> schemes;
@@ -57,6 +79,12 @@ final class BookSchemes {
   /// Где у модуля Молитва Манассии; её ждут `Versification.toCanonical`
   /// и `Versification.fromCanonical`.
   final ManassehHome manasseh;
+
+  /// Книги Сусанны (325) и Вила (345), которые у модуля — главы 13 и 14
+  /// второго Даниила (341): своих таких книг у него нет, и в Данииле (340)
+  /// этих глав нет. По схемам этого не узнать: у Синодального и у такого
+  /// модуля Даниил одинаково [VerseScheme.rso].
+  final Set<int> inDanielLxx;
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;

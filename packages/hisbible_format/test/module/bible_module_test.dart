@@ -413,6 +413,35 @@ void main() {
     expect(home('no2ch', {(10, 1, 1): 'а'}), ManassehHome.book);
   });
 
+  test('schemes name Susanna and Bel held by the second Daniel', () {
+    Set<int> homes(String name, Map<(int, int, int), String> verses) {
+      final file = '${dir.path}/$name.hb';
+      writeBibleFixture(
+        file,
+        books: [
+          for (final book in {for (final (book, _, _) in verses.keys) book})
+            FixtureBook(book, '$book'),
+        ],
+        verses: verses,
+      );
+      final module = BibleModule.open(file);
+      addTearDown(module.close);
+
+      return module.schemes.inDanielLxx;
+    }
+
+    expect(
+      homes('second', {
+        (340, 12, 1): 'а',
+        (341, 13, 1): 'б',
+        (341, 14, 1): 'в',
+      }),
+      {325, 345},
+    );
+    expect(homes('plain', {(340, 12, 1): 'а'}), isEmpty);
+    expect(homes('synodal', {(340, 13, 1): 'а', (340, 14, 1): 'б'}), isEmpty);
+  });
+
   test('verse labels are read by chapter and empty without the table', () {
     writeBibleFixture(
       path,
