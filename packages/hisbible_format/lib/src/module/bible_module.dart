@@ -9,6 +9,7 @@ import 'package:hisbible_format/src/module/schema.dart';
 import 'package:hisbible_format/src/module_type.dart';
 import 'package:hisbible_format/src/problems.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
+import 'package:hisbible_format/src/versification/reading_schemes.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Книга перевода, у которой есть стихи.
@@ -24,7 +25,8 @@ final class ModuleBook {
     required this.kind,
     required this.scheme,
     this.chapterSchemes = const {},
-  });
+    Map<int, VerseScheme>? storedChapterSchemes,
+  }) : storedChapterSchemes = storedChapterSchemes ?? chapterSchemes;
 
   /// Номер книги справочника.
   final int number;
@@ -50,13 +52,63 @@ final class ModuleBook {
   /// Схема нумерации стихов книги.
   final VerseScheme scheme;
 
-  /// Главы, которые считают стихи не так, как книга: глава → схема
-  /// (`chapter_schemes`); у большинства книг пусто.
+  /// Главы, которые считают стихи не так, как книга: глава → схема.
+  /// Из файла ([storedChapterSchemes]) и те, что поставило чтение
+  /// ([readingChapterSchemes]); у большинства книг пусто.
   final Map<int, VerseScheme> chapterSchemes;
+
+  /// Схемы глав, которые назвал сам файл (`chapter_schemes`); без них
+  /// у конструктора — те же [chapterSchemes].
+  final Map<int, VerseScheme> storedChapterSchemes;
 
   /// Схема главы [chapter]: своя из [chapterSchemes], иначе [scheme].
   VerseScheme schemeOf(int chapter) => chapterSchemes[chapter] ?? scheme;
+
+  /// Схема главы [chapter] по файлу: своя из [storedChapterSchemes], иначе
+  /// [scheme].
+  VerseScheme storedSchemeOf(int chapter) =>
+      storedChapterSchemes[chapter] ?? scheme;
+
+  // Та же книга, чьи главы читают со схемами [chapterSchemes].
+  ModuleBook _readWith(Map<int, VerseScheme> chapterSchemes) => ModuleBook(
+    number: number,
+    code: code,
+    shortName: shortName,
+    longName: longName,
+    title: title,
+    chapters: chapters,
+    kind: kind,
+    scheme: scheme,
+    chapterSchemes: chapterSchemes,
+    storedChapterSchemes: storedChapterSchemes,
+  );
+
+  /// Главы, чью схему сменило чтение: глава → схема по файлу.
+  Map<int, VerseScheme> get replacedSchemes => {
+    for (final chapter in chapterSchemes.keys)
+      if (schemeOf(chapter) != storedSchemeOf(chapter))
+        chapter: storedSchemeOf(chapter),
+  };
 }
+
+/// Схемы книг [books] одной Библии, с которыми её читают; [manasseh] — где
+/// у неё Молитва Манассии.
+BookSchemes schemesOfBooks(
+  Iterable<ModuleBook> books, {
+  ManassehHome manasseh = ManassehHome.book,
+}) => BookSchemes(
+  schemes: {for (final book in books) book.number: book.scheme},
+  chapters: {
+    for (final book in books)
+      if (book.chapterSchemes.isNotEmpty) book.number: book.chapterSchemes,
+  },
+  manasseh: manasseh,
+  replaced: {
+    for (final book in books)
+      if (book.replacedSchemes case final replaced when replaced.isNotEmpty)
+        book.number: replaced,
+  },
+);
 
 /// Ключ куска стиха в главе: стих, которым он начинается, и часть этого
 /// стиха; пустая часть — стих целиком.
@@ -380,18 +432,24 @@ final class BibleModule {
   /// Книга по номеру справочника или `null`, если её в модуле нет.
   ModuleBook? book(int number) => _byNumber[number];
 
-  /// Схемы нумерации книг из `books.scheme` и глав из `chapter_schemes`
-  /// ([ModuleBook.chapterSchemes]); [BookSchemes.uncertain] пуст.
+  /// Схемы нумерации книг из `books.scheme` и глав
+  /// ([ModuleBook.chapterSchemes]), с которыми модуль читают;
+  /// [BookSchemes.uncertain] пуст.
   ///
   /// Дом Молитвы Манассии [BookSchemes.manasseh]: есть книга 145 —
   /// [ManassehHome.book]; иначе у 2 Пар 36 больше 23 стихов —
   /// [ManassehHome.chronicles36]; иначе есть 2 Пар 37 —
   /// [ManassehHome.chronicles37]; иначе [ManassehHome.book].
-  BookSchemes get schemes => BookSchemes(
+  BookSchemes get schemes => schemesOfBooks(books, manasseh: _manasseh);
+
+  /// Те же схемы, как их назвал файл, без правил чтения
+  /// ([readingChapterSchemes]): по ним файл проверяет сборка каталога.
+  BookSchemes get storedSchemes => BookSchemes(
     schemes: {for (final book in books) book.number: book.scheme},
     chapters: {
       for (final book in books)
-        if (book.chapterSchemes.isNotEmpty) book.number: book.chapterSchemes,
+        if (book.storedChapterSchemes.isNotEmpty)
+          book.number: book.storedChapterSchemes,
     },
     manasseh: _manasseh,
   );
@@ -783,18 +841,30 @@ final class BibleModule {
     Map<String, int> codes,
     Map<int, Map<int, int>> lastVerses,
     Map<String, Map<int, VerseScheme>> chapterSchemes,
-  ) => [
-    for (final row in db.select(
-      'SELECT code, short_name, long_name, title, scheme FROM books '
-      'ORDER BY position',
-    ))
-      if (_book(row, codes, lastVerses, chapterSchemes)
-          case final ModuleBook book)
-        book,
-  ];
+  ) {
+    final books = [
+      for (final row in db.select(
+        'SELECT code, short_name, long_name, title, scheme FROM books '
+        'ORDER BY position',
+      ))
+        if (_book(row, codes, lastVerses, chapterSchemes)
+            case final ModuleBook book)
+          book,
+    ];
+    final reading = readingChapterSchemes(schemesOfBooks(books), lastVerses);
 
-  // Книга из строки `books`; схемы глав — только у глав со стихами и не те
-  // же, что у книги.
+    return [
+      for (final book in books)
+        if (reading[book.number] case final chapters?
+            when chapters.length != book.chapterSchemes.length)
+          book._readWith(Map.unmodifiable(chapters))
+        else
+          book,
+    ];
+  }
+
+  // Книга из строки `books` со схемами файла; схемы глав — только у глав
+  // со стихами и не те же, что у книги.
   static ModuleBook? _book(
     Row row,
     Map<String, int> codes,

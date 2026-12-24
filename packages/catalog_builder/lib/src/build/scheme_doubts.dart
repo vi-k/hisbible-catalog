@@ -11,7 +11,7 @@ List<SchemeDoubt> moduleSchemeDoubts(
 
   return Versification.standard.doubts(
     bible.lastVerses(),
-    bible.schemes,
+    bible.storedSchemes,
     russianFlag: hints.russianFlag,
     preferred: hints.preferred,
     settled: settled,

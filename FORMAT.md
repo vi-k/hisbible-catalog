@@ -145,11 +145,29 @@ Notes:
   in the same book in a chapter with a scheme of its own, the schemes of the
   chapters are tried in the order of the chapters, and the place goes where the
   first of them puts it into a chapter of that scheme; when none does, it stays
-  where the scheme of the book put it. Chapter schemes are set by hand: a
-  reader does not guess them from the lengths of chapters. A reader skips a row
+  where the scheme of the book put it. Chapter schemes are set by hand; a
+  reader adds its own only in the cases of the next item. A reader skips a row
   with a scheme it does not know, of a book not in `books`, of a chapter
   without verses, or with the scheme of its book. A reader of an earlier
   version ignores the table and reads the whole book by its scheme.
+- Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
+  last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
+  names one. The file does not change.
+  - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
+    `org`: Daniel 5:31 is 6:1 there.
+  - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
+    60 and 48 verses, is `org`: only the Synodal divides 8:21–31 its own way.
+  - A Bible whose Exodus 37, 38 and 39 end at verses 21, 27 and 23 is a
+    Septuagint. Exodus 36–40, Numbers 1 and 26, 1 Kings 7, 11, 20 and 21 and
+    some other chapters stand there in the Greek order; they get `greek` or
+    `greekalt`, two schemes of `hisbible_format` whose tables
+    (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
+    never stand in a file: a writer refuses them, and a reader takes them there
+    for a scheme it does not know.
+- The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
+  that lands in a chapter of `LJE` with a scheme of its own is looked for by the
+  schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
+  `LJE` at once.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader

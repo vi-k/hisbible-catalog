@@ -54,6 +54,7 @@ final class BookSchemes {
     this.chapters = const {},
     this.uncertain = const {},
     this.manasseh = ManassehHome.book,
+    this.replaced = const {},
   });
 
   /// Схема каждой распознанной книги; ключ — номер книги справочника.
@@ -61,8 +62,9 @@ final class BookSchemes {
 
   /// Главы, которые считают стихи не так, как их книга: номер книги →
   /// глава → схема. Так у перевода, где одни главы книги по еврейскому
-  /// счёту, а другие — по Синодальному. Такие схемы задают руками:
-  /// `Versification.detect` их не распознаёт.
+  /// счёту, а другие — по Синодальному. Такие схемы задают руками или
+  /// ставит чтение модуля (`readingChapterSchemes`): `Versification.detect`
+  /// их не распознаёт.
   final Map<int, Map<int, VerseScheme>> chapters;
 
   /// Книги, где лучшая схема совпала меньше чем в 95% глав.
@@ -71,6 +73,11 @@ final class BookSchemes {
   /// Где у модуля Молитва Манассии; её ждут `Versification.toCanonical`
   /// и `Versification.fromCanonical`.
   final ManassehHome manasseh;
+
+  /// Главы, которым схему поставило чтение модуля: номер книги → глава →
+  /// схема, которую главе даёт файл. По ней поставлены места, сохранённые
+  /// до того, как главу стали читать иначе.
+  final Map<int, Map<int, VerseScheme>> replaced;
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;
