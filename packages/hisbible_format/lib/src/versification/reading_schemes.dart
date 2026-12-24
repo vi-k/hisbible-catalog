@@ -5,6 +5,7 @@ final int _exodus = BookCatalog.numberOfCode('EXO')!;
 final int _numbers = BookCatalog.numberOfCode('NUM')!;
 final int _joshua = BookCatalog.numberOfCode('JOS')!;
 final int _kings = BookCatalog.numberOfCode('1KI')!;
+final int _isaiah = BookCatalog.numberOfCode('ISA')!;
 final int _ezekiel = BookCatalog.numberOfCode('EZK')!;
 final int _daniel = BookCatalog.numberOfCode('DAN')!;
 final int _tobit = BookCatalog.numberOfCode('TOB')!;
@@ -23,6 +24,8 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   `rso` или `eng` — `org`;
 /// - 3 Ездры 8 у книги со схемой `rso`, которая считает стихи не как
 ///   Синодальный (глава 10 не из 60 стихов или глава 14 не из 48), — `org`;
+/// - Ис 63 и 64 у книги со схемой `org` или `lxx`, где в главе 64 двенадцать
+///   стихов вместо одиннадцати, — `eng`: еврейский 63:19 разделён на два;
 /// - главы Септуагинты, где греческий порядок другой, — `greek`
 ///   и `greekalt`. Септуагинту выдают последние стихи Исх 37, 38 и 39:
 ///   21, 27 и 23, в еврейском счёте их 29, 31 и 43.
@@ -58,6 +61,11 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
       ((end(_secondEsdras, 10) ?? 60) != 60 ||
           (end(_secondEsdras, 14) ?? 48) != 48)) {
     put(_secondEsdras, 8, VerseScheme.org);
+  }
+  if (const {VerseScheme.org, VerseScheme.lxx}.contains(stored.of(_isaiah)) &&
+      end(_isaiah, 64) == 12) {
+    put(_isaiah, 63, VerseScheme.eng);
+    put(_isaiah, 64, VerseScheme.eng);
   }
   if ((end(_exodus, 37), end(_exodus, 38), end(_exodus, 39)) case (
     21,

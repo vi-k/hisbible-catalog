@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 final vs = Versification.standard;
 final numbers = BookCatalog.numberOfCode('NUM')!;
 final daniel = BookCatalog.numberOfCode('DAN')!;
+final isaiah = BookCatalog.numberOfCode('ISA')!;
 
 VerseRef r(int b, int c, int v) => VerseRef(b, c, v);
 
@@ -64,4 +65,64 @@ void main() {
       );
     });
   }
+
+  const english = [
+    VerseScheme.eng,
+    VerseScheme.rso,
+    VerseScheme.rsc,
+    VerseScheme.vul,
+  ];
+  const hebrew = [VerseScheme.org, VerseScheme.lxx];
+
+  test('Isaiah 63:19 and 64 are the same in the schemes with 64:12', () {
+    for (final (chapter, verse) in [
+      (63, 18),
+      (63, 19),
+      for (var v = 1; v <= 12; v++) (64, v),
+      (65, 1),
+    ]) {
+      final ref = r(isaiah, chapter, verse);
+      for (final from in english) {
+        for (final to in english) {
+          expect(between(ref, from, to), ref, reason: '$ref $from $to');
+        }
+      }
+    }
+  });
+
+  test('Isaiah 64:1 is the end of the Hebrew 63:19', () {
+    for (final scheme in english) {
+      for (final other in hebrew) {
+        final last = r(isaiah, 63, 19);
+        expect(between(r(isaiah, 64, 1), scheme, other), last);
+        expect(between(last, scheme, other), last);
+        expect(between(last, other, scheme), last);
+        for (var v = 1; v <= 11; v++) {
+          final here = r(isaiah, 64, v);
+          final there = r(isaiah, 64, v + 1);
+          expect(between(here, other, scheme), there);
+          expect(between(there, scheme, other), here);
+        }
+      }
+    }
+  });
+
+  test('Isaiah 3 of rso is that of rsc', () {
+    for (var v = 1; v <= 25; v++) {
+      final ref = r(isaiah, 3, v);
+      expect(between(ref, VerseScheme.rso, VerseScheme.rsc), ref);
+      expect(between(ref, VerseScheme.rsc, VerseScheme.rso), ref);
+    }
+    for (var v = 20; v <= 25; v++) {
+      expect(
+        vs.toCanonical(r(isaiah, 3, v), VerseScheme.rso),
+        r(isaiah, 3, v + 1),
+      );
+    }
+    for (var v = 1; v <= 19; v++) {
+      final ref = r(isaiah, 3, v);
+      expect(vs.toCanonical(ref, VerseScheme.rso), ref);
+      expect(vs.fromCanonical(ref, VerseScheme.rso), ref);
+    }
+  });
 }
