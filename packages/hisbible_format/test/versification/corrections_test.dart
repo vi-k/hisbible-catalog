@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 final vs = Versification.standard;
 final numbers = BookCatalog.numberOfCode('NUM')!;
 final daniel = BookCatalog.numberOfCode('DAN')!;
+final nehemiah = BookCatalog.numberOfCode('NEH')!;
 final isaiah = BookCatalog.numberOfCode('ISA')!;
 
 VerseRef r(int b, int c, int v) => VerseRef(b, c, v);
@@ -73,6 +74,34 @@ void main() {
     VerseScheme.vul,
   ];
   const hebrew = [VerseScheme.org, VerseScheme.lxx];
+
+  test('Nehemiah 7 is the same in the schemes with 73 verses', () {
+    for (var v = 60; v <= 73; v++) {
+      final ref = r(nehemiah, 7, v);
+      for (final from in english) {
+        for (final to in english) {
+          expect(between(ref, from, to), ref, reason: '$ref $from $to');
+        }
+      }
+    }
+  });
+
+  // В схеме `lxx` Неемия — главы Ездры, её здесь нет.
+  test('Nehemiah 7:68 is the end of the Hebrew 7:67', () {
+    const org = VerseScheme.org;
+    final last = r(nehemiah, 7, 67);
+    for (final scheme in english) {
+      expect(between(r(nehemiah, 7, 68), scheme, org), last);
+      expect(between(last, scheme, org), last);
+      expect(between(last, org, scheme), last);
+      for (var v = 68; v <= 72; v++) {
+        final here = r(nehemiah, 7, v);
+        final there = r(nehemiah, 7, v + 1);
+        expect(between(here, org, scheme), there);
+        expect(between(there, scheme, org), here);
+      }
+    }
+  });
 
   test('Isaiah 63:19 and 64 are the same in the schemes with 64:12', () {
     for (final (chapter, verse) in [

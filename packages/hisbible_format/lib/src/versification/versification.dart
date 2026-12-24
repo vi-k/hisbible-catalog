@@ -46,7 +46,7 @@ final class Versification {
   static final Versification standard = Versification.fromVrs(
     {
       VerseScheme.eng:
-          '$engDeuteroVrs\n$engIsaiahVrs\n$engVrs\n$engDeuteroLengths',
+          '$engDeuteroVrs\n$engSplitVrs\n$engVrs\n$engDeuteroLengths',
       VerseScheme.org: orgVrs,
       VerseScheme.rso:
           '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
@@ -57,9 +57,9 @@ final class Versification {
       VerseScheme.greekalt: greekAltOrderVrs,
     },
     direct: {
-      VerseScheme.rso: '$rsoDirectVrs\n$isaiahDirectVrs',
-      VerseScheme.rsc: isaiahDirectVrs,
-      VerseScheme.vul: isaiahDirectVrs,
+      VerseScheme.rso: '$rsoDirectVrs\n$splitDirectVrs',
+      VerseScheme.rsc: splitDirectVrs,
+      VerseScheme.vul: splitDirectVrs,
     },
   );
 
@@ -271,6 +271,7 @@ final class Versification {
       'NUM': {1, 26},
       'JOS': {24},
       '1KI': {7, 11, 20, 21},
+      'NEH': {7},
       'ISA': {64},
       'EZK': {7},
       'DAN': {5, 6},
