@@ -10,6 +10,7 @@ import 'package:hisbible_format/src/module_type.dart';
 import 'package:hisbible_format/src/problems.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:hisbible_format/src/versification/reading_schemes.dart';
+import 'package:hisbible_format/src/versification/versification.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Книга перевода, у которой есть стихи.
@@ -865,7 +866,13 @@ final class BibleModule {
             case final ModuleBook book)
           book,
     ];
-    final reading = readingChapterSchemes(schemesOfBooks(books), lastVerses);
+    final reading = readingChapterSchemes(
+      schemesOfBooks(books),
+      lastVerses,
+      odeStarts: books.any((book) => book.number == Versification.odesBook)
+          ? _readOdeStarts(db)
+          : const {},
+    );
 
     return [
       for (final book in books)
@@ -876,6 +883,21 @@ final class BibleModule {
           book,
     ];
   }
+
+  // Ода → первый её стих с текстом. Пустые стихи до начала песни держат
+  // модули, где песнь стоит под номерами источника.
+  static Map<int, int> _readOdeStarts(Database db) => {
+    for (final row in db.select(
+      'SELECT chapter, MIN(verse) FROM verses '
+      "WHERE book = ? AND verse >= 1 AND trim(text) <> '' GROUP BY chapter",
+      [BookCatalog.codeOf(Versification.odesBook)],
+    ))
+      if ((row.columnAt(0), row.columnAt(1)) case (
+        final int chapter,
+        final int first,
+      ))
+        chapter: first,
+  };
 
   // Книга из строки `books` со схемами файла; схемы глав — только у глав
   // со стихами и не те же, что у книги.

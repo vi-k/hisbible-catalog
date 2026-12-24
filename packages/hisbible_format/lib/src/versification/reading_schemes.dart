@@ -1,5 +1,7 @@
 import 'package:hisbible_format/src/books/book_catalog.dart';
+import 'package:hisbible_format/src/refs/verse_ref.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
+import 'package:hisbible_format/src/versification/versification.dart';
 
 final int _exodus = BookCatalog.numberOfCode('EXO')!;
 final int _numbers = BookCatalog.numberOfCode('NUM')!;
@@ -31,14 +33,20 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   стихов вместо одиннадцати, — `eng`: еврейский 63:19 разделён на два;
 /// - главы Септуагинты, где греческий порядок другой, — `greek`
 ///   и `greekalt`. Септуагинту выдают последние стихи Исх 37, 38 и 39:
-///   21, 27 и 23, в еврейском счёте их 29, 31 и 43.
+///   21, 27 и 23, в еврейском счёте их 29, 31 и 43;
+/// - семь од, чьи стихи посчитаны с единицы, а не номерами источника, —
+///   `lxx`. Узнают их не по последним стихам, а по первым с текстом
+///   [odeStarts] (ода → стих): Ода 5 — Ис 26:9–20, и стих раньше девятого
+///   выдаёт счёт с единицы. Довольно одной такой оды, чтобы так читались все
+///   семь.
 ///
 /// Схема главы из файла сильнее правила. Главы, которых в модуле нет, схем
 /// не получают.
 Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   BookSchemes stored,
-  Map<int, Map<int, int>> lastVerses,
-) {
+  Map<int, Map<int, int>> lastVerses, {
+  Map<int, int> odeStarts = const {},
+}) {
   final found = <int, Map<int, VerseScheme>>{
     for (final MapEntry(:key, :value) in stored.chapters.entries)
       key: Map.of(value),
@@ -80,6 +88,13 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   )) {
     _greekChapters(stored, end, put);
   }
+  if (_songStarts.entries.any(
+    (song) => (odeStarts[song.key] ?? song.value) < song.value,
+  )) {
+    for (final ode in _songStarts.keys) {
+      put(Versification.odesBook, ode, VerseScheme.lxx);
+    }
+  }
 
   return {
     for (final MapEntry(key: book, value: chapters) in found.entries)
@@ -89,6 +104,21 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
       },
   };
 }
+
+// Оды, которые у источника начинаются не с первого стиха: ода → её первый
+// стих в канонической схеме. У остальных од оба счёта совпадают.
+final Map<int, int> _songStarts = {
+  for (final ode
+      in Versification.standard
+          .lastVerses(VerseScheme.eng, Versification.odesBook)
+          .keys)
+    if (Versification.standard.toCanonical(
+          VerseRef(Versification.odesBook, ode, 1),
+          VerseScheme.lxx,
+        )
+        case VerseRef(:final verse) when verse > 1)
+      ode: verse,
+};
 
 // Считает ли Даниил схемы [scheme] главы 5 и 6 по-еврейски: 5:31 общего
 // счёта — 6:1. [fifth] и [sixth] — последние стихи этих глав, `null` —

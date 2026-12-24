@@ -333,4 +333,99 @@ void main() {
     expect(module.storedSchemes.replaced, isEmpty);
     expect(module.book(10)!.replacedSchemes, isEmpty);
   });
+
+  group('Odes', () {
+    const odes = Versification.odesBook;
+    const songs = [5, 6, 7, 8, 9, 11, 13];
+    final standard = Versification.standard;
+
+    // Модуль с Одами, у которых есть стихи [verses]: глава → номера;
+    // [empty] — номера с пустым текстом.
+    BibleModule moduleOf(
+      Map<int, List<int>> verses, {
+      Map<int, List<int>> empty = const {},
+    }) {
+      final dir = Directory.systemTemp.createTempSync('odes');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/m.hb';
+      writeBibleFixture(
+        path,
+        books: const [FixtureBook(odes, 'Odes')],
+        verses: {
+          for (final MapEntry(:key, :value) in empty.entries)
+            for (final verse in value) (odes, key, verse): '',
+          for (final MapEntry(:key, :value) in verses.entries)
+            for (final verse in value) (odes, key, verse): 'song',
+        },
+      );
+      final module = BibleModule.open(path);
+      addTearDown(module.close);
+
+      return module;
+    }
+
+    List<int> upTo(int last, {int from = 1}) => [
+      for (var verse = from; verse <= last; verse++) verse,
+    ];
+
+    test('numbered from one are read as SIL numbers them', () {
+      final module = moduleOf({1: upTo(19), 5: upTo(12), 6: upTo(8)});
+      final book = module.book(odes)!;
+      expect(book.chapterSchemes, {5: lxx, 6: lxx});
+      expect(book.storedChapterSchemes, isEmpty);
+      expect(book.replacedSchemes, {5: eng, 6: eng});
+      const third = VerseRef(odes, 5, 3);
+      final canonical = standard.toCanonicalIn(third, module.schemes);
+      expect(canonical, const VerseRef(odes, 5, 11));
+      expect(standard.fromCanonicalIn(canonical, module.schemes), third);
+    });
+
+    test('one song from one tells the numbers of the others', () {
+      expect(moduleOf({5: upTo(12), 7: upTo(20)}).schemes.chapters, {
+        odes: {5: lxx, 7: lxx},
+      });
+      // Обрывок без начала песни считает так же, как её соседка.
+      expect(
+        moduleOf({
+          5: [9, 10],
+          6: upTo(8),
+        }).schemes.chapters,
+        {
+          odes: {5: lxx, 6: lxx},
+        },
+      );
+    });
+
+    test('with the numbers of the source stay', () {
+      expect(moduleOf({5: upTo(20, from: 9)}).schemes.chapters, isEmpty);
+      expect(moduleOf({5: upTo(12, from: 9)}).schemes.chapters, isEmpty);
+      expect(moduleOf({1: upTo(19), 14: upTo(46)}).schemes.chapters, isEmpty);
+    });
+
+    test('empty verses before a song do not count', () {
+      final module = moduleOf(
+        {5: upTo(20, from: 9), 13: upTo(32, from: 29)},
+        empty: {5: upTo(8), 13: upTo(28)},
+      );
+      expect(module.schemes.chapters, isEmpty);
+    });
+
+    test('the seven songs are renumbered and have lengths in both', () {
+      for (var ode = 1; ode <= 14; ode++) {
+        expect(
+          Versification.isRenumbered(VerseRef(odes, ode, 1)),
+          songs.contains(ode),
+          reason: 'ode $ode',
+        );
+      }
+      for (final scheme in [eng, lxx]) {
+        final lasts = standard.lastVerses(scheme, odes);
+        for (final ode in songs) {
+          expect(lasts[ode], isNotNull, reason: '${scheme.name} $ode');
+        }
+      }
+      expect(standard.lastVerses(lxx, odes)[5], 12);
+      expect(standard.lastVerses(eng, odes)[5], 20);
+    });
+  });
 }

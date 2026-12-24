@@ -449,6 +449,8 @@ final class Versification {
       'BAR': {_letterChapter},
     }.entries)
       BookCatalog.numberOfCode(code)!: chapters,
+    // Оды, которые модуль может считать с единицы (`readingChapterSchemes`).
+    odesBook: {5, 6, 7, 8, 9, 11, 13},
   };
 
   static final int _baruch = BookCatalog.numberOfCode('BAR')!;

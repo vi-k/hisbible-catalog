@@ -170,6 +170,10 @@ Notes:
     (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
     never stand in a file: a writer refuses them, and a reader takes them there
     for a scheme it does not know.
+  - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
+    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text of
+    any of these odes stands before the start of its song, the book counts from
+    one, and all seven are `lxx`.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
   schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
