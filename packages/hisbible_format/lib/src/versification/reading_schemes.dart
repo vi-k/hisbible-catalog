@@ -42,7 +42,8 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   с единицы: у неё номера источника.
 ///
 /// Схема главы из файла сильнее правила. Главы, которых в модуле нет, схем
-/// не получают.
+/// не получают, кроме Дан 5: без схемы пропавшей главы 5:31 общего счёта
+/// не нашёл бы свой текст в 6:1.
 Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   BookSchemes stored,
   Map<int, Map<int, int>> lastVerses, {
@@ -53,10 +54,10 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
       key: Map.of(value),
   };
   int? end(int book, int chapter) => lastVerses[book]?[chapter];
-  void put(int book, int chapter, VerseScheme? scheme) {
+  void put(int book, int chapter, VerseScheme? scheme, {bool absent = false}) {
     if (scheme != null &&
         scheme != stored.of(book) &&
-        end(book, chapter) != null) {
+        (absent || end(book, chapter) != null)) {
       found.putIfAbsent(book, () => {}).putIfAbsent(chapter, () => scheme);
     }
   }
@@ -66,7 +67,7 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
     fifth: end(_daniel, 5),
     sixth: end(_daniel, 6),
   )) {
-    put(_daniel, 5, VerseScheme.org);
+    put(_daniel, 5, VerseScheme.org, absent: true);
     put(_daniel, 6, VerseScheme.org);
   }
   if (stored.of(_secondEsdras) == VerseScheme.rso &&
@@ -176,7 +177,11 @@ void _greekChapters(
   // с ним в один архив: у Септуагинты такой схемы Чисел нет.
   if (stored.of(_numbers) != VerseScheme.eng) {
     put(_numbers, 1, const {54: greek}[end(_numbers, 1)]);
-    put(_numbers, 26, const {65: greek}[end(_numbers, 26)]);
+    if (end(_numbers, 26) == 65) {
+      put(_numbers, 26, greek);
+      // Еврейский 25:19 — начало 26:1.
+      put(_numbers, 25, const {18: greek}[end(_numbers, 25)]);
+    }
   }
   // LXX2012 переставил 3 Цар 7 в еврейский порядок (51 стих), и с ней —
   // 3 Цар 11 и Нав 24, хотя длины их те же, что у греческих.

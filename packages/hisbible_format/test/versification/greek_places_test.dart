@@ -40,7 +40,7 @@ final sets = {
     'EXO': {36: greekalt, 37: greek, 38: greek, 39: greek, 40: greek},
   },
   'NUM': {
-    'NUM': {1: greek, 26: greek},
+    'NUM': {1: greek, 25: greek, 26: greek},
   },
   'JOS': {
     'JOS': {24: greek},
@@ -99,6 +99,17 @@ void main() {
       });
     }
   }
+
+  // Стих 25:19 есть только у еврейского счёта: это начало 26:1.
+  test('Hebrew Numbers 25:19 is 26:1 of the Septuagint', () {
+    for (final book in [VerseScheme.org, VerseScheme.lxx]) {
+      final schemes = bible(book, sets['NUM']!);
+      final canonical = vs.toCanonical(r('NUM', 25, 19), VerseScheme.org);
+      expect(vs.fromCanonicalIn(canonical, schemes), r('NUM', 26, 1));
+      expect(vs.fromCanonicalIn(r('NUM', 25, 18), schemes), r('NUM', 25, 18));
+      expect(vs.fromCanonicalIn(r('NUM', 26, 1), schemes), r('NUM', 26, 1));
+    }
+  });
 
   group('Letter of Jeremiah', () {
     for (final book in [
@@ -172,6 +183,31 @@ void main() {
         vs.fromCanonicalIn(r('BAR', 6, 7), const BookSchemes()),
         r('BAR', 6, 7),
       );
+    });
+
+    test('the letter of the common count without Baruch is found', () {
+      for (final own in <String, Map<int, VerseScheme>>{
+        'the common count': const {},
+        'the Greek one': const {1: greek},
+      }.entries) {
+        final schemes = bible(VerseScheme.eng, {'LJE': own.value});
+        for (var v = 0; v <= 73; v++) {
+          expect(
+            vs.fromCanonicalIn(r('BAR', 6, v), schemes),
+            own.value.isEmpty
+                ? r('LJE', 1, v)
+                : vs.fromCanonical(r('BAR', 6, v), greek),
+            reason: '${own.key}, 6:$v',
+          );
+        }
+      }
+      // У Библии с Варухом Послание — его глава.
+      final both = bible(
+        VerseScheme.eng,
+        {'LJE': const {}},
+        others: {'BAR': VerseScheme.eng},
+      );
+      expect(vs.fromCanonicalIn(r('BAR', 6, 7), both), r('BAR', 6, 7));
     });
 
     test('Baruch 5 is not looked for in the letter', () {
@@ -252,7 +288,8 @@ void main() {
   test('the list of renumbered chapters covers the tables', () {
     for (final chapters in sets.values) {
       for (final MapEntry(key: code, value: own) in chapters.entries) {
-        for (final chapter in own.keys) {
+        // Числам 25 своя схема дана ради 25:19, а номера её стихов прежние.
+        for (final chapter in own.keys.where((c) => (code, c) != ('NUM', 25))) {
           expect(
             Versification.isRenumbered(r(code, chapter, 1)),
             isTrue,
@@ -265,6 +302,7 @@ void main() {
     expect(Versification.isRenumbered(r('LJE', 1, 4)), isTrue);
     expect(Versification.isRenumbered(r('BAR', 6, 4)), isTrue);
     expect(Versification.isRenumbered(r('2ES', 8, 4)), isTrue);
+    expect(Versification.isRenumbered(r('NUM', 25, 4)), isFalse);
     expect(Versification.isRenumbered(r('DAN', 4, 4)), isFalse);
     expect(Versification.isRenumbered(r('GEN', 1, 1)), isFalse);
   });
