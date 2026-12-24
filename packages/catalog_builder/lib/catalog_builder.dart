@@ -1,6 +1,11 @@
 /// Сборка каталога HisBible из переводов eBible.org.
 library;
 
+export 'src/author/author_archive.dart';
+export 'src/author/author_build.dart';
+export 'src/author/author_source.dart';
+export 'src/author/author_text.dart';
+export 'src/author/place_check.dart';
 export 'src/build/module_build.dart';
 export 'src/build/module_validation.dart';
 export 'src/build/scheme_doubts.dart';

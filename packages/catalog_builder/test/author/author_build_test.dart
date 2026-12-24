@@ -1,0 +1,424 @@
+import 'dart:io';
+
+import 'package:catalog_builder/catalog_builder.dart';
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
+import 'package:test/test.dart';
+
+import 'author_fixture.dart';
+
+void main() {
+  late Directory root;
+  final now = DateTime.utc(2026, 12, 24);
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('author_build_test');
+    addTearDown(() => root.deleteSync(recursive: true));
+  });
+
+  String out() => p.join(root.path, 'out', 'module.hb');
+
+  AuthorSource source([Map<String, Object?>? json]) =>
+      readAuthorSource(writeAuthor(root, json ?? authorJson()));
+
+  AuthorOutcome build(List<int> zip, {Map<String, Object?>? json}) =>
+      buildAuthor(
+        source(json),
+        AuthorArchive.read(zip),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+
+  Matcher refuses(Object? reason) => throwsA(
+    isA<FormatException>().having((e) => e.message, 'message', reason),
+  );
+
+  void expectNoFiles() {
+    expect(File(out()).existsSync(), isFalse);
+    expect(File('${out()}.part').existsSync(), isFalse);
+  }
+
+  test('builds a bible with everything of the archive', () {
+    final outcome = build(authorZip());
+
+    expect(outcome.verses, 4);
+    expect(outcome.parts, 2);
+    expect(outcome.headings, 3);
+    expect(outcome.footnotes, 2);
+    expect(outcome.strong, 13);
+    expect(outcome.books, (ot: 1, nt: 0, dc: 1));
+    expect(outcome.letters, {'GEN': 62, 'H341': 10});
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    final meta = bible.meta;
+    expect(meta.abbreviation, 'Автор LXX');
+    expect(meta.name, 'Перевод с греческого');
+    expect(meta.citation, 'пер. А. А. Автора');
+    expect(meta.description, 'Описание перевода');
+    expect(meta.license, 'CC-BY-NC-4.0');
+    expect(meta.copyright, '(c) Автор');
+    expect(meta.source, 'author:$authorId');
+    expect(meta.sourceUrl, 'https://example.org/author/');
+    expect(meta.version, '2026-12-24');
+    expect(meta.created, '2026-12-24');
+    expect(meta.catalogId, authorId);
+    expect(meta.chapterWord, 'Глава');
+    expect(meta.chapterWordPsalms, 'Псалом');
+
+    // Порядок книг — `sorting_order`, а не порядок строк.
+    expect([for (final book in bible.books) book.code], ['GEN', 'H341']);
+    expect(bible.book(10)!.shortName, 'Быт');
+    expect(bible.book(10)!.longName, 'Бытие');
+    expect(bible.book(10)!.scheme, VerseScheme.rsc);
+    expect(
+      [for (final verse in bible.chapter(10, 1)) (verse.label, verse.text)],
+      [
+        (
+          '1',
+          '<w s="G746">Сперва</w> <w s="G4160">зажгли</w> '
+              '<w s="G5457">све́т</w><f id="1" c="1"/>.',
+        ),
+        ('2', '<w s="G3624">Дом</w> <w s="G2476">стоит</w>.'),
+        ('2a', '<w s="G2779">Сад</w> цветёт<f id="2" c="1"/>,'),
+        ('2c', 'а <w s="G4215">река</w> <w s="G4482">течёт</w>.'),
+      ],
+    );
+    expect(bible.headings(10, 1), const [
+      Heading(1, 0, HeadingKind.section, 1, 'Начало'),
+      Heading(2, 0, HeadingKind.section, 1, 'О саде', part: 'a'),
+    ]);
+    expect(bible.footnotes(10, 1), const [
+      Footnote(1, 10, 1, 1, FootnoteKind.note, '1', '«свет» — или: «огонь»'),
+      Footnote(2, 10, 1, 2, FootnoteKind.note, '1', '«цветёт» — или: «растёт»'),
+    ]);
+  });
+
+  test('chapter schemes reach the module', () {
+    final json = authorJson();
+    ((json['books']! as Map)['GEN'] as Map)['chapters'] = {'2': 'org'};
+    build(authorZip(), json: json);
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(bible.book(10)!.chapterSchemes, {2: VerseScheme.org});
+  });
+
+  test('footnotes with the same mark in one verse keep their order', () {
+    build(
+      authorZip(
+        verses: [
+          ...defaultVerses.where((v) => v.$1 != 341),
+          (341, 1, 1, 'Царь<f>[1]</f>. (1a) Пришёл<f>[1]</f>.'),
+        ],
+        notes: const [
+          ...defaultNotes,
+          (341, 1, 1, '[1]', 'первая'),
+          (341, 1, 1, '[1]', 'вторая'),
+        ],
+      ),
+    );
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    final notes = {for (final n in bible.footnotes(341, 1)) n.id: n.text};
+    final ids = [
+      for (final verse in bible.chapter(341, 1))
+        parseMarkup(verse.text).whereType<FootnoteRef>().single.id,
+    ];
+    expect([for (final id in ids) notes[id]], ['первая', 'вторая']);
+  });
+
+  List<AuthorVerse> verses(AuthorPlace place, String text) => [
+    for (final (book, chapter, verse, old) in defaultVerses)
+      (book, chapter, verse, (book, chapter, verse) == place ? text : old),
+  ];
+
+  final archives = <String, (List<int> Function(), String)>{
+    'an archive that is not a zip': (() => [1, 2, 3], 'archive'),
+    'an archive without footnotes': (
+      () => authorZip(without: {'LXX.commentaries.SQLite3'}),
+      'LXX.SQLite3',
+    ),
+    'an archive with one more file': (
+      () => authorZip(
+        extra: {
+          'readme.txt': [1],
+        },
+      ),
+      'readme.txt',
+    ),
+    'a file that is not a database': (
+      () => authorZip(
+        without: {'LXX.SQLite3'},
+        extra: {'LXX.SQLite3': List.filled(5000, 65)},
+      ),
+      'does not read',
+    ),
+    'a missing table': (
+      () => authorZip(textSql: ['DROP TABLE stories']),
+      'no table stories',
+    ),
+    'a view for a table': (
+      () => authorZip(
+        textSql: [
+          'ALTER TABLE verses RENAME TO real_verses',
+          'CREATE VIEW verses AS SELECT * FROM real_verses',
+        ],
+      ),
+      'no table verses',
+    ),
+    'a verse twice': (
+      () => authorZip(verses: [...defaultVerses, defaultVerses.first]),
+      'GEN 1:1 is there twice',
+    ),
+    'a number that is not an integer': (
+      () => authorZip(textSql: ['UPDATE verses SET verse = 1.5']),
+      'verse is not a number',
+    ),
+    'a text that is NULL': (
+      () => authorZip(textSql: ['UPDATE verses SET text = NULL']),
+      'text is not text',
+    ),
+    'a footnote to several verses': (
+      () =>
+          authorZip(notesSql: ['UPDATE commentaries SET verse_number_to = 3']),
+      'a footnote to several verses',
+    ),
+    'another prefix of Strong numbers': (
+      () => authorZip(info: {...defaultInfo, 'strong_numbers_prefix': 'H'}),
+      'strong_numbers_prefix',
+    ),
+    'a history without dates': (
+      () => authorZip(info: {...defaultInfo, 'history_of_changes': 'нет'}),
+      'history_of_changes',
+    ),
+  };
+  for (final MapEntry(key: name, value: (zip, reason)) in archives.entries) {
+    test('refuses to read $name', () {
+      expect(() => AuthorArchive.read(zip()), refuses(contains(reason)));
+    });
+  }
+
+  test('reads the hash of the archive and the last date of its history', () {
+    final archive = AuthorArchive.read(authorZip());
+
+    expect(archive.sha256, hasLength(64));
+    expect(archive.revised, '2026-12-23');
+  });
+
+  final contents = <String, (List<int> Function(), String)>{
+    'a book out of the settings': (
+      () => authorZip(
+        verses: [...defaultVerses, (20, 1, 1, 'Имена.')],
+        books: [...defaultBooks, (20, 'Исх', 'Исход', 20)],
+      ),
+      'EXO: the book is not in the settings',
+    ),
+    'verses of a book that is not listed': (
+      () => authorZip(verses: [...defaultVerses, (20, 1, 1, 'Имена.')]),
+      'EXO: verses of an unlisted book',
+    ),
+    'a missing book': (
+      () => authorZip(
+        verses: [
+          for (final verse in defaultVerses)
+            if (verse.$1 != 341) verse,
+        ],
+        stories: const [(10, 1, 1, 'Начало')],
+      ),
+      'H341: the book is missing',
+    ),
+    'a book without a name': (
+      () => authorZip(
+        books: const [(10, 'Быт', ' ', 10), (341, 'ДанLXX', 'Даниила', 341)],
+      ),
+      'GEN: the book has no name',
+    ),
+    'a verse 0': (
+      () => authorZip(verses: [...defaultVerses, (10, 2, 0, 'Надписание.')]),
+      'GEN 2:0: no such place',
+    ),
+    'unknown markup': (
+      () => authorZip(verses: verses((10, 2, 1), 'Это <i>конец</i>')),
+      'GEN 2:1: unknown markup',
+    ),
+    'a footnote that is not in the list': (
+      () => authorZip(notes: [defaultNotes.first]),
+      'GEN 1:2: footnote [1] in the text, none in the list',
+    ),
+    'a footnote with another mark': (
+      () => authorZip(notes: [defaultNotes.first, (10, 1, 2, '[2]', 'другая')]),
+      'GEN 1:2: footnote [1] in the text, [2] in the list',
+    ),
+    'a footnote that is not in the text': (
+      () => authorZip(notes: [...defaultNotes, (10, 1, 2, '[2]', 'лишняя')]),
+      'GEN 1:2: 2 footnotes in the list, 1 in the text',
+    ),
+    'a footnote to an empty verse': (
+      () => authorZip(notes: [...defaultNotes, (10, 1, 3, '[1]', 'лишняя')]),
+      'GEN 1:3: a footnote to no text',
+    ),
+    'an empty footnote': (
+      () => authorZip(notes: [defaultNotes.first, (10, 1, 2, '[1]', ' ')]),
+      'GEN 1:2: footnote [1]: no text',
+    ),
+    'markup in a footnote': (
+      () => authorZip(
+        notes: [defaultNotes.first, (10, 1, 2, '[1]', '<b>или</b>')],
+      ),
+      'GEN 1:2: footnote [1]: unknown markup',
+    ),
+    'an empty heading': (
+      () => authorZip(stories: const [(10, 1, 1, '')]),
+      'GEN 1:1: heading: no text',
+    ),
+    'a heading over an empty verse': (
+      () => authorZip(stories: const [(10, 1, 3, 'Пусто')]),
+      'GEN 1:3: a heading over no text',
+    ),
+    'a book that lost a tenth of its letters': (
+      () => authorZip(verses: verses((10, 2, 1), 'Это —<S>1510</S> всё')),
+      'GEN: 49 letters, 62 before',
+    ),
+  };
+  for (final MapEntry(key: name, value: (zip, reason)) in contents.entries) {
+    test('refuses to build $name', () {
+      expect(() => build(zip()), refuses(contains(reason)));
+      expectNoFiles();
+    });
+  }
+
+  test('refuses a translation that lost letters in no single book', () {
+    final json = authorJson();
+    ((json['books']! as Map)['GEN'] as Map)['letters'] = 64;
+
+    expect(
+      () => build(authorZip(), json: json),
+      refuses('72 letters in the translation, 74 before'),
+    );
+    expectNoFiles();
+  });
+
+  test('refuses schemes under which a chapter opens the previous one', () {
+    // Исход 22 у `rsc` начинается стихом, который `lxx` считает 21:37.
+    final json = authorJson();
+    json['books'] = {
+      'EXO': {'scheme': 'lxx', 'letters': 1},
+    };
+    List<int> zip() => authorZip(
+      verses: const [(20, 21, 37, 'Конец.'), (20, 22, 1, 'Начало.')],
+      notes: const [],
+      stories: const [],
+      books: const [(20, 'Исх', 'Исход', 20)],
+    );
+    expect(build(zip(), json: json).verses, 2);
+    File(out()).deleteSync();
+
+    ((json['books']! as Map)['EXO'] as Map)['chapters'] = {'22': 'rsc'};
+    expect(
+      () => build(zip(), json: json),
+      refuses(contains('the app would open')),
+    );
+    expectNoFiles();
+  });
+
+  test('refuses a chapter scheme that does not reach the module', () {
+    final json = authorJson();
+    ((json['books']! as Map)['GEN'] as Map)['chapters'] = {'5': 'org'};
+
+    expect(
+      () => build(authorZip(), json: json),
+      refuses('GEN 5: scheme org is not in the module'),
+    );
+    expectNoFiles();
+  });
+
+  test('names the first reasons and counts the rest', () {
+    final many = [
+      ...defaultVerses,
+      for (var v = 2; v <= 31; v++) (10, 2, v, 'стих <i>$v</i>'),
+    ];
+
+    expect(
+      () => build(authorZip(verses: many)),
+      refuses(
+        allOf(
+          contains('GEN 2:21'),
+          isNot(contains('2:22')),
+          contains('10 more'),
+        ),
+      ),
+    );
+  });
+
+  // Порча записанного модуля: команда SQL и причина отказа.
+  const damages = {
+    'a lost word': (
+      "UPDATE verses SET text = replace(text, ' глава', '')",
+      'GEN 2:1: the text differs',
+    ),
+    'another Strong number': (
+      "UPDATE verses SET text = replace(text, 'G4215', 'G4216')",
+      'GEN 1:2c: Strong numbers differ',
+    ),
+    'swapped Strong numbers': (
+      "UPDATE verses SET text = replace(text, 'G5056 G5055', 'G5055 G5056')",
+      'GEN 2:1: Strong numbers differ',
+    ),
+    'a lost footnote mark': (
+      '''UPDATE verses SET text = replace(text, '<f id="2" c="1"/>', '')''',
+      'GEN 1:2a: footnote marks differ',
+    ),
+    'a cut footnote': (
+      "UPDATE footnotes SET text = '«свет»' WHERE id = 1",
+      'GEN 1:1: footnote [1] differs',
+    ),
+    'a footnote of another verse': (
+      'UPDATE footnotes SET verse = 1 WHERE id = 2',
+      'GEN 1:2a: footnote [1] differs',
+    ),
+    'a cut heading': (
+      "UPDATE headings SET text = 'О' WHERE part = 'a'",
+      'GEN 1:2a: heading "О саде" differs',
+    ),
+    'a lost heading': (
+      "DELETE FROM headings WHERE book = 'H341'",
+      'H341 1:1: heading "Царь" differs',
+    ),
+    'a lost part': (
+      "DELETE FROM verses WHERE part = 'c'",
+      'GEN 1:2c: nothing in the module',
+    ),
+    'one more verse': (
+      "INSERT INTO verses SELECT book, chapter, 9, 9, '', NULL, '', text "
+          "FROM verses WHERE book = 'H341'",
+      'H341 1: more in the module',
+    ),
+    'another scheme': (
+      "UPDATE books SET scheme = 'org' WHERE code = 'GEN'",
+      'GEN: scheme rsc is not in the module',
+    ),
+    'a lost book': (
+      "DELETE FROM verses WHERE book = 'H341'",
+      'other books than the archive',
+    ),
+  };
+  for (final MapEntry(key: name, value: (sql, reason)) in damages.entries) {
+    test('the check of the written module sees $name', () {
+      final archive = AuthorArchive.read(authorZip());
+      final settings = source();
+      buildAuthor(settings, archive, out(), version: '2026-12-24', now: now);
+      sqlite3.open(out())
+        ..execute(sql)
+        ..close();
+
+      expect(
+        () => checkAuthorModule(settings, archive, out()),
+        refuses(contains(reason)),
+      );
+    });
+  }
+}

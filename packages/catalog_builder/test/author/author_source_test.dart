@@ -1,0 +1,145 @@
+import 'dart:io';
+
+import 'package:catalog_builder/catalog_builder.dart';
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:test/test.dart';
+
+import 'author_fixture.dart';
+
+void main() {
+  late Directory root;
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('author_source_test');
+    addTearDown(() => root.deleteSync(recursive: true));
+  });
+
+  test('reads every field', () {
+    final json = authorJson();
+    json['allowOlder'] = 'a' * 64;
+    (json['books']! as Map)['PSA'] = {
+      'scheme': 'lxx',
+      'chapters': {'115': 'rso'},
+      'letters': 5,
+    };
+
+    final source = readAuthorSource(writeAuthor(root, json));
+
+    expect(source.id, authorId);
+    expect(source.abbreviation, 'Автор LXX');
+    expect(source.name, 'Перевод с греческого');
+    expect(source.citation, 'пер. А. А. Автора');
+    expect(source.description, 'Описание перевода');
+    expect(source.language, 'ru');
+    expect(source.languageName, 'Русский');
+    expect(source.languageNameEnglish, 'Russian');
+    expect(source.script, 'Cyrl');
+    expect(source.direction, WritingDirection.ltr);
+    expect(source.license, 'CC-BY-NC-4.0');
+    expect(source.copyright, '(c) Автор');
+    expect(source.sourceUrl, 'https://example.org/author/');
+    expect(source.archiveUrl, Uri.parse(authorArchive));
+    expect(source.allowOlder, 'a' * 64);
+    expect(source.books.keys, [10, 341, 230]);
+    expect(source.books[10]!.scheme, VerseScheme.rsc);
+    expect(source.books[10]!.letters, 62);
+    expect(source.books[10]!.chapterSchemes, isEmpty);
+    expect(source.books[230]!.chapterSchemes, {115: VerseScheme.rso});
+  });
+
+  Map<String, Object?> genesis(Map<String, Object?> json) =>
+      (json['books']! as Map<String, Object?>)['GEN']! as Map<String, Object?>;
+
+  final refusals = <String, (void Function(Map<String, Object?>), String)>{
+    'a missing field': ((j) => j.remove('citation'), 'citation'),
+    'a blank field': ((j) => j['name'] = ' ', 'name'),
+    'a field that is not text': ((j) => j['license'] = 4, 'license'),
+    'an unknown field': ((j) => j['licence'] = 'PD', 'licence'),
+    'an id other than the file name': ((j) => j['id'] = 'other', 'other'),
+    'an unknown direction': ((j) => j['direction'] = 'up', 'up'),
+    'an address without https': (
+      (j) => j['archiveUrl'] = 'http://example.org/a.zip',
+      'http://example.org',
+    ),
+    'allowOlder that is not a sha256': (
+      (j) => j['allowOlder'] = 'yes',
+      'allowOlder',
+    ),
+    'no books': ((j) => j['books'] = <String, Object?>{}, 'books'),
+    'an unknown book': (
+      (j) => (j['books']! as Map)['XYZ'] = {'scheme': 'eng', 'letters': 1},
+      'XYZ',
+    ),
+    'a second name of a book': (
+      (j) => (j['books']! as Map)['H10'] = {'scheme': 'eng', 'letters': 1},
+      'H10',
+    ),
+    'an unknown scheme': ((j) => genesis(j)['scheme'] = 'rus', 'rus'),
+    'no scheme': ((j) => genesis(j).remove('scheme'), 'GEN'),
+    'an unknown field of a book': (
+      (j) => genesis(j)['chapter'] = {'1': 'eng'},
+      'GEN: unknown fields: chapter',
+    ),
+    'a chapter that is not a number': (
+      (j) => genesis(j)['chapters'] = {'01': 'eng'},
+      '01',
+    ),
+    'an unknown scheme of a chapter': (
+      (j) => genesis(j)['chapters'] = {'2': 'rus'},
+      'GEN 2',
+    ),
+    'no letters': ((j) => genesis(j)['letters'] = 0, 'letters 0'),
+    'a scheme for a book out of the catalog': (
+      (j) => (j['books']! as Map)['H341'] = {'scheme': 'rso', 'letters': 1},
+      'H341',
+    ),
+  };
+  for (final MapEntry(key: name, value: (change, reason)) in refusals.entries) {
+    test('refuses $name', () {
+      final json = authorJson();
+      change(json);
+      final file = writeAuthor(root, json);
+
+      expect(
+        () => readAuthorSource(file),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(startsWith('$authorId.json: '), contains(reason)),
+          ),
+        ),
+      );
+    });
+  }
+
+  test('scan keeps a broken file apart from the good ones', () {
+    writeAuthor(root, authorJson());
+    writeAuthor(root, authorJson(), name: 'copy');
+    File('${root.path}/$authorsDir/README.md').writeAsStringSync('text');
+
+    final (:authors, :broken) = scanAuthors(root);
+
+    expect([for (final author in authors) author.id], [authorId]);
+    expect(broken.keys, ['copy']);
+    expect(broken['copy'], contains('is not the file name'));
+  });
+
+  test('scan without the folder is empty', () {
+    final (:authors, :broken) = scanAuthors(root);
+
+    expect(authors, isEmpty);
+    expect(broken, isEmpty);
+  });
+
+  test('digest follows the settings and the archive', () {
+    final first = readAuthorSource(writeAuthor(root, authorJson()));
+    final second = readAuthorSource(
+      writeAuthor(root, authorJson()..['name'] = 'Другое'),
+    );
+
+    expect(authorDigest(first, 'aa'), authorDigest(first, 'aa'));
+    expect(authorDigest(first, 'aa'), isNot(authorDigest(first, 'bb')));
+    expect(authorDigest(first, 'aa'), isNot(authorDigest(second, 'aa')));
+  });
+}
