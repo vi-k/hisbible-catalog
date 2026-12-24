@@ -206,6 +206,25 @@ void main() {
       ]);
     });
 
+    test('of neighbouring chapters are one piece in any order', () {
+      expect(vs.segmentsIn(r('EXO', 1, 3), r('EXO', 3, 5), exodus), [
+        (first: r('EXO', 1, 3), last: r('EXO', 3, 5)),
+      ]);
+      // Скиния целиком: главы 36–39 идут в другом порядке, а стихи те же.
+      expect(vs.segmentsIn(r('EXO', 35, 1), r('EXO', 40, 38), exodus), [
+        (first: r('EXO', 35, 1), last: r('EXO', 40, 38)),
+      ]);
+      final kings = bible(VerseScheme.lxx, sets['1KI 7 and 11 Hebrew']!);
+      expect(vs.segmentsIn(r('1KI', 20, 1), r('1KI', 21, 29), kings), [
+        (first: r('1KI', 20, 1), last: r('1KI', 21, 43)),
+      ]);
+      // Начало рассказа о Навуфее соседней главы не достаёт.
+      expect(vs.segmentsIn(r('1KI', 20, 40), r('1KI', 21, 3), kings), [
+        (first: r('1KI', 21, 40), last: r('1KI', 21, 43)),
+        (first: r('1KI', 20, 1), last: r('1KI', 20, 3)),
+      ]);
+    });
+
     test('a single verse', () {
       expect(vs.segmentsIn(r('EXO', 40, 30), r('EXO', 40, 30), exodus), [
         (first: r('EXO', 38, 27), last: r('EXO', 38, 27)),

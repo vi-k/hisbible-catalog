@@ -266,13 +266,22 @@ final class Versification {
   // Послание Иеремии в каноне — глава Варуха.
   static const _letterChapter = 6;
 
+  /// Держит ли Библия со схемами [schemes] в книге канонического места
+  /// [canonical] главы в греческом порядке: диапазон в ней может лечь
+  /// кусками ([segmentsIn]).
+  bool isReordered(VerseRef canonical, BookSchemes schemes) => [
+    ...?schemes.chapters[bookOf(canonical, schemes)]?.values,
+    if (canonical.book == _baruch) ...?schemes.chapters[_letter]?.values,
+  ].any((scheme) => !scheme.inFiles);
+
   /// Канонический диапазон от [from] до [to] в Библии со схемами [schemes]:
   /// куски — первый и последний стих — по порядку канона.
   ///
   /// Кусок один, если книга не держит глав в греческом порядке. Иначе
   /// диапазон может лечь в разные главы: Исх 40:17–32 у Септуагинты — это
   /// 40:17–29 и 38:27. Стихи одной главы — один кусок и через пропуск, если
-  /// пропущенного стиха в тексте нет или он сам из этого диапазона.
+  /// пропущенного стиха в тексте нет или он сам из этого диапазона; так же
+  /// сливаются куски соседних глав: Исх 35–40 — один кусок в любом порядке.
   List<({VerseRef first, VerseRef last})> segmentsIn(
     VerseRef from,
     VerseRef to,
@@ -284,16 +293,15 @@ final class Versification {
         last: fromCanonicalIn(to, schemes),
       ),
     ];
-    final book = bookOf(from, schemes);
-    final greek = [
-      ...?schemes.chapters[book]?.values,
-      if (from.book == _baruch) ...?schemes.chapters[_letter]?.values,
-    ].any((scheme) => !scheme.inFiles);
-    if (!greek || from.book != to.book) {
+    if (!isReordered(from, schemes) || from.book != to.book) {
       return whole;
     }
-    bool inRange(VerseRef ref) =>
-        ref.book == from.book && !_before(ref, from) && !_before(to, ref);
+    bool fills(VerseRef gap) {
+      final ref = toCanonicalIn(gap, schemes);
+
+      return ref.book == from.book && !_before(ref, from) && !_before(to, ref);
+    }
+
     // Стихи куска по порядку их глав: глава → первый и последний.
     final segments = <({VerseRef first, VerseRef last})>[];
     final lasts = lastVerses(VerseScheme.eng, from.book);
@@ -308,12 +316,10 @@ final class Versification {
           VerseRef(from.book, chapter, verse),
           schemes,
         );
-        _join(segments, (
-          first: place,
-          last: place,
-        ), (gap) => inRange(toCanonicalIn(gap, schemes)));
+        _join(segments, (first: place, last: place), fills);
       }
     }
+    _joinChapters(segments, schemes, fills);
 
     return segments.isEmpty ? whole : segments;
   }
@@ -354,6 +360,51 @@ final class Versification {
       at = i;
     }
     segments.insert(at, joined);
+  }
+
+  // Сливает куски [segments] соседних глав, когда от конца одного до начала
+  // другого все стихи проходят [fills]; слитый стоит на месте первого.
+  void _joinChapters(
+    List<({VerseRef first, VerseRef last})> segments,
+    BookSchemes schemes,
+    bool Function(VerseRef gap) fills,
+  ) {
+    bool meet(VerseRef last, VerseRef first) {
+      final VerseRef(:book, :chapter) = last;
+      if (first.book != book || first.chapter != chapter + 1) {
+        return false;
+      }
+      final end =
+          lastVerses(schemes.ofChapter(book, chapter), book)[chapter] ?? 0;
+      for (var verse = last.verse + 1; verse <= end; verse++) {
+        if (!fills(VerseRef(book, chapter, verse))) {
+          return false;
+        }
+      }
+      for (var verse = 1; verse < first.verse; verse++) {
+        if (!fills(VerseRef(book, chapter + 1, verse))) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    for (var i = 0; i < segments.length; i++) {
+      for (var j = 0; j < segments.length; j++) {
+        if (i == j || !meet(segments[i].last, segments[j].first)) {
+          continue;
+        }
+        segments[i < j ? i : j] = (
+          first: segments[i].first,
+          last: segments[j].last,
+        );
+        segments.removeAt(i < j ? j : i);
+        // Слитый кусок мог подойти к любому из прежних.
+        i = -1;
+        break;
+      }
+    }
   }
 
   // Место Молитвы Манассии в 2 Пар схемы [from] у перевода с домом молитвы
