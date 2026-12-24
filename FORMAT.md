@@ -154,7 +154,8 @@ Notes:
   last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
   names one. The file does not change.
   - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
-    `org`: Daniel 5:31 is 6:1 there.
+    `org`: Daniel 5:31 is 6:1 there. Without chapter 5 in the file, chapter 6
+    is enough, and both get `org`.
   - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
     60 and 48 verses, is `org`: only the Synodal divides 8:21–31 its own way.
   - A Bible whose Exodus 37, 38 and 39 end at verses 21, 27 and 23 is a
@@ -163,11 +164,13 @@ Notes:
     `greekalt`, two schemes of `hisbible_format` whose tables
     (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
     never stand in a file: a writer refuses them, and a reader takes them there
-    for a scheme it does not know.
+    for a scheme it does not know. Numbers 25 with 18 verses gets `greek` next
+    to such a chapter 26: the Hebrew 25:19 is the beginning of 26:1.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
   schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
-  `LJE` at once.
+  `LJE` at once, and a verse that the scheme leaves in Baruch 6 (`eng`) is the
+  same verse of `LJE` 1.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader
