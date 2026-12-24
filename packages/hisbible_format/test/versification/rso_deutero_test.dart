@@ -50,7 +50,7 @@ void main() {
       .toList();
 
   test('tables are there', () {
-    expect(tables, hasLength(9));
+    expect(tables, hasLength(10));
   });
 
   for (final table in tables) {
@@ -58,6 +58,7 @@ void main() {
     test('$code: every verse goes where the table says, and back', () {
       final book = BookCatalog.numberOfCode(code)!;
       final firstNamed = <(int, int), (int, int)>{};
+      final inPart = <(int, int), (int, int)>{};
       for (final line in table.readAsLinesSync()) {
         if (line.isEmpty || line.startsWith('#')) {
           continue;
@@ -67,7 +68,14 @@ void main() {
         if (cells[1] == '-') {
           continue;
         }
-        final greek = _verses(cells[1]);
+        // Место в скобках: в стихе лишь часть его текста, обратно оно ведёт,
+        // только если без скобок его никто не назвал.
+        final [main, ...rest] = cells[1].split(' (');
+        final greek = _verses(main);
+        final part = [
+          for (final place in rest)
+            ..._verses(place.substring(0, place.length - 1)),
+        ];
         // Синодальный стих и его греческий — одно каноническое место.
         expect(
           canonical(r(book, rus.$1, rus.$2), VerseScheme.rso),
@@ -77,8 +85,11 @@ void main() {
         for (final verse in greek) {
           firstNamed.putIfAbsent(verse, () => rus);
         }
+        for (final verse in part) {
+          inPart.putIfAbsent(verse, () => rus);
+        }
       }
-      firstNamed.forEach((greek, rus) {
+      ({...inPart, ...firstNamed}).forEach((greek, rus) {
         if (!ownCanonical(r(book, greek.$1, greek.$2))) {
           return;
         }

@@ -48,6 +48,7 @@ void main() {
       // греческий стих ведёт в Варух 6.
       final letter = code == 'LJE';
       final firstNamed = <(int, int), (int, int)>{};
+      final inPart = <(int, int), (int, int)>{};
       for (final line in table.readAsLinesSync()) {
         if (line.isEmpty || line.startsWith('#')) {
           continue;
@@ -57,7 +58,14 @@ void main() {
         if (cells[1] == '-') {
           continue;
         }
-        final greek = _verses(cells[1]);
+        // Место в скобках: в стихе лишь часть его текста, обратно оно ведёт,
+        // только если без скобок его никто не назвал.
+        final [main, ...rest] = cells[1].split(' (');
+        final greek = _verses(main);
+        final part = [
+          for (final place in rest)
+            ..._verses(place.substring(0, place.length - 1)),
+        ];
         final want = r(book, greek.first.$1, greek.first.$2);
         expect(
           toOrg(r(book, eng.$1, eng.$2)),
@@ -70,8 +78,11 @@ void main() {
         for (final verse in greek) {
           firstNamed.putIfAbsent(verse, () => eng);
         }
+        for (final verse in part) {
+          inPart.putIfAbsent(verse, () => eng);
+        }
       }
-      firstNamed.forEach((greek, eng) {
+      ({...inPart, ...firstNamed}).forEach((greek, eng) {
         expect(
           fromOrg(r(book, greek.$1, greek.$2)),
           letter ? r(baruch, 6, eng.$2) : r(book, eng.$1, eng.$2),
