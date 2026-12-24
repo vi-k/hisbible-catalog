@@ -236,7 +236,14 @@ void main() {
       (release: 'build-2026-11-01', asset: 'aaa-2026-09-01.hb'),
     ]);
     expect(publisher.deletes, isEmpty, reason: 'the run deletes nothing');
-    expect(await applyDeletions(second.deletions, publisher), isEmpty);
+    expect(
+      await applyDeletions(
+        second.deletions,
+        publisher,
+        used: usedAssets(second.index, second.lock, const {}),
+      ),
+      isEmpty,
+    );
     expect(publisher.files('build-2026-11-01'), ['bbb-2026-09-01.hb']);
     expect(publisher.files('build-2026-12-01'), ['aaa-2026-10-15.hb']);
     expect(publisher.files('sources-2026-11-01'), ['bbb-2026-09-01_usfm.zip']);
@@ -833,7 +840,14 @@ void main() {
       (release: 'sources-2026-11-01', asset: 'ccc-2026-09-01_usfm.zip'),
     ]);
     expect(publisher.deletes, isEmpty, reason: 'the run deletes nothing');
-    expect(await applyDeletions(second.deletions, publisher), isEmpty);
+    expect(
+      await applyDeletions(
+        second.deletions,
+        publisher,
+        used: usedAssets(second.index, second.lock, const {}),
+      ),
+      isEmpty,
+    );
     expect(publisher.files('build-2026-11-01'), ['aaa-2026-09-01.hb']);
     expect(publisher.files('sources-2026-11-01'), ['aaa-2026-09-01_usfm.zip']);
     expect(second.lock.entries.keys, ['aaa']);
@@ -939,7 +953,11 @@ void main() {
     expect(parseDeletions(deletionsToJson(const [])), isEmpty);
     expect(() => parseDeletions('{"deletions": [1]}'), throwsFormatException);
 
-    final problems = await applyDeletions(parseDeletions(json), publisher);
+    final problems = await applyDeletions(
+      parseDeletions(json),
+      publisher,
+      used: const {},
+    );
 
     expect(publisher.deletes, [
       'build-2026-11-01/aaa.hb',
@@ -952,6 +970,37 @@ void main() {
     ], reason: 'a file already gone is not a problem');
     expect(publisher.files('build-2026-11-01'), ['locked.hb']);
     expect(publisher.files('sources-2026-11-01'), isEmpty);
+  });
+
+  test('a file that the catalog refers to is not deleted by hand', () async {
+    final result = await run([offer('aaa')]);
+    final archive = parseCommentariesLock(
+      jsonEncode({
+        'lop': {
+          'url': '$_release/commentaries/lop-2026-12-23.zip',
+          'sha256': 'a',
+          'version': '2026-12-23',
+          'published': '2026-12-24',
+          'withdrawn': <String>[],
+        },
+      }),
+    );
+    final used = usedAssets(result.index, result.lock, archive);
+    expect(used, {
+      (release: 'build-2026-11-01', asset: 'aaa-2026-09-01.hb'),
+      (release: 'sources-2026-11-01', asset: 'aaa-2026-09-01_usfm.zip'),
+      (release: 'commentaries', asset: 'lop-2026-12-23.zip'),
+    });
+
+    final problems = await applyDeletions(
+      [...used, (release: 'build-2026-11-01', asset: 'old.hb')],
+      publisher,
+      used: used,
+    );
+
+    expect(publisher.deletes, ['build-2026-11-01/old.hb']);
+    expect(problems, hasLength(3));
+    expect(problems, everyElement(contains('still in use')));
   });
 
   test('transient upload failure is retried', () async {

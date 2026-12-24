@@ -14,6 +14,10 @@ import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
 import 'package:catalog_builder/src/catalog/sources_lock.dart';
+import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
+import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/commentary/commentary_publish.dart';
+import 'package:catalog_builder/src/commentary/withdrawal_check.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
@@ -77,6 +81,10 @@ const _usage =
     '[--accept-new-source]\n'
     '  dart run catalog_builder:build --crosswire <module> <out.hb> '
     '[--accept-new-source]\n'
+    '  dart run catalog_builder:build --commentary <zip> <out.hb>\n'
+    '  dart run catalog_builder:build --publish-commentary <zip> [--csv <csv>] '
+    '[--dry-run]\n'
+    '  dart run catalog_builder:build --check-withdrawal <id>\n'
     '  dart run catalog_builder:build --edition <dir> <out.hb>\n'
     '  dart run catalog_builder:build --author <id> <zip> <out.hb>';
 
@@ -84,9 +92,9 @@ const _defaultCsv = 'https://ebible.org/Scriptures/translations.csv';
 
 final _datedId = RegExp(r'^(.+)-\d{4}-\d{2}-\d{2}$');
 
-/// Список удалений, которые ждут следующего прогона: пишется рядом
-/// с указателем и коммитится с ним.
-const pendingDeletionsPath = 'sources/pending-deletions.json';
+// Сколько ждать архив и модуль толкования: это десятки мегабайт, а команды
+// запускает человек со своей сетью.
+const _largeFile = Duration(minutes: 15);
 
 /// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
 /// `--crosswire <module> <out.hb>` — путь модуля; первое лежит под
@@ -96,6 +104,11 @@ const crosswireOutKey = '--crosswire <out.hb>';
 /// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
 /// `--edition <dir> <out.hb>` — путь модуля; первое лежит под `--edition`.
 const editionOutKey = '--edition <out.hb>';
+
+/// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
+/// `--commentary <zip> <out.hb>` — путь модуля; первое лежит под
+/// `--commentary`.
+const commentaryOutKey = '--commentary <out.hb>';
 
 /// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
 /// `--author <id> <zip> <out.hb>` — путь архива автора; первое лежит под
@@ -112,10 +125,10 @@ typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
 
 /// Разбирает аргументы [args] сборки: ключи со значениями, флаги
 /// `--dry-run`, `--allow-mass-withdrawal` и `--accept-new-source` (значение —
-/// пустая строка), повторяемый `--rebuild <id>`, `--crosswire` и `--edition`
-/// с двумя значениями (второе — под [crosswireOutKey] и [editionOutKey]),
-/// `--author` с тремя (второе и третье — под [authorZipKey]
-/// и [authorOutKey]);
+/// пустая строка), повторяемый `--rebuild <id>`, `--crosswire`, `--edition`
+/// и `--commentary` с двумя значениями (второе — под [crosswireOutKey],
+/// [editionOutKey] и [commentaryOutKey]), `--author` с тремя (второе
+/// и третье — под [authorZipKey] и [authorOutKey]);
 /// незнакомый ключ, ключ без значения, повтор другого ключа, id `--rebuild`
 /// не по [translationIdPattern] или `--rebuild-before` не датой `YYYY-MM-DD` —
 /// `null`.
@@ -130,6 +143,8 @@ CliOptions? parseCliOptions(List<String> args) {
     '--rebuild-before',
     '--apply-deletions',
     '--openbible',
+    '--publish-commentary',
+    '--check-withdrawal',
   };
   const flags = {'--dry-run', '--allow-mass-withdrawal', '--accept-new-source'};
   final options = <String, String>{};
@@ -145,6 +160,9 @@ CliOptions? parseCliOptions(List<String> args) {
     } else if (key == '--edition' && i + 2 < args.length) {
       options[key] = args[++i];
       options[editionOutKey] = args[++i];
+    } else if (key == '--commentary' && i + 2 < args.length) {
+      options[key] = args[++i];
+      options[commentaryOutKey] = args[++i];
     } else if (key == '--author' && i + 3 < args.length) {
       options[key] = args[++i];
       options[authorZipKey] = args[++i];
@@ -205,6 +223,35 @@ final class _Cli {
     if (edition != null) {
       return rebuild.isEmpty && options.length == 2
           ? _edition(edition, options[editionOutKey]!)
+          : _badArguments();
+    }
+    final commentary = options['--commentary'];
+    if (commentary != null) {
+      return rebuild.isEmpty && options.length == 2
+          ? _commentary(commentary, options[commentaryOutKey]!)
+          : _badArguments();
+    }
+    final published = options['--publish-commentary'];
+    if (published != null) {
+      return rebuild.isEmpty &&
+              options.keys.every(
+                (key) => const {
+                  '--publish-commentary',
+                  '--csv',
+                  '--dry-run',
+                }.contains(key),
+              )
+          ? _publishCommentary(
+              published,
+              options['--csv'] ?? _defaultCsv,
+              options.containsKey('--dry-run'),
+            )
+          : _badArguments();
+    }
+    final withdrawal = options['--check-withdrawal'];
+    if (withdrawal != null) {
+      return rebuild.isEmpty && options.length == 1
+          ? _checkWithdrawal(withdrawal)
           : _badArguments();
     }
     final author = options['--author'];
@@ -328,6 +375,74 @@ final class _Cli {
     }
   }
 
+  // Модуль из архива толкования [zip] в [outPath]: ничего не выкладывает.
+  int _commentary(String zip, String outPath) {
+    try {
+      final outcome = buildCommentary(
+        File(zip).readAsBytesSync(),
+        outPath,
+        now: DateTime.now().toUtc(),
+      );
+      _out.writeln(outcome.summary());
+
+      return 0;
+    } on Exception catch (e) {
+      _err.writeln('commentary not built: $e');
+
+      return 1;
+    }
+  }
+
+  // Выкладывает архив толкования [zip] и пишет его в `sources/`; id переводов
+  // eBible берёт из таблицы [csv].
+  Future<int> _publishCommentary(String zip, String csv, bool dryRun) async {
+    final fetcher = HttpFetcher(timeout: _largeFile);
+    try {
+      return await publishCommentary(
+        zip,
+        fetcher: fetcher,
+        publisher: GhPublisher(),
+        root: Directory.current,
+        readTable: () => _readCsv(csv, fetcher),
+        now: DateTime.now().toUtc(),
+        dryRun: dryRun,
+        out: _out,
+        err: _err,
+      );
+    } finally {
+      fetcher.close();
+    }
+  }
+
+  // Закончено ли изъятие книг из толкования [id]; только читает.
+  Future<int> _checkWithdrawal(String id) async {
+    final fetcher = HttpFetcher(timeout: _largeFile);
+    try {
+      final problems = await checkWithdrawal(
+        id,
+        root: Directory.current,
+        fetcher: fetcher,
+        run: Process.run,
+      );
+      for (final problem in problems) {
+        _err.writeln(problem);
+      }
+      _out.writeln(
+        problems.isEmpty
+            ? 'the withdrawal from $id is complete'
+            : 'the withdrawal from $id is not complete',
+      );
+
+      return problems.isEmpty ? 0 : 1;
+    } on Exception catch (e) {
+      _err.writeln('cannot check the withdrawal: $e');
+
+      return 1;
+    } finally {
+      fetcher.close();
+    }
+  }
+
   // Модуль автора [id] из его архива [zip] в [outPath]: ничего
   // не выкладывает. Числа букв книг — для `letters` файла настроек.
   int _author(String id, String zip, String outPath) {
@@ -407,12 +522,8 @@ final class _Cli {
       final authors = scanAuthors(Directory.current);
       final result = await runCatalogBuild(
         translations: translations,
-        previous:
-            _readJson('index/index.json', CatalogIndex.parse) ??
-            CatalogIndex.empty(),
-        lock:
-            _readJson('sources/sources.lock.json', SourcesLock.parse) ??
-            const SourcesLock({}),
+        previous: _readIndex(),
+        lock: _readSources(),
         overrides:
             _readJson('overrides.json', Overrides.parse) ?? const Overrides(),
         fonts:
@@ -426,6 +537,7 @@ final class _Cli {
         brokenEditions: editions.broken,
         editionDigests:
             _readJson(editionsLockPath, parseEditionsLock) ?? const {},
+        commentaries: _readCommentaries(),
         // Модули авторов — настройки `authors/<id>.json`, отпечатки —
         // в том же файле, что у изданий.
         authors: authors.authors,
@@ -515,17 +627,30 @@ final class _Cli {
     }
   }
 
-  // Удаляет файлы выпусков из списка [path] через `gh release`.
+  CatalogIndex _readIndex() =>
+      _readJson('index/index.json', CatalogIndex.parse) ?? CatalogIndex.empty();
+
+  SourcesLock _readSources() =>
+      _readJson('sources/sources.lock.json', SourcesLock.parse) ??
+      const SourcesLock({});
+
+  Map<String, CommentarySource> _readCommentaries() =>
+      _readJson(commentariesLockPath, parseCommentariesLock) ?? const {};
+
+  // Удаляет файлы выпусков из списка [path] через `gh release`, кроме тех,
+  // на которые ещё ссылается каталог в этой папке.
   Future<int> _applyDeletions(String path) async {
     final List<ReleaseAsset> deletions;
+    final Set<ReleaseAsset> used;
     try {
       deletions = parseDeletions(File(path).readAsStringSync());
+      used = usedAssets(_readIndex(), _readSources(), _readCommentaries());
     } on Exception catch (e) {
       _err.writeln('cannot read $path: $e');
 
       return 1;
     }
-    final problems = await applyDeletions(deletions, GhPublisher());
+    final problems = await applyDeletions(deletions, GhPublisher(), used: used);
     for (final problem in problems) {
       _err.writeln(problem);
     }

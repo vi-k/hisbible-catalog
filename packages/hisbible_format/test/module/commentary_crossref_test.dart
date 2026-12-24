@@ -66,6 +66,43 @@ void main() {
     expect(module.comments(9999, 1), isEmpty);
   });
 
+  test('a commentary may carry a preface', () {
+    final path = '${dir.path}/Com.commentaries.hb';
+    ModuleWriter.create(path, _commentaries)
+      ..addPreface(IntroKind.article, 'Почему не все книги')
+      ..addPreface(IntroKind.paragraph, 'Срок охраны')
+      ..addPreface(IntroKind.item, 'Матфей')
+      ..addPreface(IntroKind.article, 'Об издании')
+      ..addPreface(IntroKind.paragraph, 'Издание')
+      ..addComment(500, 3, 1, 'x')
+      ..finish();
+
+    expect(checkModuleFile(path), isNull);
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    expect(module.prefaceArticles(), const [
+      PrefaceArticle('Почему не все книги', [
+        Intro(1, IntroKind.paragraph, 'Срок охраны'),
+        Intro(2, IntroKind.item, 'Матфей'),
+      ]),
+      PrefaceArticle('Об издании', [Intro(4, IntroKind.paragraph, 'Издание')]),
+    ]);
+
+    final plain = '${dir.path}/plain.commentaries.hb';
+    ModuleWriter.create(plain, _commentaries)
+      ..addComment(500, 3, 1, 'x')
+      ..finish();
+    final without = CommentaryModule.open(plain);
+    addTearDown(without.close);
+    expect(without.prefaceArticles(), isEmpty);
+
+    // Таблица `intros` без столбца — негодный файл, как у Библии.
+    sqlite3.open(plain)
+      ..execute('CREATE TABLE intros (book TEXT, position INTEGER)')
+      ..close();
+    expect(checkModuleFile(plain), const MissingColumn('intros', 'kind'));
+  });
+
   test('writes and reads cross references', () {
     final path = '${dir.path}/OB.crossreferences.hb';
     const low = CrossRef(
@@ -173,5 +210,12 @@ void main() {
       throwsStateError,
     );
     expect(() => writer.addVerse(500, 1, 1, 'x'), throwsStateError);
+    expect(
+      () => writer.addIntro(500, IntroKind.paragraph, 'x'),
+      throwsStateError,
+    );
+    final refs = ModuleWriter.create('${dir.path}/OB.hb', _crossrefs);
+    addTearDown(refs.abort);
+    expect(() => refs.addPreface(IntroKind.paragraph, 'x'), throwsStateError);
   });
 }

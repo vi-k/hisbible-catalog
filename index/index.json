@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "modules": [
     {
       "id": "aai",
@@ -24939,6 +24939,32 @@
       "generator": "catalog_builder 0.4.0"
     },
     {
+      "id": "rusrob",
+      "type": "bible",
+      "source": "edition",
+      "abbreviation": "РОБ",
+      "name": "Русская Открытая Библия",
+      "description": "Современный русский перевод, сделанный от Синодального: 66 книг без неканонических. Распространяется по лицензии CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Деление на абзацы наше, по Синодальному изданию: в исходнике его нет. Опечатки, кавычки и тире исправлены, счёт стихов приведён к Синодальному: что изменено — в статье «Исправления». Исходник — на Door43.",
+      "language": "ru",
+      "languageName": "русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "CC-BY-SA-4.0",
+      "copyright": "© Russian Open Bible Committee и Door43 World Missions Community. Лицензия Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). Текст изменён: исправлены опечатки и набор, добавлены абзацы, счёт стихов приведён к Синодальному.",
+      "books": {
+        "ot": 39,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 7487488,
+      "sha256": "189d4493ce400cb6b0ff59de0508c8ae13a59901fe0fcf7d67c0d146cbc55731",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-24/rusrob-2026-12-24.hb",
+      "version": "2026-12-24",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
       "id": "russyn",
       "type": "bible",
       "source": "edition",
@@ -31019,6 +31045,32 @@
       "sha256": "25ca694f15200a5594b5e86eae58109d1fec1e210203f1b39bfb4a94e9d51e07",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/vieovcb-2025-06-25.15.hb",
       "version": "2025-06-25.15",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "vinokurov-lxx",
+      "type": "bible",
+      "source": "author",
+      "abbreviation": "Винокуров LXX",
+      "name": "Литературный перевод Ветхого Завета с греческого (Септуагинта)",
+      "description": "Перевод по изданию Ральфса. 3 Ездры переведена с латинского: греческий оригинал утрачен. Даниил и Товит даны в двух редакциях, Сусанна и Вил в «ДанLXX» — по Феодотиону. Автор запрещает обучать модели ИИ на этом переводе: https://www.bible.in.ua/underl/SUPP/use.htm\nВ некоторых главах порядок или счёт стихов другой (Исх 36–39, 3 Цар 7, Дан 4 и 6 и ещё в нескольких), поэтому параллельный перевод, ссылки и толкования могут там попасть в другой стих.\nИсточник: https://www.bible.in.ua/underl/",
+      "language": "ru",
+      "languageName": "Русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "CC-BY-NC-4.0",
+      "copyright": "(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0",
+      "books": {
+        "ot": 39,
+        "nt": 0,
+        "dc": 16
+      },
+      "size": 20893696,
+      "sha256": "a930b5e8a68704da8804c0be413322ea5d831d584684b10f404ca2428578bf26",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-24/vinokurov-lxx-2026-12-24.hb",
+      "version": "2026-12-24",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },

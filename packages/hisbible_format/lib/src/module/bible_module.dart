@@ -7,6 +7,7 @@ import 'package:hisbible_format/src/markup/markup_parser.dart';
 import 'package:hisbible_format/src/markup/plain_text.dart';
 import 'package:hisbible_format/src/module/module_check.dart';
 import 'package:hisbible_format/src/module/module_meta.dart';
+import 'package:hisbible_format/src/module/preface.dart';
 import 'package:hisbible_format/src/module/schema.dart';
 import 'package:hisbible_format/src/module_type.dart';
 import 'package:hisbible_format/src/problems.dart';
@@ -564,63 +565,10 @@ final class BibleModule {
   /// [IntroKind.author] — автор своей статьи, а не её часть.
   ///
   /// Пусто, если предисловия нет.
-  List<PrefaceArticle> prefaceArticles() {
-    final articles = <PrefaceArticle>[];
-    String? title;
-    String? author;
-    var parts = <Intro>[];
-    var opened = false;
-    void close() {
-      if (opened || parts.isNotEmpty || author != null) {
-        articles.add(
-          PrefaceArticle(title, List.unmodifiable(parts), author: author),
-        );
-      }
-    }
+  List<PrefaceArticle> prefaceArticles() => prefaceArticlesOf(preface());
 
-    for (final part in preface()) {
-      switch (part.kind) {
-        case IntroKind.article:
-          close();
-          title = part.text;
-          author = null;
-          parts = [];
-          opened = true;
-        case IntroKind.author:
-          author = part.text;
-        case IntroKind.title ||
-            IntroKind.paragraph ||
-            IntroKind.item ||
-            IntroKind.bookTitle ||
-            IntroKind.bookSubtitle:
-          parts.add(part);
-      }
-    }
-    close();
-
-    return articles;
-  }
-
-  List<Intro> _introsOf(String code) {
-    if (!_hasIntros) {
-      return const [];
-    }
-
-    return [
-      for (final row in _db.select(
-        'SELECT position, kind, text FROM intros WHERE book = ? '
-        'ORDER BY position',
-        [code],
-      ))
-        if ((
-              row.columnAt(0),
-              introKindOfValue(row.columnAt(1)),
-              row.columnAt(2),
-            )
-            case (final int position, final IntroKind kind, final String text))
-          Intro(position, kind, text),
-    ];
-  }
+  List<Intro> _introsOf(String code) =>
+      _hasIntros ? readIntros(_db, code) : const [];
 
   /// Метки кусков главы вместо номеров: ключ куска → метка.
   ///
