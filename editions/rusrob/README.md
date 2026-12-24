@@ -26,7 +26,10 @@ translation do not endorse it.
   ones are covered by a range with one verse in it (Leviticus 14:56, Joshua 6:26
   and others). The edition gives the verses their Synodal numbers. In Jonah,
   1:17 becomes 2:1, and the last verse, which the source has twice, stands once;
-  Acts 19:41 is the end of 19:40. No other text is dropped.
+  Acts 19:41 is the end of 19:40. No other text is dropped. In 44 places
+  a sentence or a part of one stood under the number of the neighbouring verse
+  (Exodus 6:30, 3 Kingdoms 15:17, Colossians 1:3 and others): the verse now
+  begins where the Synodal one does. The words are the same.
 - **Paragraphs.** The source has none. The paragraphs are those of the Synodal
   edition of this catalog (`editions/russyn`), except five that would break
   a sentence of this translation (1 Chronicles 4:38 and 23:27, Isaiah 28:16,
@@ -43,7 +46,8 @@ translation do not endorse it.
   other epistles, and «Четвертая книга Царств» gets its `ё`.
 
 Every change of the text has a row in `CHANGES.md`: first the corrections with
-their reasons, then the verses where only quotation marks and dashes changed.
+their reasons, then the verses that begin in another place, then the verses
+where only quotation marks and dashes changed.
 `spelling.tsv` is empty.
 
 ## What stays as in the source
@@ -52,9 +56,10 @@ their reasons, then the verses where only quotation marks and dashes changed.
   as in the Synodal Bible, and in 16:25–27, as in the English one.
 - Square brackets, mostly in 3 Kingdoms (1 Kings), mark the words that the
   Synodal Bible adds from the Septuagint.
-- Ten quotation marks have no pair, because the end or the beginning of the
+- Fifteen quotation marks have no pair, because the end or the beginning of the
   speech is not clear: Psalm 44:2, Isaiah 30:1, 45:1, 48:16 and 49:1, Jeremiah
-  25:3, 25:32 and 46:3, Micah 7:20, Revelation 11:1.
+  4:11, 4:27, 9:7, 25:3, 25:8, 25:32 and 46:3, Micah 7:20, Habakkuk 2:2,
+  Revelation 11:1.
 - 1 Kingdoms (1 Samuel) 6:21 breaks off in the source: «Придите и». The edition
   puts an ellipsis there and adds no words.
 
