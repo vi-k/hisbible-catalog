@@ -461,6 +461,18 @@ void main() {
       );
       expect(result.index.modules, isEmpty);
       expect(publisher.uploads, hasLength(uploads));
+
+      // Модулю CrossWire id оставлен и тогда, когда его ещё нет в указателе.
+      const crosswire = 'crosswire-clarke';
+      final lock = file(commentariesLockPath);
+      lock.writeAsStringSync(
+        lock.readAsStringSync().replaceAll('"$_id"', '"$crosswire"'),
+      );
+      expect(
+        (await run(24)).report.failed[crosswire]!.join(),
+        contains('a CrossWire module'),
+      );
+      expect(publisher.uploads, hasLength(uploads));
     });
 
     test('a private archive in the lock is not built', () async {
