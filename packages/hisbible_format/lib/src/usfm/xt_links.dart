@@ -291,6 +291,8 @@ List<MarkupNode> _resolveNode(
       return [StyledSpan(style, walk(children))];
     case TaggedWord(:final children, :final strong, :final morph):
       return [TaggedWord(walk(children), strong: strong, morph: morph)];
+    case GlossedText(:final children, :final gloss):
+      return [GlossedText(walk(children), gloss: gloss)];
     case TextRun() ||
         FootnoteRef() ||
         LineBreak() ||

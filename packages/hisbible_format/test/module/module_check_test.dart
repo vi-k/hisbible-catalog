@@ -194,10 +194,10 @@ void main() {
 
     final newer = fixture('newer.hb');
     sqlite3.open(newer)
-      ..execute('PRAGMA user_version = 3')
+      ..execute('PRAGMA user_version = ${formatVersion + 1}')
       ..close();
-    expect(checkModuleFile(newer), const NewerFormat(3));
-    expect(openProblem(newer), const NewerFormat(3));
+    expect(checkModuleFile(newer), const NewerFormat(formatVersion + 1));
+    expect(openProblem(newer), const NewerFormat(formatVersion + 1));
 
     final nameless = fixture('nameless.hb');
     sqlite3.open(nameless)

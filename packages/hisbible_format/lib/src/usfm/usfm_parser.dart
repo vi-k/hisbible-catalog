@@ -712,6 +712,16 @@ List<MarkupNode> _renumber(
         if (inner.done) {
           return (nodes: out, done: true);
         }
+      case GlossedText(:final children, :final gloss):
+        final inner = _trimEnd(children);
+        if (inner.nodes.isEmpty) {
+          out.removeAt(i);
+        } else {
+          out[i] = GlossedText(inner.nodes, gloss: gloss);
+        }
+        if (inner.done) {
+          return (nodes: out, done: true);
+        }
       case TaggedWord(:final children, :final strong, :final morph):
         final inner = _trimEnd(children);
         if (inner.nodes.isEmpty) {

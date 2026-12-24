@@ -144,7 +144,77 @@ void main() {
     expect(db.select('PRAGMA application_id').single.columnAt(0), 1214857833);
     expect(db.select('PRAGMA user_version').single.columnAt(0), 2);
     expect(formatApplicationId, 1214857833);
-    expect(formatVersion, 2);
+    expect(baseFormatVersion, 2);
+    expect(formatVersion, 3);
+    expect(readModuleFormat(path), 2);
+  });
+
+  test('a module with word glosses gets format 3', () {
+    const meta = ModuleMeta(
+      type: ModuleType.bible,
+      abbreviation: 'TST',
+      name: 'Test Bible',
+      language: 'en',
+      direction: WritingDirection.ltr,
+      script: 'Grek',
+      extraScripts: ['Ethi', 'Copt'],
+    );
+    ModuleWriter.create(path, meta)
+      ..addBook(
+        number: 10,
+        shortName: 'Gen',
+        longName: 'Genesis',
+        scheme: VerseScheme.eng,
+      )
+      ..addVerse(10, 1, 1, 'a &lt;g t')
+      ..addVerse(10, 1, 2, '<g t="word">λόγος</g>')
+      ..finish();
+
+    expect(readModuleFormat(path), 3);
+    expect(checkModuleFile(path), isNull);
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.meta.extraScripts, ['Ethi', 'Copt']);
+    expect(module.meta, meta);
+    expect(meta.copyWith(abbreviation: 'B').extraScripts, ['Ethi', 'Copt']);
+    expect(parseMarkup(module.chapter(10, 1).last.text), [
+      const GlossedText([TextRun('λόγος')], gloss: 'word'),
+    ]);
+  });
+
+  test('glosses of a heading, an intro and a footnote raise the format', () {
+    void book(void Function(ModuleWriter) add) {
+      final writer =
+          ModuleWriter.create(
+              path,
+              const ModuleMeta(
+                type: ModuleType.bible,
+                abbreviation: 'TST',
+                name: 'Test Bible',
+                language: 'en',
+                direction: WritingDirection.ltr,
+              ),
+            )
+            ..addBook(
+              number: 10,
+              shortName: 'Gen',
+              longName: 'Genesis',
+              scheme: VerseScheme.eng,
+            )
+            ..addVerse(10, 1, 1, 'a');
+      add(writer);
+      writer.finish();
+    }
+
+    const text = '<g t="word">λόγος</g>';
+    book((w) => w.addHeading(10, 1, 1, HeadingKind.section, 1, text));
+    expect(readModuleFormat(path), 3);
+    book((w) => w.addIntro(10, IntroKind.paragraph, text));
+    expect(readModuleFormat(path), 3);
+    book((w) => w.addFootnote(1, 10, 1, 1, FootnoteKind.note, 'a', text));
+    expect(readModuleFormat(path), 3);
+    book((_) {});
+    expect(readModuleFormat(path), 2);
   });
 
   test('reads and writes the citation of a translation', () {

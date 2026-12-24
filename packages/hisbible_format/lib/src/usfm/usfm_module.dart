@@ -1123,6 +1123,7 @@ void _collectNotes(List<MarkupNode> nodes, Set<int> ids) {
         ids.add(id);
       case StyledSpan(:final children) ||
           TaggedWord(:final children) ||
+          GlossedText(:final children) ||
           CrossrefLink(:final children):
         _collectNotes(children, ids);
       case TextRun() ||
@@ -1160,6 +1161,10 @@ List<MarkupNode> _shiftNotes(List<MarkupNode> nodes, int offset) {
           _shiftNotes(children, offset),
           strong: strong,
           morph: morph,
+        ),
+        GlossedText(:final children, :final gloss) => GlossedText(
+          _shiftNotes(children, offset),
+          gloss: gloss,
         ),
         TextRun() ||
         LineBreak() ||

@@ -21,6 +21,7 @@ final class ModuleMeta {
     required this.direction,
     this.citation,
     this.script,
+    this.extraScripts = const [],
     this.license = 'unknown',
     this.copyright,
     this.description,
@@ -73,6 +74,11 @@ final class ModuleMeta {
       direction: direction,
       citation: _filled(values['citation']),
       script: _filled(values['script']),
+      extraScripts: List.unmodifiable(
+        (values['extra_scripts'] ?? '')
+            .split(RegExp(r'\s+'))
+            .where((code) => code.isNotEmpty),
+      ),
       license: license == null || license.isEmpty ? 'unknown' : license,
       copyright: _filled(values['copyright']),
       description: _filled(values['description']),
@@ -106,6 +112,7 @@ final class ModuleMeta {
     'direction',
     'citation',
     'script',
+    'extra_scripts',
     'license',
     'copyright',
     'description',
@@ -143,6 +150,10 @@ final class ModuleMeta {
 
   /// Письменность ISO 15924 (`Cyrl`, `Hebr`): `script`.
   final String? script;
+
+  /// Письменности ISO 15924, которые встречаются в тексте кроме [script]:
+  /// `extra_scripts`, через пробел. Читателю нужны шрифты и для них.
+  final List<String> extraScripts;
 
   /// Лицензия (`PD`, `CC-BY-4.0`, `redistributable`, `unknown`): `license`.
   final String license;
@@ -199,6 +210,7 @@ final class ModuleMeta {
       'direction': direction.name,
       'citation': ?_filled(citation),
       'script': ?_filled(script),
+      'extra_scripts': ?_filled(extraScripts.join(' ')),
       'license': license,
       'copyright': ?_filled(copyright),
       'description': ?_filled(description),
@@ -231,6 +243,7 @@ final class ModuleMeta {
     direction: direction,
     citation: citation,
     script: script,
+    extraScripts: extraScripts,
     license: license,
     copyright: copyright,
     description: description,
