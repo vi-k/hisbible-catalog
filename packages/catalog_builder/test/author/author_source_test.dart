@@ -142,4 +142,30 @@ void main() {
     expect(authorDigest(first, 'aa'), isNot(authorDigest(first, 'bb')));
     expect(authorDigest(first, 'aa'), isNot(authorDigest(second, 'aa')));
   });
+
+  // The card shows the description as written here, line by line: the terms
+  // the author asked for, the warning about verse numbers, the address.
+  test('the catalog carries what the author and the reader were promised', () {
+    final (:authors, :broken) = scanAuthors(Directory('../..'));
+
+    expect(broken, isEmpty);
+    final source = authors.singleWhere((a) => a.id == 'vinokurov-lxx');
+    expect(source.books, hasLength(55));
+    expect(source.license, 'CC-BY-NC-4.0');
+    expect(
+      source.copyright,
+      '(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0',
+    );
+    expect(source.description.split('\n'), [
+      allOf(
+        contains('Автор запрещает обучать модели ИИ на этом переводе'),
+        endsWith('https://www.bible.in.ua/underl/SUPP/use.htm'),
+      ),
+      allOf(
+        startsWith('В некоторых главах порядок или счёт стихов другой'),
+        endsWith('могут там попасть в другой стих.'),
+      ),
+      'Источник: https://www.bible.in.ua/underl/',
+    ]);
+  });
 }
