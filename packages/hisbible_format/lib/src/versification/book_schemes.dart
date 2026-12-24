@@ -43,6 +43,7 @@ final class BookSchemes {
     this.inDanielLxx = const {},
     this.lastVerses = const {},
     this.secondChapters = const {},
+    this.unloaded = const {},
   });
 
   /// Какие из книг Сусанны (325) и Вила (345) модуль держит главами 13 и 14
@@ -113,10 +114,23 @@ final class BookSchemes {
   /// стоит Ис 26, а не другая песнь.
   final Map<int, Set<int>> secondChapters;
 
+  /// Книги сборника, назначенные переводу, которого нет в загруженных;
+  /// у модуля — пусто.
+  ///
+  /// Текста у такой книги нет, но место в ней остаётся в ней: другая книга
+  /// с тем же текстом — чужой выбор, и надпись «не загружен» назвала бы
+  /// не тот перевод.
+  final Set<int> unloaded;
+
   /// Есть ли у модуля глава места [chapter] второй книги [book]; у прочих
   /// книг — всегда ложь.
   bool holdsSecond(int book, int chapter) =>
       secondChapters[book]?.contains(chapter) ?? false;
+
+  /// Остаётся ли место главы [chapter] второй книги [book] в ней: глава есть
+  /// ([holdsSecond]) или книга назначена и не загружена ([unloaded]).
+  bool keepsSecond(int book, int chapter) =>
+      unloaded.contains(book) || holdsSecond(book, chapter);
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;

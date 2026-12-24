@@ -205,4 +205,17 @@ void main() {
       expect(found.of(danielLxx), VerseScheme.eng);
     }
   });
+
+  test('a second book of a missing translation keeps its places', () {
+    const schemes = BookSchemes(
+      secondChapters: {
+        245: {1},
+      },
+      unloaded: {171},
+    );
+    expect(schemes.holdsSecond(171, 5), isFalse);
+    expect(schemes.keepsSecond(171, 5), isTrue);
+    expect(schemes.keepsSecond(245, 1), isTrue);
+    expect(schemes.keepsSecond(245, 5), isFalse);
+  });
 }
