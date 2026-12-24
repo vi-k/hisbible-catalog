@@ -21,10 +21,12 @@ void main() {
     // Пишутся номером: версии приложения без этих книг в справочнике кода
     // USFM не знают и книгу пропустили бы.
     for (final (number, code, usfm) in [
+      (71, 'H71', 'JDB'),
       (171, 'H171', 'TBS'),
       (235, 'H235', 'PSS'),
       (245, 'H245', 'ODA'),
       (341, 'H341', null),
+      (810, 'H810', null),
     ]) {
       expect(BookCatalog.codeOf(number), code);
       expect(BookCatalog.numberOfCode(code), number);
@@ -32,6 +34,10 @@ void main() {
         expect(BookCatalog.numberOfCode(usfm), number);
       }
     }
+  });
+
+  test('Enoch of USFM is not read: its count of chapters is another', () {
+    expect(BookCatalog.numberOfCode('ENO'), isNull);
   });
 
   test('numeric codes of books with a SIL code or out of range are null', () {

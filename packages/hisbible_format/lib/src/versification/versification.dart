@@ -124,10 +124,20 @@ final class Versification {
     return book == null ? null : VerseRef(book, ref.$2, ref.$3);
   }
 
+  /// Есть ли у второй книги [book] пара — основная книга, чей текст она
+  /// повторяет: у вторых Судей, Товита, Даниила и у Од. У Псалмов Соломона,
+  /// Еноха и у книг не из [BookSchemes.secondBooks] её нет.
+  bool hasPairs(int book) => _pairs.toMain.containsKey(book);
+
+  /// Свой ли у каждого издания книги [book] счёт глав и стихов: тогда место
+  /// в ней из другого файла — другой стих. Таков Енох (810): в одном издании
+  /// 20 глав, обычно их 108.
+  static bool ownCount(int book) => book == 810;
+
   /// Место основной книги, которому отвечает каноническое место [ref] второй
-  /// (второй Даниил и Товит, Оды); у прочих книг, у Оды 14 и у стиха Од после
-  /// песни — `null`. Стих до начала песни — её первый стих: выбор главы даёт
-  /// стих 1, а Ода 5 начинается с 9-го.
+  /// (вторые Судьи, Товит и Даниил, Оды); у прочих книг, у Оды 14 и у стиха
+  /// Од после песни — `null`. Стих до начала песни — её первый стих: выбор
+  /// главы даёт стих 1, а Ода 5 начинается с 9-го.
   VerseRef? mainPlaceOf(VerseRef ref) {
     final found = _nearest(_pairs.toMain[ref.book], ref);
     final strict = ref.book == odesBook;
@@ -693,7 +703,14 @@ final class _VrsTable {
 
   // Книги без кода SIL в справочнике, о которых таблицы всё же говорят
   // (`second_books_vrs.dart`).
-  static const _secondCodes = {171: 'TBS', 235: 'PSS', 245: 'ODA', 341: 'DNX'};
+  static const _secondCodes = {
+    71: 'JDB',
+    171: 'TBS',
+    235: 'PSS',
+    245: 'ODA',
+    341: 'DNX',
+    810: 'ENX',
+  };
   static final _secondBooks = {
     for (final MapEntry(:key, :value) in _secondCodes.entries) value: key,
   };

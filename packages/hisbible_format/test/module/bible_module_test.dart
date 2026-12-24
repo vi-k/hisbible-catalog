@@ -455,6 +455,39 @@ void main() {
     expect(schemes.holdsSecond(20, 15), isFalse);
   });
 
+  test('a number written for a name gives way to the catalog name', () {
+    List<(String, String)> names(String language) {
+      final file = '${dir.path}/numbers-$language.hb';
+      writeBibleFixture(
+        file,
+        meta: ModuleMeta(
+          type: ModuleType.bible,
+          abbreviation: 'NUM',
+          name: 'Numbers',
+          language: language,
+          direction: WritingDirection.ltr,
+        ),
+        books: const [
+          FixtureBook(71, 'Суд(В)', longName: 'Судей'),
+          FixtureBook(810, '810', longName: '810'),
+          FixtureBook(999, '999', longName: '999'),
+        ],
+        verses: const {(71, 1, 1): 'а', (810, 1, 1): 'б', (999, 1, 1): 'в'},
+      );
+      final module = BibleModule.open(file);
+      addTearDown(module.close);
+
+      return [for (final b in module.books) (b.shortName, b.longName)];
+    }
+
+    expect(names('ru'), [
+      ('Суд(В)', 'Судей'),
+      ('Енох', 'Енох'),
+      ('999', '999'),
+    ]);
+    expect(names('en')[1], ('1En', '1 Enoch'));
+  });
+
   test('schemes name Susanna and Bel held by the second Daniel', () {
     Set<int> homes(String name, Map<(int, int, int), String> verses) {
       final file = '${dir.path}/$name.hb';
