@@ -56,7 +56,8 @@ final class Versification {
   static final Versification standard = Versification.fromVrs(
     {
       VerseScheme.eng:
-          '$engDeuteroVrs\n$engSplitVrs\n$engVrs\n$engDeuteroLengths',
+          '$engDeuteroVrs\n$engSplitVrs\n$_engFixed\n$engSameVerseVrs\n'
+          '$engDeuteroLengths',
       VerseScheme.org: orgVrs,
       VerseScheme.rso:
           '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
@@ -71,6 +72,15 @@ final class Versification {
       VerseScheme.rsc: splitDirectVrs,
       VerseScheme.vul: splitDirectVrs,
     },
+  );
+
+  // Послание Иеремии по-английски сверено с греческим стих за стихом
+  // (`engDeuteroVrs`), и строка SIL стих в стих остаётся только местом:
+  // связью она отдала бы стиху ссылки соседнего.
+  static final String _engFixed = _fixed(
+    engVrs,
+    'BAR 6:1-73 = LJE 1:1-73',
+    'BAR 6:1-73 ~ LJE 1:1-73',
   );
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
@@ -376,6 +386,201 @@ final class Versification {
     });
   }
 
+  /// Стихи схемы [to], которые делят текст со стихом [ref] схемы [from]: все,
+  /// а не первый, как у [toCanonical] и [fromCanonical]. Откр 13:1
+  /// Синодального — английские 12:18 и 13:1.
+  ///
+  /// Отвечает только связями: стих входит в ответ, когда о нём говорит строка
+  /// таблицы или когда номера равны и строк нет ни у того, ни у другого.
+  /// Просто совпавший номер — не связь: английский Ис 64:1 — не тот текст,
+  /// что Ис 64:2 Синодального, хотя через общий счёт они и встречаются.
+  /// Строка с `~` — место, а не связь. Стих без связей отвечает пусто; куда
+  /// он открывается, говорят [toCanonical] и [fromCanonical].
+  ///
+  /// Стихи сопоставляются через общий стих — еврейский или греческий, в чью
+  /// нумерацию ведут таблицы. Если его делят несколько стихов с обеих сторон,
+  /// каждая сторона делит его поровну и к [ref] относятся стихи, чья доля
+  /// пересекается с его долей. У текста с двумя адресами (Послание Иеремии —
+  /// и своя книга, и Варух 6) в ответе стихи обоих. Начала глав (стих 0)
+  /// и места за концом главы, о которых таблица молчит, в ответ не входят.
+  /// Стихи одной книги идут по порядку.
+  ///
+  /// Молитва Манассии идёт по домам [manasseh] у [from] и [toManasseh]
+  /// у [to], какими бы ни были схемы.
+  List<VerseRef> versesIn(
+    VerseRef ref,
+    VerseScheme from,
+    VerseScheme to, {
+    ManassehHome manasseh = ManassehHome.book,
+    ManassehHome toManasseh = ManassehHome.book,
+  }) {
+    final code = _VrsTable._mappedCode(ref.book);
+    if (code == null || ref.verse == 0) {
+      return const [];
+    }
+    final verse = (code, ref.chapter, ref.verse);
+    final prayer = _prayerVersesIn(verse, from, manasseh, toManasseh);
+    final found =
+        prayer ??
+        {
+          for (final place in _versesIn(verse, from, to))
+            if (_inChapter(to, place)) place,
+        };
+    final byBook = <String, List<_SilRef>>{};
+    for (final place in found) {
+      (byBook[place.$1] ??= []).add(place);
+    }
+
+    return [
+      for (final MapEntry(key: code, value: places) in byBook.entries)
+        if (BookCatalog.bySilCode(code)?.number case final book?)
+          for (final (_, chapter, verse) in places..sort(_byPlace))
+            VerseRef(book, chapter, verse),
+    ];
+  }
+
+  // Есть ли такой стих в схеме: о нём говорит строка её таблицы (издания
+  // бывают длиннее, как Тов 10:13 у Брентона) или он не дальше конца главы;
+  // книга без длин в её файле не проверяется.
+  bool _inChapter(VerseScheme scheme, _SilRef place) {
+    final (code, chapter, verse) = place;
+    final table = _tables[scheme]!;
+    final lasts = table.lastVerses[code];
+
+    return lasts == null ||
+        verse <= (lasts[chapter] ?? 0) ||
+        table.forward.containsKey(place);
+  }
+
+  Set<_SilRef> _versesIn(_SilRef verse, VerseScheme from, VerseScheme to) {
+    final source = _tables[from]!;
+    final target = _tables[to]!;
+    final found = <_SilRef>{};
+    if (from.inFiles && to.inFiles) {
+      for (final common in source.rightsOf(verse)) {
+        final addresses = _addressesOf(common);
+        found.addAll(
+          _shares(
+            verse,
+            {for (final address in addresses) ...source.leftsOf(address)},
+            {for (final address in addresses) ...target.leftsOf(address)},
+          ),
+        );
+      }
+
+      return found;
+    }
+    // Таблицы греческого порядка ведут сразу в канон: общий стих — его.
+    final canonical = from.inFiles
+        ? _versesIn(verse, from, VerseScheme.eng)
+        : source.rightsOf(verse);
+    for (final common in canonical) {
+      found.addAll(
+        _shares(
+          verse,
+          from.inFiles
+              ? _versesIn(common, VerseScheme.eng, from)
+              : source.leftsOf(common),
+          to.inFiles
+              ? _versesIn(common, VerseScheme.eng, to)
+              : target.leftsOf(common),
+        ),
+      );
+    }
+
+    return found;
+  }
+
+  // Песнь трёх отроков в общем счёте — и книга S3Y (`vul`), и Дан 3:24–90
+  // греческого Даниила (`rso`, `eng`): строки `eng` сводят эти два адреса.
+  Set<_SilRef> _addressesOf(_SilRef common) {
+    if (common.$1 != 'S3Y' && common.$1 != 'DAG') {
+      return {common};
+    }
+    final daniel = common.$1 == 'S3Y' ? _eng.rightsOf(common) : [common];
+
+    return {
+      common,
+      ...daniel,
+      for (final place in daniel)
+        if (place.$1 == 'DAG') ..._eng.leftsOf(place),
+    };
+  }
+
+  // Стихи [target], чья доля общего стиха пересекается с долей [verse]:
+  // стихи [source] той же книги делят его поровну, и стихи каждой книги
+  // [target] — тоже поровну.
+  static Iterable<_SilRef> _shares(
+    _SilRef verse,
+    Iterable<_SilRef> source,
+    Iterable<_SilRef> target,
+  ) sync* {
+    final own = [
+      for (final place in source)
+        if (place.$1 == verse.$1 && place.$3 > 0) place,
+    ]..sort(_byPlace);
+    final at = own.indexOf(verse);
+    if (at < 0) {
+      return;
+    }
+    for (final code in {for (final place in target) place.$1}) {
+      final theirs = [
+        for (final place in target)
+          if (place.$1 == code && place.$3 > 0) place,
+      ]..sort(_byPlace);
+      for (final (i, place) in theirs.indexed) {
+        if (i * own.length < (at + 1) * theirs.length &&
+            at * theirs.length < (i + 1) * own.length) {
+          yield place;
+        }
+      }
+    }
+  }
+
+  // Порядок стихов одной книги.
+  static int _byPlace(_SilRef a, _SilRef b) =>
+      a.$2 == b.$2 ? a.$3.compareTo(b.$3) : a.$2.compareTo(b.$2);
+
+  // То же для Молитвы Манассии: общий стих — стих книги MAN, а стихи — по
+  // домам молитвы. [verse] не из молитвы — `null`.
+  Set<_SilRef>? _prayerVersesIn(
+    _SilRef verse,
+    VerseScheme from,
+    ManassehHome home,
+    ManassehHome toHome,
+  ) {
+    final (code, chapter, _) = verse;
+    final in37 = _prayerPlace(verse, from, home);
+    if (in37 == null && code != _VrsTable.manasseh) {
+      return null;
+    }
+    final commons = in37 == null ? [verse] : _rso.prayer.rightsOf(in37);
+    Iterable<_SilRef> placesOf(_SilRef common, {required int? chapter}) => [
+      if (chapter == null)
+        common
+      else
+        for (final (code, _, verse) in _rso.prayer.leftsOf(common))
+          if (code == _VrsTable.chronicles)
+            (code, chapter, chapter == 36 ? verse + _chronicles36Last : verse),
+    ];
+
+    return {
+      for (final common in commons)
+        ..._shares(
+          verse,
+          placesOf(common, chapter: in37 == null ? null : chapter),
+          placesOf(
+            common,
+            chapter: switch (toHome) {
+              ManassehHome.book => null,
+              ManassehHome.chronicles36 => 36,
+              ManassehHome.chronicles37 => 37,
+            },
+          ),
+        ),
+    };
+  }
+
   /// Переводит место [ref] Библии со схемами [schemes] в каноническую
   /// схему: по схеме его главы ([BookSchemes.ofChapter]), Молитва Манассии —
   /// по [BookSchemes.manasseh].
@@ -644,12 +849,29 @@ final class Versification {
     VerseScheme from,
     ManassehHome home,
   ) {
+    final inRso = _prayerPlace(ref, from, home);
+    if (inRso == null) {
+      return null;
+    }
+
+    return _rso.prayer.forward[inRso] ??
+        (inRso.$3 == 0 ? (_VrsTable.manasseh, 1, 0) : null);
+  }
+
+  // Место [ref] Молитвы Манассии в 2 Пар схемы [from] у перевода с домом
+  // молитвы [home] — как 2 Пар 37 таблицы `rso`; `null` — не в молитве.
+  static _SilRef? _prayerPlace(
+    _SilRef ref,
+    VerseScheme from,
+    ManassehHome home,
+  ) {
     final (code, chapter, verse) = ref;
     if (code != _VrsTable.chronicles) {
       return null;
     }
     final synodal = from == VerseScheme.rsc || from == VerseScheme.rso;
-    final inRso = switch (chapter) {
+
+    return switch (chapter) {
       36
           when verse > _chronicles36Last &&
               (synodal || home == ManassehHome.chronicles36) =>
@@ -658,12 +880,6 @@ final class Versification {
         ref,
       _ => null,
     };
-    if (inRso == null) {
-      return null;
-    }
-
-    return _rso.prayerForward[inRso] ??
-        (inRso.$3 == 0 ? (_VrsTable.manasseh, 1, 0) : null);
   }
 
   // Место книги MAN в 2 Пар по дому молитвы [home]; `null` — дом
@@ -679,7 +895,7 @@ final class Versification {
           ? (_VrsTable.chronicles, 36, _chronicles36Last + 1)
           : (_VrsTable.chronicles, 37, 0);
     }
-    final in37 = _rso.prayerInverse[original];
+    final in37 = _rso.prayer.inverse[original];
     if (in37 == null) {
       return null;
     }
@@ -933,51 +1149,99 @@ final class Versification {
   }
 }
 
+/// Соответствия мест: куда ведёт каждое и какие делят текст.
+final class _Pairs {
+  /// Место слева → место справа.
+  final Map<_SilRef, _SilRef> forward = {};
+
+  /// Место справа → место слева.
+  final Map<_SilRef, _SilRef> inverse = {};
+
+  // Связи: все места другой стороны, с которыми место делит текст. Пусто —
+  // строки о месте есть, но все с `~`.
+  final Map<_SilRef, List<_SilRef>> _rights = {};
+  final Map<_SilRef, List<_SilRef>> _lefts = {};
+
+  // Книги, из которых строки ведут в место справа.
+  final Map<_SilRef, Set<String>> _sources = {};
+
+  /// Стихи справа, с которыми делит текст стих слева [left].
+  List<_SilRef> rightsOf(_SilRef left) =>
+      _rights[left] ?? (_isSame(left) ? [left] : const []);
+
+  /// Стихи слева, с которыми делит текст стих справа [right].
+  List<_SilRef> leftsOf(_SilRef right) => [
+    ...?_lefts[right],
+    if (_isSame(right)) right,
+  ];
+
+  // Один ли это стих слева и справа, раз номер тот же: строк о нём нет.
+  // Строка из другой книги не в счёт: она даёт тексту второй адрес, как
+  // `BAR 6:1 = LJE 1:1`, а своя книга остаётся сама собой.
+  bool _isSame(_SilRef place) =>
+      !_rights.containsKey(place) &&
+      _sources[place]?.contains(place.$1) != true;
+
+  // Пары [from] и [to] по индексу; лишние стихи длинной стороны идут
+  // к последнему стиху короткой. Туда — первый стих, обратно — первый
+  // источник, но источник со стихом 0 уступает источнику с ненулевым.
+  // [linked] — делят ли стихи текст: у строки с `~` — нет.
+  void _add(List<_SilRef> from, List<_SilRef> to, {required bool linked}) {
+    final count = from.length > to.length ? from.length : to.length;
+    for (var i = 0; i < count; i++) {
+      final a = from[i < from.length ? i : from.length - 1];
+      final b = to[i < to.length ? i : to.length - 1];
+      forward.putIfAbsent(a, () => b);
+      final known = inverse[b];
+      if (known == null || (known.$3 == 0 && a.$3 != 0)) {
+        inverse[b] = a;
+      }
+      final rights = _rights[a] ??= [];
+      final lefts = _lefts[b] ??= [];
+      (_sources[b] ??= {}).add(a.$1);
+      if (linked && !rights.contains(b)) {
+        rights.add(b);
+        lefts.add(a);
+      }
+    }
+  }
+}
+
 /// Разобранный файл `.vrs`.
+///
+/// Строка `A = B` — стихи делят текст. Строка `A ~ B` — своя: у стиха здесь
+/// нет текста на другой стороне, и он только открывается на соседнем.
 final class _VrsTable {
-  _VrsTable._(
-    this.lastVerses,
-    this.forward,
-    this.inverse,
-    this.prayerForward,
-    this.prayerInverse,
-  );
+  _VrsTable._(this.lastVerses, this._pairs, this.prayer);
 
   factory _VrsTable.parse(String text) {
     final lastVerses = <String, Map<int, int>>{};
-    final forward = <_SilRef, _SilRef>{};
-    final inverse = <_SilRef, _SilRef>{};
-    final prayerForward = <_SilRef, _SilRef>{};
-    final prayerInverse = <_SilRef, _SilRef>{};
+    final pairs = _Pairs();
+    final prayer = _Pairs();
     for (final raw in text.split('\n')) {
       final line = raw.split('#').first.trim();
       if (line.isEmpty) {
         continue;
       }
-      final sides = line.split('=');
+      final linked = !line.contains('~');
+      final sides = line.split(linked ? '=' : '~');
       if (sides.length == 1) {
         _parseBook(line, raw, lastVerses);
         continue;
       }
       if (sides.length != 2) {
-        throw FormatException('Строка .vrs с двумя «=»', raw);
+        throw FormatException('Строка .vrs с двумя «=» или «~»', raw);
       }
       final from = _parseSide(sides[0], raw);
       final to = _parseSide(sides[1], raw);
       if (from.first.$1 == chronicles && to.first.$1 == manasseh) {
-        _pair(from, to, prayerForward, prayerInverse);
+        prayer._add(from, to, linked: linked);
       } else if (!_skipped(from.first.$1, to.first.$1)) {
-        _pair(from, to, forward, inverse);
+        pairs._add(from, to, linked: linked);
       }
     }
 
-    return _VrsTable._(
-      lastVerses,
-      forward,
-      inverse,
-      prayerForward,
-      prayerInverse,
-    );
+    return _VrsTable._(lastVerses, pairs, prayer);
   }
 
   /// Код SIL 2 Паралипоменон.
@@ -1034,38 +1298,22 @@ final class _VrsTable {
   /// Последние стихи глав: код книги → глава → стих.
   final Map<String, Map<int, int>> lastVerses;
 
-  /// Место схемы → еврейская нумерация.
-  final Map<_SilRef, _SilRef> forward;
-
-  /// Еврейская нумерация → место схемы.
-  final Map<_SilRef, _SilRef> inverse;
+  final _Pairs _pairs;
 
   /// Карта молитвы: 2 Пар 37 → Молитва Манассии (строки `2CH = MAN`).
-  final Map<_SilRef, _SilRef> prayerForward;
+  final _Pairs prayer;
 
-  /// Карта молитвы обратно: Молитва Манассии → 2 Пар 37.
-  final Map<_SilRef, _SilRef> prayerInverse;
+  /// Место схемы → еврейская нумерация.
+  Map<_SilRef, _SilRef> get forward => _pairs.forward;
 
-  // Пары [from] и [to] по индексу; лишние стихи длинной стороны идут
-  // к последнему стиху короткой. Туда — первый стих, обратно — первый
-  // источник, но источник со стихом 0 уступает источнику с ненулевым.
-  static void _pair(
-    List<_SilRef> from,
-    List<_SilRef> to,
-    Map<_SilRef, _SilRef> forward,
-    Map<_SilRef, _SilRef> inverse,
-  ) {
-    final count = from.length > to.length ? from.length : to.length;
-    for (var i = 0; i < count; i++) {
-      final a = from[i < from.length ? i : from.length - 1];
-      final b = to[i < to.length ? i : to.length - 1];
-      forward.putIfAbsent(a, () => b);
-      final known = inverse[b];
-      if (known == null || (known.$3 == 0 && a.$3 != 0)) {
-        inverse[b] = a;
-      }
-    }
-  }
+  /// Еврейская нумерация → место схемы.
+  Map<_SilRef, _SilRef> get inverse => _pairs.inverse;
+
+  /// Стихи еврейской нумерации, с которыми делит текст стих схемы [verse].
+  List<_SilRef> rightsOf(_SilRef verse) => _pairs.rightsOf(verse);
+
+  /// Стихи схемы, с которыми делит текст стих еврейской нумерации [verse].
+  List<_SilRef> leftsOf(_SilRef verse) => _pairs.leftsOf(verse);
 
   // Пара — две разные книги: строки 2CH = 2CH остаются.
   static bool _skipped(String a, String b) =>

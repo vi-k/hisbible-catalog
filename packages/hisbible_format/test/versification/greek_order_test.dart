@@ -28,9 +28,15 @@ List<VerseRef> _verses(String code, String text) {
   ];
 }
 
-typedef _Row = ({VerseRef verse, List<VerseRef> own, List<VerseRef> part});
+typedef _Row = ({
+  VerseRef verse,
+  List<VerseRef> own,
+  List<VerseRef> part,
+  List<VerseRef> absent,
+});
 
-/// Строки таблицы `tool/greek_order/<name>.tsv`: места без скобок и в скобках.
+/// Строки таблицы `tool/greek_order/<name>.tsv`: места без скобок, в круглых
+/// и в квадратных.
 List<_Row> _rows(String name) {
   final code = name.split('.').first;
   final found = <_Row>[];
@@ -40,17 +46,24 @@ List<_Row> _rows(String name) {
     }
     final cells = line.split('\t');
     final left = _verses(code, cells[0]);
-    final match = RegExp(r'^([^(]*)(?:\(([^)]*)\))?$').firstMatch(cells[1])!;
+    final match = RegExp(r'^([^([]*)(?:\(([^)]*)\))? ?(?:\[([^\]]*)\])?$')
+        .firstMatch(cells[1])!;
     final own = _verses(code, match[1]!);
     final part = _verses(code, match[2] ?? '');
+    final absent = _verses(code, match[3] ?? '');
     if (left.length == 1) {
-      found.add((verse: left.single, own: own, part: part));
+      found.add((verse: left.single, own: own, part: part, absent: absent));
     } else {
-      if (own.length != left.length || part.isNotEmpty) {
+      if (own.length != left.length || part.isNotEmpty || absent.isNotEmpty) {
         throw FormatException('Диапазоны разной длины', line);
       }
       for (var i = 0; i < left.length; i++) {
-        found.add((verse: left[i], own: [own[i]], part: const []));
+        found.add((
+          verse: left[i],
+          own: [own[i]],
+          part: const [],
+          absent: const [],
+        ));
       }
     }
   }
@@ -97,10 +110,10 @@ void main() {
 
     group('$code ${scheme.name}:', () {
       test('every verse goes where the table says', () {
-        for (final (:verse, :own, :part) in rows) {
+        for (final (:verse, :own, :part, :absent) in rows) {
           expect(
             vs.toCanonical(verse, scheme),
-            [...own, ...part].first,
+            [...own, ...part, ...absent].first,
             reason: '$verse',
           );
         }
@@ -108,19 +121,19 @@ void main() {
 
       test('and back to the verse that names it', () {
         final back = <VerseRef, VerseRef>{};
-        for (final (:verse, :own, part: _) in rows) {
+        for (final (:verse, :own, part: _, absent: _) in rows) {
           // Первое место стиха — его собственное; прочие — вслед за ним.
           if (own.isNotEmpty) {
             back.putIfAbsent(own.first, () => verse);
           }
         }
-        for (final (:verse, :own, part: _) in rows) {
+        for (final (:verse, :own, part: _, absent: _) in rows) {
           for (final place in own.skip(1)) {
             back.putIfAbsent(place, () => verse);
           }
         }
-        for (final (:verse, own: _, :part) in rows) {
-          for (final place in part) {
+        for (final (:verse, own: _, :part, :absent) in rows) {
+          for (final place in [...part, ...absent]) {
             back.putIfAbsent(place, () => verse);
           }
         }
@@ -129,11 +142,55 @@ void main() {
         });
       });
 
+      test('it shares its text with what the table names, not in []', () {
+        final holders = <VerseRef, Set<VerseRef>>{};
+        for (final (:verse, :own, :part, :absent) in rows) {
+          // Начало главы — не стих и связей не имеет.
+          if (verse.verse == 0) {
+            continue;
+          }
+          final places = {...own, ...part};
+          expect(
+            vs.versesIn(verse, scheme, VerseScheme.eng).toSet(),
+            containsAll(places),
+            reason: '$verse',
+          );
+          expect(
+            vs
+                .versesIn(verse, scheme, VerseScheme.eng)
+                .toSet()
+                .intersection(absent.toSet().difference(places)),
+            isEmpty,
+            reason: '$verse',
+          );
+          for (final place in places) {
+            (holders[place] ??= {}).add(verse);
+          }
+          for (final place in absent) {
+            holders[place] ??= {};
+          }
+        }
+        holders.forEach((place, verses) {
+          expect(
+            vs
+                .versesIn(place, VerseScheme.eng, scheme)
+                .where((verse) => verse.book == rows.first.verse.book)
+                .toSet(),
+            verses,
+            reason: '$place',
+          );
+        });
+      });
+
       // Глава набора ведёт только в главы набора, и обратно; каждый стих
       // этих глав общего счёта назван в таблице.
       test('the set of chapters is closed', () {
         final named = {
-          for (final (verse: _, :own, :part) in rows) ...[...own, ...part],
+          for (final (verse: _, :own, :part, :absent) in rows) ...[
+            ...own,
+            ...part,
+            ...absent,
+          ],
         };
         final verses = {for (final row in rows) row.verse};
         final lasts = <(int, int), int>{};
@@ -171,7 +228,7 @@ void main() {
       test('the lengths of its chapters are known', () {
         final book = BookCatalog.numberOfCode(code)!;
         final lasts = <int, int>{};
-        for (final (:verse, own: _, part: _) in rows) {
+        for (final (:verse, own: _, part: _, absent: _) in rows) {
           if (verse.verse > (lasts[verse.chapter] ?? 0)) {
             lasts[verse.chapter] = verse.verse;
           }
