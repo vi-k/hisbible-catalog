@@ -186,6 +186,71 @@ void main() {
     expect(readModuleMeta(path).version, '2026-12-23.4');
   });
 
+  test('the preface goes into the module as articles', () {
+    buildCommentary(
+      commentaryZip(
+        {'PSA': _psalms},
+        about: {
+          'preface': [
+            {
+              'title': 'Почему не все книги',
+              'parts': [
+                {'kind': 'paragraph', 'text': 'Срок < 70 лет & права'},
+                {'kind': 'item', 'text': 'Псалтирь'},
+              ],
+            },
+          ],
+        },
+      ),
+      path,
+      now: now,
+    );
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    final article = module.prefaceArticles().single;
+    expect(article.title, 'Почему не все книги');
+    expect(
+      [for (final p in article.parts) (p.kind, plainText(parseMarkup(p.text)))],
+      [
+        (IntroKind.paragraph, 'Срок < 70 лет & права'),
+        (IntroKind.item, 'Псалтирь'),
+      ],
+    );
+
+    for (final wrong in <Object?>[
+      'text',
+      [
+        {'title': 'Т', 'parts': <Object?>[]},
+      ],
+      [
+        {
+          'title': 'Т',
+          'parts': [
+            {'kind': 'article', 'text': 'x'},
+          ],
+        },
+      ],
+      [
+        {
+          'title': ' ',
+          'parts': [
+            {'kind': 'item', 'text': 'x'},
+          ],
+        },
+      ],
+    ]) {
+      expect(
+        () => buildCommentary(
+          commentaryZip({'PSA': _psalms}, about: {'preface': wrong}),
+          p.join(dir.path, 'wrong.hb'),
+          now: now,
+        ),
+        fails('preface'),
+        reason: '$wrong',
+      );
+    }
+  });
+
   test('a private module does not claim to be from the catalog', () {
     (String?, String?) mark(Map<String, Object?> about) {
       buildCommentary(

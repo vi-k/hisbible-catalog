@@ -264,8 +264,9 @@ const String prefaceBookCode = 'FRT';
 /// Таблица `intros`: вступления книг и предисловие модуля (строки
 /// с книгой [prefaceBookCode]).
 ///
-/// Необязательная, только у Библии: в [tablesOf] её нет, писатель создаёт её
-/// при первом вступлении, читатель смотрит, есть ли она в файле.
+/// Необязательная: у Библии — вступления и предисловие, у толкований —
+/// только предисловие. В [tablesOf] её нет, писатель создаёт её при первом
+/// вступлении, читатель смотрит, есть ли она в файле.
 const SchemaTable introsTable = (
   name: 'intros',
   columns: ['book', 'position', 'kind', 'text'],
@@ -417,21 +418,26 @@ List<SchemaTable> tablesOf(ModuleType type, {int version = formatVersion}) =>
       ModuleType.crossReferences => const [metaTable, crossrefsTable],
     };
 
-/// Необязательные таблицы Библии версии формата [version]: `intros`,
-/// `verse_labels`, `verse_numbers` и `chapter_schemes`.
-List<SchemaTable> optionalBibleTablesOf(int version) => version == 1
-    ? const [
+/// Необязательные таблицы модуля типа [type] версии формата [version]:
+/// у Библии `intros`, `verse_labels`, `verse_numbers` и `chapter_schemes`,
+/// у толкований `intros`.
+List<SchemaTable> optionalTablesOf(ModuleType type, int version) =>
+    switch (type) {
+      ModuleType.bible when version == 1 => const [
         introsTable,
         verseLabelsTableV1,
         verseNumbersTableV1,
         chapterSchemesTable,
-      ]
-    : const [
+      ],
+      ModuleType.bible => const [
         introsTable,
         verseLabelsTable,
         verseNumbersTable,
         chapterSchemesTable,
-      ];
+      ],
+      ModuleType.commentaries => const [introsTable],
+      ModuleType.crossReferences => const [],
+    };
 
 /// Индексы модуля типа [type]; создаются после записи данных.
 List<String> indexesOf(ModuleType type) => switch (type) {

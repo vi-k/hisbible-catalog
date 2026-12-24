@@ -164,6 +164,9 @@ CommentaryOutcome buildCommentary(
   final part = File('$outPath.part')..parent.createSync(recursive: true);
   final writer = ModuleWriter.create(part.path, meta);
   try {
+    for (final (kind, text) in about.preface) {
+      writer.addPreface(kind, text);
+    }
     for (final article in articles) {
       writer.addComment(
         article.book,
@@ -228,6 +231,7 @@ final class _About {
     required this.books,
     required this.text,
     required this.private,
+    required this.preface,
   });
 
   factory _About.parse(List<int>? bytes) {
@@ -294,7 +298,49 @@ final class _About {
       books: books.cast<String, int>(),
       text: text,
       private: private,
+      preface: _prefaceOf(root['preface']),
     );
+  }
+
+  // Предисловие `preface`: статьи с названием и частями, текст — простой,
+  // разметки в нём нет. Поля нет — пусто.
+  static List<(IntroKind, String)> _prefaceOf(Object? value) {
+    const kinds = {
+      'title': IntroKind.title,
+      'paragraph': IntroKind.paragraph,
+      'item': IntroKind.item,
+    };
+    Never wrong() => throw const FormatException(
+      '$commentaryAboutFile: preface is not a list of articles, each with '
+      'a title and parts',
+    );
+    String text(Object? value) => value is String && value.trim().isNotEmpty
+        ? writeMarkup([TextRun(value.trim())])
+        : wrong();
+    if (value == null) {
+      return const [];
+    }
+    if (value is! List<Object?>) {
+      wrong();
+    }
+    final parts = <(IntroKind, String)>[];
+    for (final article in value) {
+      if (article case {'title': final Object? title, 'parts': [_, ...]}) {
+        parts.add((IntroKind.article, text(title)));
+        for (final part in article['parts']! as List<Object?>) {
+          if (part case {'kind': final String kind, 'text': final Object? own}
+              when kinds.containsKey(kind)) {
+            parts.add((kinds[kind]!, text(own)));
+          } else {
+            wrong();
+          }
+        }
+      } else {
+        wrong();
+      }
+    }
+
+    return parts;
   }
 
   final String id;
@@ -304,6 +350,7 @@ final class _About {
   final Map<String, int> books;
   final Map<String, String> text;
   final bool private;
+  final List<(IntroKind, String)> preface;
 
   ModuleMeta meta(DateTime now, String? version) => ModuleMeta(
     type: ModuleType.commentaries,

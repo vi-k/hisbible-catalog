@@ -243,7 +243,10 @@ It holds:
   its articles. An optional `withdrawn` lists the codes of the books removed
   from the commentary. An optional `private: true` marks an archive that must
   not be published: `--commentary` builds it as a user's own file, without
-  `catalog` and `catalog_id`, and `--publish-commentary` refuses it;
+  `catalog` and `catalog_id`, and `--publish-commentary` refuses it. An optional `preface` is a list of
+  articles about the commentary, `{"title": text, "parts": [{"kind":
+  "title" | "paragraph" | "item", "text": text}]}`, in plain text: the module
+  shows them in its card;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
   verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
   verse 0 on the chapter; `e` is there only for a range.

@@ -57,7 +57,7 @@ CREATE TABLE headings (
   text TEXT NOT NULL,            -- markup without <p/>, <l/>, <tr/> and <td/>
   PRIMARY KEY (book, chapter, verse, part, position)
 ) WITHOUT ROWID;
-CREATE TABLE intros (            -- optional, bible only
+CREATE TABLE intros (            -- optional, bible; commentaries: FRT only
   book TEXT NOT NULL,            -- book code, or FRT for the preface
   position INTEGER NOT NULL,     -- order in the book, from 0
   kind TEXT NOT NULL,            -- title | paragraph | item | article | author
@@ -112,7 +112,7 @@ Tables by module type:
 | type | tables |
 |---|---|
 | `bible` | `meta`, `books`, `verses`, `headings`, `footnotes`; optionally `intros`, `verse_labels`, `verse_numbers`, `chapter_schemes` |
-| `commentaries` | `meta`, `comments` |
+| `commentaries` | `meta`, `comments`; optionally `intros` |
 | `crossreferences` | `meta`, `crossrefs` |
 
 Notes:
@@ -241,6 +241,9 @@ Notes:
   `<tr/>` and `<td/>`; a table ends with its part, and a reader that does not
   draw tables in the preface treats the tags as "Markup" says. A book
   introduction has no tables.
+- A commentary may have a preface too: its `intros` holds only rows with `book`
+  `FRT`, without footnotes, links to places and tables. A reader of an earlier
+  version ignores the table.
 - Footnotes of the preface are rows of `footnotes` with `book` `FRT`,
   `chapter` 0 and `verse` 0; the `<f id>` in the preface refers to them. Their
   `id` differs from the ids of footnotes of books. A reader that does not know

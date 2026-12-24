@@ -14,9 +14,10 @@ const int _notADatabase = 26;
 ///
 /// Проверяются подпись и версия формата, обязательные ключи `meta`, таблицы
 /// типа модуля и их столбцы по версии файла (у Библии ещё необязательных
-/// `intros`, `verse_labels`, `verse_numbers` и `chapter_schemes`, если они
-/// есть), а у Библии — хотя бы один стих книги из `books`; у толкований
-/// и ссылок — хотя бы одна запись с известной книгой.
+/// `intros`, `verse_labels`, `verse_numbers` и `chapter_schemes`,
+/// а у толкований `intros`, если они есть), а у Библии — хотя бы один стих
+/// книги из `books`; у толкований и ссылок — хотя бы одна запись с известной
+/// книгой.
 /// В файле только таблицы и их индексы, иначе — [UnsupportedSchemaObject]
 /// до любого запроса к `meta`. У Библии глава больше [maxChapterNumber],
 /// стих больше [maxVerseNumber] или `verse_end` больше `verse` больше чем
@@ -51,16 +52,14 @@ ModuleProblem? checkModuleFile(String path) {
     }
     // Необязательные таблицы: старый читатель их пропускает, а этот
     // проверяет столбцы, только если таблица есть.
-    if (meta.type == ModuleType.bible) {
-      for (final table in optionalBibleTablesOf(version)) {
-        final columns = _columnsOf(db, table.name);
-        if (columns.isEmpty) {
-          continue;
-        }
-        for (final column in table.columns) {
-          if (!columns.contains(column)) {
-            return MissingColumn(table.name, column);
-          }
+    for (final table in optionalTablesOf(meta.type, version)) {
+      final columns = _columnsOf(db, table.name);
+      if (columns.isEmpty) {
+        continue;
+      }
+      for (final column in table.columns) {
+        if (!columns.contains(column)) {
+          return MissingColumn(table.name, column);
         }
       }
     }
