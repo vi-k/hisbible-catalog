@@ -281,8 +281,8 @@ withdrawn one: readers may still have that module. The index does not say what
 a withdrawn module was, so to bring back a commentary take its entry out of
 `withdrawn` in `index/index.json` by hand. It also refuses a version that is
 not newer than the recorded one (`.10` comes after `.9`), and an archive whose
-`withdrawn` lacks a book the recorded one named. To bring such a book back on purpose, take its code out of the lock
-first. The former archive goes to
+`withdrawn` lacks a book the recorded one named. To bring such a book back on
+purpose, take its code out of the lock first. The former archive goes to
 `sources/pending-deletions.json`. A published archive is never replaced: a
 changed one needs a new `version`. If the command fails halfway, run it again.
 Then commit and push `sources/`. `--dry-run` uploads and writes nothing.
@@ -290,9 +290,8 @@ Then commit and push `sources/`. `--dry-run` uploads and writes nothing.
 The catalog run builds the module after the editions and by their rules: it
 does not count toward `--limit`; the module is rebuilt when the sha256 of its
 archive or its `withdrawn` differ from those in the digest of
-`sources/editions.lock.json`, when its id is
-given to `--rebuild`, or when it was built before `--rebuild-before` or by
-another version of the builder; one that fails to build keeps its index entry
+`sources/editions.lock.json`, when its id is given to `--rebuild`, or when it
+was built before `--rebuild-before` or by another version of the builder; one that fails to build keeps its index entry
 and is reported as an edition not built, with exit code 3. The version of the
 module is the version of the archive, or the next revision of the previous
 module when that has the same date or a later one. A commentary whose id

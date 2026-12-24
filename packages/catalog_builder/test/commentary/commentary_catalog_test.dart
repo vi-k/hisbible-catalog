@@ -7,6 +7,7 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../author/author_fixture.dart' show authorJson, writeAuthor;
 import '../catalog/catalog_run_test.dart'
     show FakeFetcher, FakePublisher, regenerated;
 import 'commentary_fixture.dart';
@@ -393,13 +394,22 @@ void main() {
         ..writeAsStringSync('{');
       await refused("an author's translation");
       author.deleteSync();
+      final settings = writeAuthor(root, authorJson()..['id'] = _id, name: _id);
+      expect(scanAuthors(root).broken, isEmpty);
+      await refused("an author's translation");
+      settings.deleteSync();
 
-      await refused(
-        'a translation of eBible.org',
-        rows: '$_id,rus,T,False,True,2022-11-25,1,0,0,ltr\n',
-      );
+      const row = '$_id,rus,T,False,True,2022-11-25,1,0,0,ltr\n';
+      await refused('a translation of eBible.org', rows: row);
 
       expect(await publish(zip), 0, reason: '$err');
+
+      // Тот же архив ещё раз: чей id, проверяется и у записанного.
+      err.clear();
+      expect(await publish(zip, rows: row), 1);
+      expect('$err', contains('belongs to a translation of eBible.org'));
+      expect(await publish(zip), 0);
+      expect(publisher.uploads, hasLength(1));
     });
 
     test('no table of translations, no publishing', () async {
@@ -528,6 +538,40 @@ void main() {
       expect(fourth.deletions, isEmpty);
       expect(publisher.uploads, hasLength(uploads));
       expect(catalogExitCode(fourth.report), redRunExitCode);
+    });
+
+    test('a module with the id of a commentary is not lost', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      final own = entry(await run(24));
+      final uploads = publisher.uploads.length;
+      // Противоречивый указатель: два модуля с одним id, в любом порядке.
+      for (final modules in [
+        [own, ..._foreignIndex.modules],
+        [..._foreignIndex.modules, own],
+      ]) {
+        final index = CatalogIndex(
+          format: catalogIndexFormat,
+          catalog: 'hisbible',
+          name: 'HisBible',
+          updated: '2026-12-01',
+          modules: modules,
+        );
+
+        expect(
+          commentaryIdHolder(
+            _id,
+            index: index,
+            editionIds: const {},
+            authorIds: const {},
+            tableIds: const {},
+          ),
+          'a module of ebible in the index',
+        );
+        file('index/index.json').writeAsStringSync(index.toJson());
+        final result = await run(25);
+        expect(result.report.failed[_id]!.join(), contains('of ebible'));
+        expect(publisher.uploads, hasLength(uploads));
+      }
     });
 
     test('an id of a withdrawn module is not taken', () async {

@@ -60,6 +60,31 @@ Future<int> publishCommentary(
     out.writeln(built.summary());
     final sha256 = crypto.sha256.convert(bytes).toString();
 
+    final indexFile = File(p.join(root.path, 'index', 'index.json'));
+    final editions = scanEditions(root);
+    final authors = scanAuthors(root);
+    final holder = commentaryIdHolder(
+      id,
+      index: indexFile.existsSync()
+          ? CatalogIndex.parse(indexFile.readAsStringSync())
+          : CatalogIndex.empty(),
+      editionIds: {
+        for (final edition in editions.editions) edition.id,
+        ...editions.broken.keys,
+      },
+      authorIds: {
+        for (final author in authors.authors) author.id,
+        ...authors.broken.keys,
+      },
+      tableIds: {
+        for (final row in parseTranslationsCsv(await readTable()))
+          row.translationId,
+      },
+    );
+    if (holder != null) {
+      throw FormatException('the id $id belongs to $holder');
+    }
+
     final lockFile = File(p.join(root.path, commentariesLockPath));
     final lock = lockFile.existsSync()
         ? parseCommentariesLock(lockFile.readAsStringSync())
@@ -93,31 +118,6 @@ Future<int> publishCommentary(
         );
       }
     }
-    final indexFile = File(p.join(root.path, 'index', 'index.json'));
-    final editions = scanEditions(root);
-    final authors = scanAuthors(root);
-    final holder = commentaryIdHolder(
-      id,
-      index: indexFile.existsSync()
-          ? CatalogIndex.parse(indexFile.readAsStringSync())
-          : CatalogIndex.empty(),
-      editionIds: {
-        for (final edition in editions.editions) edition.id,
-        ...editions.broken.keys,
-      },
-      authorIds: {
-        for (final author in authors.authors) author.id,
-        ...authors.broken.keys,
-      },
-      tableIds: {
-        for (final row in parseTranslationsCsv(await readTable()))
-          row.translationId,
-      },
-    );
-    if (holder != null) {
-      throw FormatException('the id $id belongs to $holder');
-    }
-
     final asset = commentaryAsset(id, version);
     if (dryRun) {
       out.writeln('would upload $commentaryRelease/$asset');

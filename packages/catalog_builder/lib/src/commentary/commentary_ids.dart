@@ -12,7 +12,8 @@ const commentarySource = 'commentary';
 /// модули CrossWire, издания [editionIds], модули авторов [authorIds],
 /// переводы eBible [tableIds] и записи указателя [index] — отозванные тоже:
 /// модуль с этим id уже стоит у читателей, и толкование пришло бы им его
-/// обновлением. Толкование, которое уже в указателе, держит id само. Чем был
+/// обновлением. Толкование, которое уже в указателе, держит id само — если
+/// рядом нет чужой записи с тем же id. Чем был
 /// отозванный модуль, указатель не помнит, поэтому отказ получает
 /// и отозванное толкование: чтобы его вернуть, запись убирают
 /// из `withdrawn` руками.
@@ -26,19 +27,20 @@ String? commentaryIdHolder(
   if (isCrosswireCatalogId(id)) {
     return 'a CrossWire module';
   }
-  final source = index.modules
-      .where((module) => module.id == id)
-      .firstOrNull
-      ?.source;
-  if (source == commentarySource) {
+  final sources = {
+    for (final module in index.modules)
+      if (module.id == id) module.source,
+  };
+  if (sources.length == 1 && sources.single == commentarySource) {
     return null;
   }
+  final foreign = sources.difference({commentarySource}).firstOrNull;
 
   return switch (id) {
     _ when editionIds.contains(id) => 'an edition',
     _ when authorIds.contains(id) => "an author's translation",
     _ when tableIds.contains(id) => 'a translation of eBible.org',
-    _ when source != null => 'a module of $source in the index',
+    _ when foreign != null => 'a module of $foreign in the index',
     _ when index.withdrawn.any((module) => module.id == id) =>
       'a module withdrawn from the catalog',
     _ => null,
