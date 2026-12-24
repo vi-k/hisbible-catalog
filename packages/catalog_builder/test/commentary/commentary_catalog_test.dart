@@ -192,6 +192,24 @@ void main() {
       expect(publisher.uploads, isEmpty);
     });
 
+    test('a private archive is not uploaded', () async {
+      for (final mark in <Object?>[true, 'yes']) {
+        final zip = commentaryZip({'MRK': _mark}, about: {'private': mark});
+
+        expect(await publish(zip, dryRun: true), 1);
+        expect(await publish(zip), 1);
+      }
+
+      expect('$err', contains('private'));
+      expect(publisher.uploads, isEmpty);
+      expect(file(commentariesLockPath).existsSync(), isFalse);
+      expect(
+        await publish(commentaryZip({'MRK': _mark}, about: {'private': false})),
+        0,
+        reason: '$err',
+      );
+    });
+
     test('another archive never replaces a published one', () async {
       await publish(commentaryZip({'MRK': _mark}));
       final before = file(commentariesLockPath).readAsStringSync();

@@ -48,6 +48,7 @@ final class CommentaryOutcome {
     required this.archiveVersion,
     required this.languageName,
     required this.languageNameEnglish,
+    required this.private,
   });
 
   /// Id модуля в каталоге.
@@ -61,6 +62,9 @@ final class CommentaryOutcome {
 
   /// Название языка по-английски.
   final String languageNameEnglish;
+
+  /// Архив для себя: собрать модуль можно, выложить — нет.
+  final bool private;
 
   /// `meta` записанного модуля.
   final ModuleMeta meta;
@@ -193,6 +197,7 @@ CommentaryOutcome buildCommentary(
     archiveVersion: about.text['version']!,
     languageName: about.text['languageName']!,
     languageNameEnglish: about.text['languageNameEnglish']!,
+    private: about.private,
   );
 }
 
@@ -222,6 +227,7 @@ final class _About {
     required this.numbering,
     required this.books,
     required this.text,
+    required this.private,
   });
 
   factory _About.parse(List<int>? bytes) {
@@ -275,12 +281,19 @@ final class _About {
     if (books is! Map<String, Object?> || books.values.any((v) => v is! int)) {
       throw const FormatException('$commentaryAboutFile: no books');
     }
+    final private = root['private'] ?? false;
+    if (private is! bool) {
+      throw const FormatException(
+        '$commentaryAboutFile: private is not true or false',
+      );
+    }
 
     return _About(
       id: text['id']!,
       numbering: numbering,
       books: books.cast<String, int>(),
       text: text,
+      private: private,
     );
   }
 
@@ -290,6 +303,7 @@ final class _About {
   // Код книги → число её статей.
   final Map<String, int> books;
   final Map<String, String> text;
+  final bool private;
 
   ModuleMeta meta(DateTime now, String? version) => ModuleMeta(
     type: ModuleType.commentaries,

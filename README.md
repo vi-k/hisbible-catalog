@@ -241,7 +241,8 @@ It holds:
   `copyright`, `numbering` (a scheme of `FORMAT.md`), `version` (a module
   version, the date of the archive), and `books`: book code to the number of
   its articles. An optional `withdrawn` lists the codes of the books removed
-  from the commentary;
+  from the commentary. An optional `private: true` marks an archive that must
+  not be published: `--commentary` builds it, `--publish-commentary` refuses;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
   verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
   verse 0 on the chapter; `e` is there only for a range.

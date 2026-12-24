@@ -15,7 +15,8 @@ import 'package:path/path.dart' as p;
 /// и пишет его в `sources/commentaries.lock.json` каталога [root]; прежний
 /// архив того же id идёт в `sources/pending-deletions.json`.
 ///
-/// Сначала из архива собирается модуль — негодный архив не выкладывается.
+/// Сначала из архива собирается модуль — негодный архив не выкладывается,
+/// как и архив с пометкой `private`.
 /// Файл с тем же именем в выпуске не заменяется: тот же архив (выкладка
 /// прошла, а запись — нет) принимается, другой — отказ. Выложенный файл
 /// скачивается по своему адресу и сверяется до записи. Список удалений
@@ -42,6 +43,9 @@ Future<int> publishCommentary(
     final version = built.archiveVersion;
     if (!translationIdPattern.hasMatch(id)) {
       throw FormatException('id "$id" is not letters, digits, _ and -');
+    }
+    if (built.private) {
+      throw FormatException('"$id" is private: true in $commentaryAboutFile');
     }
     out.writeln(built.summary());
     final sha256 = crypto.sha256.convert(bytes).toString();
