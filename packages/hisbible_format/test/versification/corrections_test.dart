@@ -87,6 +87,23 @@ void main() {
   });
 
   // В схеме `lxx` Неемия — главы Ездры, её здесь нет.
+  test('the English Acts 19:41 is the end of the 40th verse elsewhere', () {
+    final acts = BookCatalog.numberOfCode('ACT')!;
+    for (final scheme in VerseScheme.values) {
+      if (scheme == VerseScheme.eng || !scheme.inFiles) {
+        continue;
+      }
+      final verse = r(acts, 19, 40);
+      expect(vs.toCanonical(verse, scheme), verse, reason: scheme.name);
+      expect(vs.fromCanonical(verse, scheme), verse, reason: scheme.name);
+      expect(vs.fromCanonical(r(acts, 19, 41), scheme), verse);
+      expect(vs.versesIn(verse, scheme, VerseScheme.eng), [
+        verse,
+        r(acts, 19, 41),
+      ]);
+    }
+  });
+
   test('Nehemiah 7:68 is the end of the Hebrew 7:67', () {
     const org = VerseScheme.org;
     final last = r(nehemiah, 7, 67);
