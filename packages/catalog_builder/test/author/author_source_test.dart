@@ -46,11 +46,38 @@ void main() {
       'footnotes': 2,
       'strong': 11,
     });
+    expect(source.interlinear, isFalse);
+    expect(source.strongPrefix, 'G');
+    expect(source.keepsStrong(10), isTrue);
+    expect(source.extraScripts, isEmpty);
     expect(source.books.keys, [10, 341, 230]);
     expect(source.books[10]!.scheme, VerseScheme.rsc);
     expect(source.books[10]!.letters, 62);
     expect(source.books[10]!.chapterSchemes, isEmpty);
     expect(source.books[230]!.chapterSchemes, {115: VerseScheme.rso});
+  });
+
+  test('reads the fields of an interlinear text', () {
+    AuthorSource read(String strongBooks) {
+      final json = authorJson()
+        ..['interlinear'] = true
+        ..['strongPrefix'] = 'H'
+        ..['strongBooks'] = strongBooks
+        ..['extraScripts'] = ['Ethi'];
+      (json['counts']! as Map)['glosses'] = 7;
+
+      return readAuthorSource(writeAuthor(root, json));
+    }
+
+    final source = read('nt');
+    expect(source.interlinear, isTrue);
+    expect(source.strongPrefix, 'H');
+    expect(source.extraScripts, ['Ethi']);
+    expect(source.counts['glosses'], 7);
+    // Бытие, Матфей и книга вне справочника.
+    expect([10, 470, 341].map(source.keepsStrong), [false, true, false]);
+    expect([10, 470].map(read('all').keepsStrong), [true, true]);
+    expect([10, 470].map(read('none').keepsStrong), [false, false]);
   });
 
   Map<String, Object?> genesis(Map<String, Object?> json) =>
@@ -83,6 +110,27 @@ void main() {
     'an unknown count': (
       (j) => (j['counts']! as Map)['verses'] = 4,
       'counts: unknown fields: verses',
+    ),
+    'a count of translations in a text without them': (
+      (j) => (j['counts']! as Map)['glosses'] = 4,
+      'counts: unknown fields: glosses',
+    ),
+    'an interlinear text without a count of translations': (
+      (j) => j['interlinear'] = true,
+      'counts: glosses null',
+    ),
+    'interlinear that is not a flag': (
+      (j) => j['interlinear'] = 'yes',
+      'interlinear yes',
+    ),
+    'an unknown prefix': ((j) => j['strongPrefix'] = 'A', 'strongPrefix A'),
+    'unknown books of numbers': (
+      (j) => j['strongBooks'] = 'ot',
+      'strongBooks ot',
+    ),
+    'a script that is not a code': (
+      (j) => j['extraScripts'] = ['ethi'],
+      'extraScripts [ethi]',
     ),
     'no books': ((j) => j['books'] = <String, Object?>{}, 'books'),
     'an unknown book': (
@@ -207,5 +255,42 @@ void main() {
       ),
       'Источник: https://www.bible.in.ua/underl/',
     ]);
+  });
+
+  test('the interlinear texts carry the terms and the schemes', () {
+    final (:authors, broken: _) = scanAuthors(Directory('../..'));
+    AuthorSource of(String id) => authors.singleWhere((a) => a.id == id);
+    final greek = of('vinokurov-grc');
+    final hebrew = of('vinokurov-hbo');
+    final plain = of('vinokurov-lxx');
+
+    for (final source in [greek, hebrew]) {
+      expect(source.interlinear, isTrue);
+      expect(source.license, plain.license);
+      expect(source.copyright, plain.copyright);
+      expect(
+        source.description,
+        allOf(
+          contains('Автор запрещает обучать модели ИИ'),
+          endsWith('Источник: https://www.bible.in.ua/underl/'),
+        ),
+      );
+    }
+    expect((greek.script, greek.direction), ('Grek', WritingDirection.ltr));
+    expect(greek.extraScripts, ['Ethi']);
+    expect(greek.strongBooks, AuthorStrongBooks.nt);
+    expect(greek.books, hasLength(83));
+    expect((hebrew.script, hebrew.direction), ('Hebr', WritingDirection.rtl));
+    expect(hebrew.strongPrefix, 'H');
+    expect(hebrew.strongBooks, AuthorStrongBooks.all);
+    expect(hebrew.books, hasLength(39));
+    // Общие книги считаются, как в литературном переводе того же автора.
+    for (final AuthorBook(:number, :scheme, :chapterSchemes)
+        in greek.books.values) {
+      if (plain.books[number] case final same?) {
+        expect(scheme, same.scheme, reason: BookCatalog.codeOf(number));
+        expect(chapterSchemes, same.chapterSchemes);
+      }
+    }
   });
 }

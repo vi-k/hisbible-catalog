@@ -1037,6 +1037,7 @@ final class _Run {
         return (null, reasons);
       case Built():
         final file = File(outcome.path);
+        final moduleFormat = readModuleFormat(outcome.path);
         final (:url, :problem, release: _) = await _upload(_builds, file);
         _remove(file);
 
@@ -1047,7 +1048,10 @@ final class _Run {
         xtByHref += outcome.xtByHref;
         xtUnresolved += outcome.xtUnresolved;
 
-        return (_entry(t, outcome, url, version), outcome.warnings);
+        return (
+          _entry(t, outcome, url, version, moduleFormat),
+          outcome.warnings,
+        );
     }
   }
 
@@ -1113,6 +1117,7 @@ final class _Run {
 
       return (null, ['cannot build $module: $e']);
     }
+    final moduleFormat = readModuleFormat(file.path);
     final (:url, :problem, :size, sha256: moduleSha256) = await _uploadPair(
       id: id,
       source: source,
@@ -1150,7 +1155,7 @@ final class _Run {
         sha256: moduleSha256,
         url: url.toString(),
         version: version,
-        moduleFormat: formatVersion,
+        moduleFormat: moduleFormat,
         generator: currentGenerator,
       ),
       const <String>[],
@@ -1268,7 +1273,11 @@ final class _Run {
     final String revised;
     final AuthorOutcome outcome;
     try {
-      final archive = AuthorArchive.read(bytes);
+      final archive = AuthorArchive.read(
+        bytes,
+        strongPrefix: source.strongPrefix,
+        interlinear: source.interlinear,
+      );
       revised = archive.revised;
       if (!mayBeOlder && revised.compareTo(locked.revised) < 0) {
         return _AuthorResult.failed([
@@ -1291,6 +1300,7 @@ final class _Run {
     final copy = File(p.join(work.path, 'sources', '$id-$version.zip'))
       ..parent.createSync(recursive: true)
       ..writeAsBytesSync(bytes);
+    final moduleFormat = readModuleFormat(file.path);
     final (:url, :problem, :size, sha256: moduleSha256) = await _uploadPair(
       id: id,
       source: copy,
@@ -1315,6 +1325,7 @@ final class _Run {
         languageName: source.languageName,
         languageNameEnglish: source.languageNameEnglish,
         script: source.script,
+        extraScripts: source.extraScripts,
         direction: meta.direction,
         license: meta.license,
         copyright: meta.copyright,
@@ -1323,7 +1334,7 @@ final class _Run {
         sha256: moduleSha256,
         url: url.toString(),
         version: version,
-        moduleFormat: formatVersion,
+        moduleFormat: moduleFormat,
         generator: currentGenerator,
       ),
       lock: AuthorLock(
@@ -1366,6 +1377,7 @@ final class _Run {
       );
     }
     final size = file.lengthSync();
+    final moduleFormat = readModuleFormat(file.path);
     final moduleSha256 = crypto.sha256
         .convert(file.readAsBytesSync())
         .toString();
@@ -1399,7 +1411,7 @@ final class _Run {
         sha256: moduleSha256,
         url: url.toString(),
         version: version,
-        moduleFormat: formatVersion,
+        moduleFormat: moduleFormat,
         generator: currentGenerator,
       ),
       const <String>[],
@@ -1453,8 +1465,14 @@ final class _Run {
 }
 
 // Запись указателя для собранного модуля [built] перевода [t] по адресу
-// [url] с версией [version].
-IndexModule _entry(EbibleTranslation t, Built built, Uri url, String version) {
+// [url] с версией [version] и номером формата файла [moduleFormat].
+IndexModule _entry(
+  EbibleTranslation t,
+  Built built,
+  Uri url,
+  String version,
+  int moduleFormat,
+) {
   final meta = built.meta;
 
   return IndexModule(
@@ -1476,7 +1494,7 @@ IndexModule _entry(EbibleTranslation t, Built built, Uri url, String version) {
     sha256: built.sha256,
     url: url.toString(),
     version: version,
-    moduleFormat: formatVersion,
+    moduleFormat: moduleFormat,
     generator: currentGenerator,
   );
 }

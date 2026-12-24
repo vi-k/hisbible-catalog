@@ -33,6 +33,7 @@ final class AuthorOutcome {
     required this.headings,
     required this.footnotes,
     required this.strong,
+    required this.glosses,
     required this.letters,
   });
 
@@ -57,6 +58,9 @@ final class AuthorOutcome {
   /// Число номеров Стронга.
   final int strong;
 
+  /// Число переводов слов; не ноль только у подстрочника.
+  final int glosses;
+
   /// Сколько букв в каждой книге: код книги → число, в порядке модуля.
   final Map<String, int> letters;
 
@@ -64,6 +68,7 @@ final class AuthorOutcome {
   String get summary =>
       'verses $verses, parts $parts, headings $headings, '
       'footnotes $footnotes, strong numbers $strong, '
+      '${glosses == 0 ? '' : 'glosses $glosses, '}'
       'books ${books.ot}/${books.nt}/${books.dc}';
 }
 
@@ -71,10 +76,10 @@ final class AuthorOutcome {
 /// по настройкам [source].
 ///
 /// Модуль пишется в `<outPath>.part`, читается обратно и сверяется
-/// с архивом: текст и номера Стронга каждого куска, сноски, заголовки,
-/// книги, схемы, число букв; каждое место открывается само собой
-/// ([reopenedPlace]). Не годен — [FormatException], по причине на строку;
-/// файла [outPath] и `.part` после неудачи нет.
+/// с архивом: текст, переводы слов и номера Стронга каждого куска, сноски,
+/// заголовки, книги, схемы, письменности, число букв; каждое место
+/// открывается само собой ([reopenedPlace]). Не годен — [FormatException],
+/// по причине на строку; файла [outPath] и `.part` после неудачи нет.
 AuthorOutcome buildAuthor(
   AuthorSource source,
   AuthorArchive archive,
@@ -94,6 +99,7 @@ AuthorOutcome buildAuthor(
     direction: source.direction,
     citation: source.citation,
     script: source.script,
+    extraScripts: source.extraScripts,
     license: source.license,
     copyright: source.copyright,
     description: source.description,
@@ -251,6 +257,8 @@ void _write(
         pieces = parseAuthorVerse(
           text,
           verse: verse,
+          strongPrefix: source.keepsStrong(book) ? source.strongPrefix : null,
+          interlinear: source.interlinear,
           footnote: (caller) {
             // Сноски — по порядку: знак в стихе с частями повторяется.
             final note = next < notes.length ? notes[next++] : null;
@@ -320,34 +328,49 @@ void _write(
   }
 }
 
-// Что должно быть в куске стиха: видимый текст, номера Стронга, знаки
-// сносок. Считается из текста автора заново, а не из итога разбора.
+// Что должно быть в куске стиха: видимый текст, переводы слов, номера
+// Стронга, знаки сносок. Считается из текста автора заново, а не из итога
+// разбора.
 typedef _Expected = ({
   String part,
   String text,
+  List<String> glosses,
   List<String> strong,
   List<String> callers,
   String? heading,
 });
 
-final _hidden = RegExp('<(S|f|h)>.*?</(S|f|h)>');
+final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>');
+final _glossTag = RegExp('<n>(.*?)</n>');
+final _spaces = RegExp(r'\s+');
 final _strongTag = RegExp('<S>(.*?)</S>');
 final _footnoteTag = RegExp(r'<f>\[(.*?)\]</f>');
 final _headingTag = RegExp('<h>(.*?)</h>');
 final _label = RegExp(r'\([0-9]+([a-zа-я])\)');
 final _letter = RegExp(r'\p{L}', unicode: true);
 
-List<_Expected> _expected(String text) {
+// Куски стиха [text] книги, у номеров Стронга которой приставка [prefix];
+// `null` — номеров в модуле нет.
+List<_Expected> _expected(
+  String text, {
+  required String? prefix,
+  required bool interlinear,
+}) {
   final result = <_Expected>[];
   var part = '';
   String? heading;
   var start = 0;
   void add(int end) {
     final piece = text.substring(start, end);
+    final visible = piece.replaceAll(_hidden, '').trim();
     result.add((
       part: part,
-      text: piece.replaceAll(_hidden, '').trim(),
-      strong: [for (final m in _strongTag.allMatches(piece)) 'G${m[1]}'],
+      text: interlinear ? visible.replaceAll(_spaces, ' ') : visible,
+      glosses: [for (final m in _glossTag.allMatches(piece)) m[1]!.trim()],
+      strong: [
+        if (prefix != null)
+          for (final m in _strongTag.allMatches(piece)) '$prefix${m[1]}',
+      ],
       callers: [for (final m in _footnoteTag.allMatches(piece)) m[1]!],
       heading: heading,
     ));
@@ -364,17 +387,21 @@ List<_Expected> _expected(String text) {
   return result;
 }
 
-// Номера Стронга и сноски разметки [nodes] по порядку.
+// Номера Стронга, сноски и переводы слов разметки [nodes] по порядку.
 void _collect(
   List<MarkupNode> nodes,
   List<String> strong,
   List<FootnoteRef> footnotes,
+  List<String> glosses,
 ) {
   for (final node in nodes) {
     switch (node) {
       case TaggedWord(:final children, strong: final numbers):
         strong.addAll(numbers);
-        _collect(children, strong, footnotes);
+        _collect(children, strong, footnotes, glosses);
+      case GlossedText(:final children, :final gloss):
+        glosses.add(gloss);
+        _collect(children, strong, footnotes, glosses);
       case final FootnoteRef note:
         footnotes.add(note);
       case TextRun():
@@ -445,6 +472,11 @@ AuthorOutcome? _check(
     var headings = 0;
     var footnotes = 0;
     var strongNumbers = 0;
+    var glossCount = 0;
+    final scripts = {source.script, ...source.extraScripts};
+    // Переводы слов — письмом языка модуля, а оно — в его названии.
+    final glossScripts = {?scriptOfText(source.languageName)};
+    final found = <String>{};
     for (final MapEntry(key: (book, chapter), value: places)
         in chapters.entries) {
       final written = bible.chapter(book, chapter);
@@ -471,7 +503,11 @@ AuthorOutcome? _check(
           for (final text in archive.headings[place] ?? const <String>[])
             (part: '', text: text.trim()),
         ];
-        for (final piece in _expected(archive.verses[place]!)) {
+        for (final piece in _expected(
+          archive.verses[place]!,
+          prefix: source.keepsStrong(book) ? source.strongPrefix : null,
+          interlinear: source.interlinear,
+        )) {
           final name = '$where${piece.part}';
           if (piece.part.isNotEmpty) {
             parts++;
@@ -479,15 +515,15 @@ AuthorOutcome? _check(
           if (piece.heading case final heading?) {
             expectedHeadings.add((part: piece.part, text: heading));
           }
-          final found = index < written.length ? written[index++] : null;
-          if (found == null ||
-              found.verse != verse ||
-              found.part != piece.part ||
-              found.verseEnd != null) {
-            reasons.add('$name: ${found?.label ?? 'nothing'} in the module');
+          final own = index < written.length ? written[index++] : null;
+          if (own == null ||
+              own.verse != verse ||
+              own.part != piece.part ||
+              own.verseEnd != null) {
+            reasons.add('$name: ${own?.label ?? 'nothing'} in the module');
             continue;
           }
-          final nodes = parseMarkup(found.text);
+          final nodes = parseMarkup(own.text);
           final text = plainText(nodes).trim();
           if (text != piece.text || text.isEmpty) {
             reasons.add('$name: the text differs');
@@ -496,8 +532,22 @@ AuthorOutcome? _check(
               (letters[book] ?? 0) + _letter.allMatches(text).length;
           final strong = <String>[];
           final refs = <FootnoteRef>[];
-          _collect(nodes, strong, refs);
+          final glosses = <String>[];
+          _collect(nodes, strong, refs, glosses);
           strongNumbers += strong.length;
+          glossCount += glosses.length;
+          if (!_same(glosses, piece.glosses)) {
+            reasons.add('$name: translations of words differ');
+          }
+          final textScripts = scriptsOfText(text);
+          found.addAll(textScripts);
+          final foreign = {
+            ...textScripts.difference(scripts),
+            ...scriptsOfText(glosses.join()).difference(glossScripts),
+          };
+          if (foreign.isNotEmpty) {
+            reasons.add('$name: letters of ${foreign.join(', ')}');
+          }
           if (!_same(strong, piece.strong)) {
             reasons.add('$name: Strong numbers differ');
           }
@@ -521,13 +571,13 @@ AuthorOutcome? _check(
           reasons.add('$where: footnotes are lost');
         }
         for (final (:part, :text) in expectedHeadings) {
-          final found = headingIndex < writtenHeadings.length
+          final own = headingIndex < writtenHeadings.length
               ? writtenHeadings[headingIndex++]
               : null;
-          if (found == null ||
-              found.verse != verse ||
-              found.part != part ||
-              plainText(parseMarkup(found.text)) != text) {
+          if (own == null ||
+              own.verse != verse ||
+              own.part != part ||
+              plainText(parseMarkup(own.text)) != text) {
             reasons.add('$where$part: heading "$text" differs');
           }
         }
@@ -541,12 +591,18 @@ AuthorOutcome? _check(
         );
       }
     }
+    for (final script in source.extraScripts) {
+      if (!found.contains(script)) {
+        reasons.add('extraScripts: no letters of $script in the text');
+      }
+    }
     _checkLetters(source, letters, reasons);
     _checkCounts(source, {
       'headings': headings,
       'parts': parts,
       'footnotes': footnotes,
       'strong': strongNumbers,
+      authorGlossesCount: glossCount,
     }, reasons);
     var ot = 0;
     var nt = 0;
@@ -570,6 +626,7 @@ AuthorOutcome? _check(
       headings: headings,
       footnotes: footnotes,
       strong: strongNumbers,
+      glosses: glossCount,
       letters: {
         for (final book in bible.books) book.code: letters[book.number] ?? 0,
       },

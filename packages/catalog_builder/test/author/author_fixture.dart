@@ -180,6 +180,52 @@ Map<String, Object?> authorJson() => {
   },
 };
 
+/// Стихи подстрочника: Бытие и Матфей, слово эфиопским письмом.
+const interlinearVerses = <AuthorVerse>[
+  (
+    10,
+    1,
+    1,
+    'ὁ<S>3588</S> οἶκος<S>3624</S> <n>дом</n> μέγας<S>3173</S>, <n>велик</n> ',
+  ),
+  (10, 1, 2, 'κῆπος<S>2779</S> <n>сад</n> (2a) ሰላም <n>мир</n>'),
+  (10, 1, 3, ''),
+  (470, 1, 1, 'ποταμὸς<S>4215</S> <n>река</n> ὧδε<S>5602</S>'),
+];
+
+/// Архив подстрочника из одного файла, без сносок.
+List<int> interlinearZip({
+  List<AuthorVerse> verses = interlinearVerses,
+  Map<String, String> info = defaultInfo,
+}) => authorZip(
+  verses: verses,
+  notes: const [],
+  stories: const [(10, 1, 1, 'Начало')],
+  books: const [(10, 'Быт', 'Бытие', 10), (470, 'Мф', 'Матфей', 470)],
+  info: info,
+  without: const {'LXX.commentaries.SQLite3'},
+);
+
+/// Настройки подстрочника [interlinearZip].
+Map<String, Object?> interlinearJson() => {
+  ...authorJson(),
+  'script': 'Grek',
+  'extraScripts': <Object?>['Ethi'],
+  'interlinear': true,
+  'strongBooks': 'nt',
+  'counts': <String, Object?>{
+    'headings': 1,
+    'parts': 1,
+    'footnotes': 0,
+    'strong': 2,
+    'glosses': 5,
+  },
+  'books': <String, Object?>{
+    'GEN': <String, Object?>{'scheme': 'rsc', 'letters': 19},
+    'MAT': <String, Object?>{'scheme': 'org', 'letters': 10},
+  },
+};
+
 /// Пишет настройки [json] в `authors/<name>.json` папки [root].
 File writeAuthor(
   Directory root,

@@ -491,4 +491,128 @@ void main() {
       );
     });
   }
+
+  group('interlinear', () {
+    AuthorOutcome build({
+      List<AuthorVerse> verses = interlinearVerses,
+      Map<String, Object?>? json,
+    }) {
+      final settings = source(json ?? interlinearJson());
+
+      return buildAuthor(
+        settings,
+        AuthorArchive.read(
+          interlinearZip(verses: verses),
+          strongPrefix: settings.strongPrefix,
+          interlinear: settings.interlinear,
+        ),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+    }
+
+    test('words keep their translations and only the NT its numbers', () {
+      final outcome = build();
+
+      expect(outcome.glosses, 5);
+      expect(outcome.strong, 2);
+      expect(outcome.parts, 1);
+      expect(outcome.letters, {'GEN': 19, 'MAT': 10});
+      expect(outcome.summary, contains('glosses 5'));
+      expect(readModuleFormat(out()), formatVersion);
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(bible.meta.script, 'Grek');
+      expect(bible.meta.extraScripts, ['Ethi']);
+      expect(
+        [for (final verse in bible.chapter(10, 1)) (verse.label, verse.text)],
+        [
+          ('1', '<g t="дом">ὁ οἶκος</g> <g t="велик">μέγας,</g>'),
+          ('2', '<g t="сад">κῆπος</g>'),
+          ('2a', '<g t="мир">ሰላም</g>'),
+        ],
+      );
+      expect(
+        bible.chapter(470, 1).single.text,
+        '<g t="река"><w s="G4215">ποταμὸς</w></g> <w s="G5602">ὧδε</w>',
+      );
+    });
+
+    test('a text without footnotes is refused elsewhere', () {
+      expect(
+        () => AuthorArchive.read(interlinearZip()),
+        refuses(contains('must have a .SQLite3 and a .commentaries')),
+      );
+    });
+
+    test('the prefix of the archive is the one of the settings', () {
+      final none = {...defaultInfo}..remove('strong_numbers_prefix');
+      AuthorArchive read(Map<String, String> info, String prefix) =>
+          AuthorArchive.read(
+            interlinearZip(info: info),
+            strongPrefix: prefix,
+            interlinear: true,
+          );
+
+      expect(read(none, 'H').verses, hasLength(4));
+      expect(
+        () => read(none, 'G'),
+        refuses('strong_numbers_prefix is null, not G'),
+      );
+      expect(
+        () => read(defaultInfo, 'H'),
+        refuses('strong_numbers_prefix is G, not H'),
+      );
+    });
+
+    List<AuthorVerse> first(String text) => [
+      (10, 1, 1, text),
+      ...interlinearVerses.skip(1),
+    ];
+
+    test('refuses letters of a script the settings do not name', () {
+      expect(
+        () => build(verses: first('ὁ οἶκος <n>дом</n> house, <n>велик</n>')),
+        refuses(contains('GEN 1:1: letters of Latn')),
+      );
+      expect(
+        () => build(verses: first('ὁ οἶκος <n>dом</n> μέγας, <n>велик</n>')),
+        refuses(contains('GEN 1:1: letters of Latn')),
+      );
+      expectNoFiles();
+    });
+
+    test('refuses an extra script the text does not have', () {
+      final json = interlinearJson()..['extraScripts'] = ['Ethi', 'Copt'];
+
+      expect(
+        () => build(json: json),
+        refuses('extraScripts: no letters of Copt in the text'),
+      );
+    });
+
+    test('refuses a text that lost its translations', () {
+      expect(
+        () => build(verses: first('ὁ οἶκος μέγας, <n>велик</n>')),
+        refuses('4 glosses in the translation, 5 before'),
+      );
+    });
+
+    test('the check of the written module sees another translation', () {
+      build();
+      sqlite3.open(out())
+        ..execute("UPDATE verses SET text = replace(text, 'сад', 'дом')")
+        ..close();
+
+      expect(
+        () => checkAuthorModule(
+          source(interlinearJson()),
+          AuthorArchive.read(interlinearZip(), interlinear: true),
+          out(),
+        ),
+        refuses('GEN 1:2: translations of words differ'),
+      );
+    });
+  });
 }

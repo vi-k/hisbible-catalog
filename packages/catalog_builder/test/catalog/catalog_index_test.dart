@@ -18,6 +18,7 @@ void main() {
     languageName: 'Русский',
     languageNameEnglish: 'Russian',
     script: 'Cyrl',
+    extraScripts: ['Ethi'],
     direction: WritingDirection.ltr,
     license: 'PD',
     copyright: 'Public Domain',
@@ -117,6 +118,7 @@ void main() {
       'languageName',
       'languageNameEnglish',
       'script',
+      'extraScripts',
       'direction',
       'license',
       'copyright',
@@ -130,6 +132,7 @@ void main() {
     ]);
     final first = modules.first! as Map<String, Object?>;
     expect(first['direction'], 'rtl');
+    expect(first.containsKey('extraScripts'), isFalse);
     expect(first['books'], {'ot': 39, 'nt': 27, 'dc': 7});
     expect(
       first.containsKey('description'),
