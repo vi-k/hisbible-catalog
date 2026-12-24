@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "modules": [
     {
       "id": "aai",
@@ -31019,6 +31019,32 @@
       "sha256": "25ca694f15200a5594b5e86eae58109d1fec1e210203f1b39bfb4a94e9d51e07",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04-2/vieovcb-2025-06-25.15.hb",
       "version": "2025-06-25.15",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "vinokurov-lxx",
+      "type": "bible",
+      "source": "author",
+      "abbreviation": "Винокуров LXX",
+      "name": "Литературный перевод Ветхого Завета с греческого (Септуагинта)",
+      "description": "Перевод по изданию Ральфса. 3 Ездры переведена с латинского: греческий оригинал утрачен. Даниил и Товит даны в двух редакциях, Сусанна и Вил в «ДанLXX» — по Феодотиону. Автор запрещает обучать модели ИИ на этом переводе: https://www.bible.in.ua/underl/SUPP/use.htm\nВ некоторых главах порядок или счёт стихов другой (Исх 36–39, 3 Цар 7, Дан 4 и 6 и ещё в нескольких), поэтому параллельный перевод, ссылки и толкования могут там попасть в другой стих.\nИсточник: https://www.bible.in.ua/underl/",
+      "language": "ru",
+      "languageName": "Русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "CC-BY-NC-4.0",
+      "copyright": "(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0",
+      "books": {
+        "ot": 39,
+        "nt": 0,
+        "dc": 16
+      },
+      "size": 20893696,
+      "sha256": "a930b5e8a68704da8804c0be413322ea5d831d584684b10f404ca2428578bf26",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-24/vinokurov-lxx-2026-12-24.hb",
+      "version": "2026-12-24",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
