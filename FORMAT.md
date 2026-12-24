@@ -150,7 +150,7 @@ Notes:
   with a scheme it does not know, of a book not in `books`, of a chapter
   without verses, or with the scheme of its book. A reader of an earlier
   version ignores the table and reads the whole book by its scheme.
-- Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
+- Since `hisbible_format` 0.30.0 a reader gives some chapters a scheme by the
   last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
   names one. The file does not change.
   - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
