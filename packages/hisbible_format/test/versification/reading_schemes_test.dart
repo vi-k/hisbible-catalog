@@ -405,6 +405,22 @@ void main() {
       });
     });
 
+    test('a song past the count from one keeps the source numbers', () {
+      final module = moduleOf({
+        5: upTo(12),
+        9: [...upTo(55, from: 46), ...upTo(79, from: 68)],
+      });
+      expect(module.schemes.chapters, {
+        odes: {5: lxx},
+      });
+    });
+
+    test('a song without its first verse still counts from one', () {
+      expect(moduleOf({5: upTo(12, from: 2)}).schemes.chapters, {
+        odes: {5: lxx},
+      });
+    });
+
     test('with the numbers of the source stay', () {
       expect(moduleOf({5: upTo(20, from: 9)}).schemes.chapters, isEmpty);
       expect(moduleOf({5: upTo(12, from: 9)}).schemes.chapters, isEmpty);

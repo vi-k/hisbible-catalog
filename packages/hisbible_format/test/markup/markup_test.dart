@@ -2,6 +2,10 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('plain text of broken markup nested deep', () {
+    expect(plainText(parseMarkup('${'<b>' * 30000}word')), 'word');
+  });
+
   test('writes exact markup', () {
     expect(
       writeMarkup([

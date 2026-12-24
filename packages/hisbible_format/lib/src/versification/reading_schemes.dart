@@ -38,7 +38,8 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   `lxx`. Узнают их не по последним стихам, а по первым с текстом
 ///   [odeStarts] (ода → стих): Ода 5 — Ис 26:9–20, и стих раньше девятого
 ///   выдаёт счёт с единицы. Довольно одной такой оды, чтобы так читались все
-///   семь.
+///   семь, кроме песни, чей первый стих стоит дальше её конца в счёте
+///   с единицы: у неё номера источника.
 ///
 /// Схема главы из файла сильнее правила. Главы, которых в модуле нет, схем
 /// не получают.
@@ -91,8 +92,16 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   if (_songStarts.entries.any(
     (song) => (odeStarts[song.key] ?? song.value) < song.value,
   )) {
+    final ends = Versification.standard.lastVerses(
+      VerseScheme.lxx,
+      Versification.odesBook,
+    );
     for (final ode in _songStarts.keys) {
-      put(Versification.odesBook, ode, VerseScheme.lxx);
+      // Песнь, которая начинается за концом счёта с единицы, стоит под
+      // номерами источника, как бы ни считались соседние.
+      if ((odeStarts[ode] ?? 1) <= ends[ode]!) {
+        put(Versification.odesBook, ode, VerseScheme.lxx);
+      }
     }
   }
 

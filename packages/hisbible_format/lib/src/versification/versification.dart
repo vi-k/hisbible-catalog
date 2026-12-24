@@ -135,7 +135,7 @@ final class Versification {
   _readPairs() {
     final toMain = <int, Map<VerseRef, VerseRef>>{};
     final toSecond = <int, Map<VerseRef, VerseRef>>{};
-    // Стих источника → первый стих второй книги с этой парой.
+    // Стих источника → последний стих второй книги с этой парой.
     final seconds = <int, Map<_SilRef, VerseRef>>{};
     for (final line in secondBooksPairs.trim().split('\n')) {
       final sides = line.split('=');
@@ -149,9 +149,7 @@ final class Versification {
         toSecond
             .putIfAbsent(place.book, () => {})
             .putIfAbsent(main, () => place);
-        seconds
-            .putIfAbsent(place.book, () => {})
-            .putIfAbsent(original, () => place);
+        seconds.putIfAbsent(place.book, () => {})[original] = place;
       }
     }
     // Стих источника, который английская нумерация делит надвое, находят обе

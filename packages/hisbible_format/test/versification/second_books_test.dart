@@ -58,6 +58,8 @@ void main() {
       // Брентона, у WEB и KJV он другой.
       ('10:9', '10:8', null),
       ('10:13', '10:12', null),
+      // Рафаил говорит с Товией у Касерина.
+      ('11:1', '11:1', '11:2'),
       // Анна высматривает сына, видит его и бежит к нему.
       ('11:5', '11:4', '11:5'),
       ('11:6', '11:5', '11:6'),
@@ -116,20 +118,36 @@ void main() {
     }
   });
 
+  test('chapter 11 of Tobit begins past the end of chapter 10', () {
+    // Одна пара на два стиха разных глав вернула бы соседнее окно назад.
+    expect(
+      vs.mainPlaceOf(r(tobitS, 11, 1)),
+      isNot(vs.mainPlaceOf(r(tobitS, 10, 14))),
+    );
+    expect(
+      vs.fromCanonical(vs.mainPlaceOf(r(tobitS, 11, 1))!, VerseScheme.lxx),
+      r(170, 11, 1),
+    );
+  });
+
   test('every English half of a verse finds the second book', () {
-    // Греческий стих английская нумерация делит надвое: Дан 3:52, Тов 8:10.
-    expect(vs.placeInSecond(r(323, 1, 29), odes), (
-      place: r(odes, 8, 52),
-      exact: true,
-    ));
-    expect(vs.placeInSecond(r(323, 1, 30), odes), (
-      place: r(odes, 8, 52),
-      exact: true,
-    ));
-    expect(vs.placeInSecond(r(170, 8, 10), tobitS), (
-      place: r(tobitS, 8, 10),
-      exact: true,
-    ));
+    // Греческий стих английская нумерация делит надвое. Если и вторая книга
+    // делит его, второй половине отвечает её второй стих.
+    for (final (main, own) in [
+      (r(323, 1, 29), r(odes, 8, 52)),
+      (r(323, 1, 30), r(odes, 8, 52)),
+      (r(323, 1, 30), r(danielLxx, 3, 52)),
+      (r(170, 7, 11), r(tobitS, 7, 11)),
+      (r(170, 7, 12), r(tobitS, 7, 12)),
+      (r(170, 8, 10), r(tobitS, 8, 10)),
+      (r(170, 10, 7), r(tobitS, 10, 7)),
+      (r(170, 10, 8), r(tobitS, 10, 8)),
+    ]) {
+      expect(vs.placeInSecond(main, own.book), (
+        place: own,
+        exact: true,
+      ), reason: '$main');
+    }
   });
 
   test('the start of a chapter keeps to the start', () {
@@ -256,8 +274,10 @@ void main() {
         expect(canonical.verse, greaterThan(last), reason: '$ode:$verse');
         last = canonical.verse;
       }
-      final past = vs.toCanonical(r(odes, ode, count + 1), VerseScheme.lxx);
-      expect(vs.mainPlaceOf(past), isNull, reason: 'Ода $ode');
+      for (var verse = count + 1; verse <= 40; verse++) {
+        final past = vs.toCanonical(r(odes, ode, verse), VerseScheme.lxx);
+        expect(vs.mainPlaceOf(past), isNull, reason: '$ode:$verse');
+      }
     });
     expect(vs.toCanonical(r(odes, 9, 11), VerseScheme.lxx), r(odes, 9, 68));
     expect(vs.toCanonical(r(odes, 1, 3), VerseScheme.lxx), r(odes, 1, 3));

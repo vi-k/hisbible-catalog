@@ -175,7 +175,8 @@ Notes:
   - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
     is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
     of any of these odes stands before the start of its song, the book counts
-    from one, and all seven are `lxx`. A verse of spaces (`~` in USFM) or of a
+    from one, and they are `lxx`, except a song whose first verse stands past
+    its last verse counted from one. A verse of spaces (`~` in USFM) or of a
     footnote alone has no text.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
