@@ -50,13 +50,19 @@ List<ReleaseAsset> parseDeletions(String json) {
 /// Удаляет файлы [deletions] через [publisher] и возвращает, что
 /// не удалилось; пустой список — удалено всё.
 ///
-/// Неудачное удаление не останавливает остальные.
+/// Файл из [used] не удаляется: на него ссылается указатель или запись
+/// источника. Неудачное удаление не останавливает остальные.
 Future<List<String>> applyDeletions(
   List<ReleaseAsset> deletions,
-  Publisher publisher,
-) async {
+  Publisher publisher, {
+  required Set<ReleaseAsset> used,
+}) async {
   final problems = <String>[];
   for (final (:release, :asset) in deletions) {
+    if (used.contains((release: release, asset: asset))) {
+      problems.add('$release/$asset is still in use; not deleted');
+      continue;
+    }
     try {
       await publisher.deleteAsset(release, asset);
     } on Exception catch (e) {

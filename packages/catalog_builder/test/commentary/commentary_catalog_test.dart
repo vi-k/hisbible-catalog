@@ -20,6 +20,55 @@ const _luke = [
   {'c': 1, 'v': 1, 'h': '<p>Лука.</p>'},
 ];
 
+// Перевод eBible с тем же id: строка таблицы и запись указателя.
+const _row = EbibleTranslation(
+  languageCode: 'rus',
+  translationId: _id,
+  languageName: 'Русский',
+  languageNameInEnglish: 'Russian',
+  title: 'A translation',
+  description: 'A translation',
+  redistributable: false,
+  copyright: 'Public Domain',
+  updateDate: '2022-11-25',
+  publicationUrl: 'https://ebible.org/$_id/',
+  otVerses: 1,
+  ntVerses: 0,
+  dcVerses: 0,
+  textDirection: WritingDirection.ltr,
+  downloadable: true,
+  shortTitle: _id,
+  script: 'Cyrillic',
+);
+
+const _foreignIndex = CatalogIndex(
+  format: catalogIndexFormat,
+  catalog: 'hisbible',
+  name: 'HisBible',
+  updated: '2026-12-01',
+  modules: [
+    IndexModule(
+      id: _id,
+      type: 'bible',
+      source: 'ebible',
+      abbreviation: 'T',
+      name: 'A translation',
+      language: 'ru',
+      languageName: 'Русский',
+      languageNameEnglish: 'Russian',
+      script: 'Cyrl',
+      direction: WritingDirection.ltr,
+      license: 'PD',
+      books: (ot: 39, nt: 27, dc: 0),
+      size: 1,
+      sha256: 'aa',
+      url: '$_release/build-2026-12-01/$_id-2022-11-25.hb',
+      version: '2022-11-25',
+      moduleFormat: 1,
+    ),
+  ],
+);
+
 // Репозиторий каталога на диске и выпуски в памяти: выкладка архива, прогоны
 // каталога и проверка изъятия идут одни за другими, как у человека.
 void main() {
@@ -98,17 +147,20 @@ void main() {
     String? generator,
     List<Edition> editions = const [],
     Map<String, String> brokenAuthors = const {},
+    Map<String, String> brokenEditions = const {},
+    List<EbibleTranslation> translations = const [],
   }) async {
     final previous =
         read('index/index.json', CatalogIndex.parse) ?? CatalogIndex.empty();
     final result = await runCatalogBuild(
       pause: (_) async {},
-      translations: const [],
+      translations: translations,
       previous: previous,
       lock: const SourcesLock({}),
       pending: read(pendingDeletionsPath, parseDeletions) ?? const [],
       editions: editions,
       brokenAuthors: brokenAuthors,
+      brokenEditions: brokenEditions,
       editionDigests: read(editionsLockPath, parseEditionsLock) ?? const {},
       commentaries:
           read(commentariesLockPath, parseCommentariesLock) ?? const {},
@@ -229,6 +281,59 @@ void main() {
       expect(file(commentariesLockPath).readAsStringSync(), before);
     });
 
+    test('an earlier revision of the same date is not an update', () async {
+      List<int> revision(String version) =>
+          commentaryZip({'MRK': _mark}, about: {'version': version});
+      await publish(revision('2026-12-23.10'));
+
+      expect(await publish(revision('2026-12-23.9')), 1);
+      expect('$err', contains('is older than 2026-12-23.10'));
+      publisher.releases.clear();
+      expect(
+        await publish(
+          commentaryZip({'LUK': _luke}, about: {'version': '2026-12-23.10'}),
+        ),
+        1,
+      );
+      expect('$err', contains('such as 2026-12-23.11'));
+      expect(await publish(revision('2026-12-23.11')), 0, reason: '$err');
+    });
+
+    test('a withdrawn book does not come back', () async {
+      List<int> archive(String version, Object books, List<String> withdrawn) =>
+          commentaryZip(
+            books as Map<String, List<Map<String, Object?>>>,
+            about: {'version': version, 'withdrawn': withdrawn},
+          );
+      await publish(archive('2026-12-23', {'MRK': _mark}, ['LUK']));
+
+      final back = archive('2026-12-24', {'LUK': _luke}, ['MRK']);
+      expect(await publish(back), 1);
+      expect('$err', contains('LUK withdrawn before'));
+      expect(publisher.uploads, hasLength(1));
+      expect(
+        await publish(archive('2026-12-24', {'MRK': _mark}, ['JHN', 'LUK'])),
+        0,
+        reason: '$err',
+      );
+    });
+
+    test('an id of another module is not published', () async {
+      file('index/index.json')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(_foreignIndex.toJson());
+
+      expect(await publish(commentaryZip({'MRK': _mark}), dryRun: true), 1);
+      expect('$err', contains('belongs to a module of ebible'));
+      final crosswire = commentaryZip(
+        {'MRK': _mark},
+        about: {'id': 'crosswire-clarke'},
+      );
+      expect(await publish(crosswire), 1);
+      expect('$err', contains('is for CrossWire'));
+      expect(publisher.uploads, isEmpty);
+    });
+
     test('an upload that was not recorded is taken by the next try', () async {
       final zip = commentaryZip({'MRK': _mark});
       final url = Uri.parse('$_release/commentaries/$_id-2026-12-23.zip');
@@ -310,11 +415,77 @@ void main() {
     test('an id of an author stays with the commentary', () async {
       await publish(commentaryZip({'MRK': _mark}));
 
-      final result = await run(24, brokenAuthors: {_id: 'not read'});
+      final first = await run(24);
+      final second = await run(25, brokenAuthors: {_id: 'not read'});
+      expect(entry(second), entry(first));
+      expect(second.report.failed[_id]!.single, contains('a commentary'));
+      expect(second.editionDigests, first.editionDigests);
 
-      expect(entry(result).source, 'commentary');
-      expect(result.report.failed[_id]!.single, contains('a commentary'));
-      expect(result.authorLocks, isEmpty);
+      final third = await run(26, brokenEditions: {_id: 'not read'});
+      expect(entry(third), entry(first));
+      expect(third.report.failed[_id]!.join(), contains('a commentary'));
+      expect(third.editionDigests, first.editionDigests);
+      expect(third.deletions, isEmpty);
+      expect(catalogExitCode(third.report), redRunExitCode);
+    });
+
+    test('an id of another module is never taken', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      final uploads = publisher.uploads.length;
+      void refused(CatalogRun result, String holder) {
+        expect(result.report.failed[_id]!.join(), contains(holder));
+        expect(result.report.built, isNot(contains(_id)));
+        expect(result.editionDigests, isEmpty);
+        expect(result.deletions, isEmpty);
+        expect(catalogExitCode(result.report), redRunExitCode);
+        expect(publisher.uploads, hasLength(uploads));
+      }
+
+      refused(
+        await run(24, brokenAuthors: {_id: 'not read'}),
+        "an author's translation",
+      );
+      refused(await run(24, brokenEditions: {_id: 'not read'}), 'an edition');
+      refused(
+        await run(24, translations: const [_row]),
+        'a translation of eBible.org',
+      );
+
+      // Модуль eBible, которого в таблице уже нет, отзывается, а не
+      // подменяется толкованием.
+      file('index/index.json').writeAsStringSync(_foreignIndex.toJson());
+      final result = await run(24);
+      expect(
+        result.report.failed[_id]!.join(),
+        contains('a module of ebible in the index'),
+      );
+      expect(result.index.modules, isEmpty);
+      expect(publisher.uploads, hasLength(uploads));
+    });
+
+    test('a private archive in the lock is not built', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+      final zip = commentaryZip({'MRK': _mark}, about: {'private': true});
+      publisher.releases['commentaries']!['$_id-2026-12-23.zip'] = zip;
+      final lock = parseCommentariesLock(
+        file(commentariesLockPath).readAsStringSync(),
+      )[_id]!;
+      file(commentariesLockPath).writeAsStringSync(
+        commentariesLockToJson({
+          _id: CommentarySource(
+            url: lock.url,
+            sha256: sha256.convert(zip).toString(),
+            version: lock.version,
+            published: lock.published,
+          ),
+        }),
+      );
+
+      final result = await run(24);
+
+      expect(result.index.modules, isEmpty);
+      expect(result.report.failed[_id]!.single, contains('private'));
+      expect(publisher.uploads, hasLength(1));
     });
 
     test('an archive in use is not deleted', () async {
@@ -368,6 +539,13 @@ void main() {
       (release: 'commentaries', asset: '$_id-2026-12-23.zip'),
     ]);
 
+    push();
+    expect(
+      await check(),
+      contains('LUK is in the module $_release/$oldModule'),
+      reason: 'the build has not run',
+    );
+
     // Прогон сразу удаляет архив, но GitHub отказывает.
     publisher.brokenDeletes.add(oldZip);
     final result = await run(25);
@@ -393,6 +571,11 @@ void main() {
     Future<List<String>> apply() => applyDeletions(
       parseDeletions(file(pendingDeletionsPath).readAsStringSync()),
       publisher,
+      used: usedAssets(
+        CatalogIndex.parse(file('index/index.json').readAsStringSync()),
+        const SourcesLock({}),
+        parseCommentariesLock(file(commentariesLockPath).readAsStringSync()),
+      ),
     );
     expect(await apply(), hasLength(1));
     expect(
@@ -411,6 +594,78 @@ void main() {
     expect(await check(), [
       'still in the releases: build-2026-12-25/$_id-2026-12-24.hb',
     ]);
+  });
+
+  test('a book withdrawn before is looked for too', () async {
+    void record(List<int> zip, String version, List<String> withdrawn) {
+      (publisher.releases['commentaries'] ??= {})['$_id-$version.zip'] = zip;
+      file(commentariesLockPath)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          commentariesLockToJson({
+            _id: CommentarySource(
+              url: '$_release/commentaries/$_id-$version.zip',
+              sha256: sha256.convert(zip).toString(),
+              version: version,
+              published: '2026-12-24',
+              withdrawn: withdrawn,
+            ),
+          }),
+        );
+    }
+
+    List<int> archive(
+      String version,
+      Map<String, List<Map<String, Object?>>> books,
+      List<String> withdrawn,
+    ) => commentaryZip(
+      books,
+      about: {'version': version, 'withdrawn': withdrawn},
+    );
+    record(archive('2026-12-22', {'MRK': _mark}, ['LUK']), '2026-12-22', [
+      'LUK',
+    ]);
+    await run(22);
+    push();
+    // Запись мимо `--publish-commentary`: Лука вернулся, изъят Иоанн.
+    record(
+      archive('2026-12-23', {'MRK': _mark, 'LUK': _luke}, ['JHN']),
+      '2026-12-23',
+      ['JHN'],
+    );
+    final result = await run(23);
+    push();
+
+    expect(
+      await check(),
+      containsAll([
+        'LUK is in the archive $_release/commentaries/$_id-2026-12-23.zip',
+        'LUK is in the module ${entry(result).url}',
+      ]),
+    );
+  });
+
+  test('the command reads the lock', () async {
+    file('index/index.json')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(_foreignIndex.toJson());
+    await publish(commentaryZip({'MRK': _mark}, about: {'id': 'other'}));
+    final locked = file(commentariesLockPath).readAsStringSync();
+    file(commentariesLockPath)
+        .writeAsStringSync(locked.replaceAll('"other"', '"$_id"'));
+    file('t.csv')
+        .writeAsStringSync('${requiredTranslationColumns.join(',')}\n');
+
+    final result = await Process.run(Platform.resolvedExecutable, [
+      p.absolute('bin', 'build.dart'),
+      ...['--csv', 't.csv', '--dry-run', '--allow-mass-withdrawal'],
+    ], workingDirectory: root.path);
+
+    expect(result.exitCode, redRunExitCode, reason: '${result.stderr}');
+    expect(
+      file('out/dry-run/report.md').readAsStringSync(),
+      contains('$commentariesLockPath: the id $_id belongs to'),
+    );
   });
 
   test('a withdrawn module needs no current files', () async {
@@ -440,6 +695,7 @@ void main() {
         'sha256': 'a',
         'version': '2026-12-23',
         'published': '2026-12-24',
+        'withdrawn': <String>[],
         ...change,
       },
     });
@@ -448,6 +704,10 @@ void main() {
       {'url': 'https://example.com/a.zip'},
       {'version': 'x'},
       {'sha256': 1},
+      {'withdrawn': null},
+      {
+        'withdrawn': [1],
+      },
     ]) {
       expect(
         () => parseCommentariesLock(lock(change)),

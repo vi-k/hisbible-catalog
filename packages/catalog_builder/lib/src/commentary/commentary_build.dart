@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'package:catalog_builder/src/build/module_build.dart';
 import 'package:catalog_builder/src/text_helpers.dart';
+import 'package:catalog_builder/src/zip_files.dart';
 import 'package:hisbible_format/hisbible_format.dart';
 
 /// Имя файла со сведениями о модуле в архиве толкования.
@@ -49,6 +49,7 @@ final class CommentaryOutcome {
     required this.languageName,
     required this.languageNameEnglish,
     required this.private,
+    required this.withdrawn,
   });
 
   /// Id модуля в каталоге.
@@ -65,6 +66,9 @@ final class CommentaryOutcome {
 
   /// Архив для себя: собрать модуль можно, выложить — нет.
   final bool private;
+
+  /// Коды книг, которые архив называет изъятыми.
+  final List<String> withdrawn;
 
   /// `meta` записанного модуля.
   final ModuleMeta meta;
@@ -100,7 +104,8 @@ final class CommentaryOutcome {
 /// Архив принимается целиком или никак. Место каждой статьи и каждая ссылка
 /// `ref:` обязаны существовать в нумерации архива, тег — быть
 /// из [commentaryTags] и закрываться на своём месте, статья к одному месту —
-/// быть одна, число статей книги — то, что названо в `commentary.json`.
+/// быть одна, число статей книги — то, что названо в `commentary.json`,
+/// и не ноль, файл с одним именем — один.
 /// Иначе [FormatException] с причинами, а файл [outPath] не трогается.
 ///
 /// Изъятые книги названы в `withdrawn` файла `commentary.json`; книга
@@ -112,14 +117,12 @@ CommentaryOutcome buildCommentary(
   required DateTime now,
   String? version,
 }) {
-  final files = {
-    for (final file in ZipDecoder().decodeBytes(zip, verify: true))
-      if (file.isFile) file.name: file.content,
-  };
+  final files = readZipFiles(zip);
   final aboutBytes = files.remove(commentaryAboutFile);
   final about = _About.parse(aboutBytes);
+  final withdrawn = readWithdrawnBooks(aboutBytes);
   final problems = <String>[
-    for (final code in readWithdrawnBooks(aboutBytes))
+    for (final code in withdrawn)
       if (about.books.containsKey(code)) '$code: a withdrawn book',
   ];
   final check = _Checker(about.numbering, problems);
@@ -132,6 +135,9 @@ CommentaryOutcome buildCommentary(
       continue;
     }
     final own = _readBook(book.number, code, utf8.decode(bytes), problems);
+    if (count == 0) {
+      problems.add('$code: no articles declared');
+    }
     if (own.length != count) {
       problems.add('$code: ${own.length} articles, $count declared');
     }
@@ -201,6 +207,7 @@ CommentaryOutcome buildCommentary(
     languageName: about.text['languageName']!,
     languageNameEnglish: about.text['languageNameEnglish']!,
     private: about.private,
+    withdrawn: withdrawn,
   );
 }
 
@@ -228,6 +235,7 @@ final class _About {
   _About({
     required this.id,
     required this.numbering,
+    required this.direction,
     required this.books,
     required this.text,
     required this.private,
@@ -276,9 +284,17 @@ final class _About {
       );
     }
     final numbering = VerseScheme.values.asNameMap()[text['numbering']];
-    if (numbering == null) {
+    if (numbering != VerseScheme.eng && numbering != VerseScheme.rso) {
       throw FormatException(
-        '$commentaryAboutFile: numbering "${text['numbering']}" is unknown',
+        '$commentaryAboutFile: numbering "${text['numbering']}" is not '
+        'eng or rso',
+      );
+    }
+    final direction = WritingDirection.values
+        .asNameMap()[root['direction'] ?? 'ltr'];
+    if (direction == null) {
+      throw const FormatException(
+        '$commentaryAboutFile: direction is not ltr or rtl',
       );
     }
     final books = root['books'];
@@ -294,7 +310,8 @@ final class _About {
 
     return _About(
       id: text['id']!,
-      numbering: numbering,
+      numbering: numbering!,
+      direction: direction,
       books: books.cast<String, int>(),
       text: text,
       private: private,
@@ -345,6 +362,7 @@ final class _About {
 
   final String id;
   final VerseScheme numbering;
+  final WritingDirection direction;
 
   // Код книги → число её статей.
   final Map<String, int> books;
@@ -357,7 +375,7 @@ final class _About {
     abbreviation: text['abbreviation']!,
     name: text['name']!,
     language: text['language']!,
-    direction: WritingDirection.ltr,
+    direction: direction,
     script: text['script'],
     license: text['license']!,
     copyright: text['copyright'],

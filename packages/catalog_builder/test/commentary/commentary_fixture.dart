@@ -43,3 +43,42 @@ List<int> commentaryZip(
 
   return ZipEncoder().encodeBytes(archive);
 }
+
+/// Архив [zip], в котором файл [name] лежит дважды: вторым — с текстом
+/// [text], той же длины имени и со своей контрольной суммой.
+List<int> withRepeatedFile(List<int> zip, String name, String text) {
+  // Второй файл пишется под именем той же длины, а потом получает [name]
+  // в самих байтах: сам `Archive` двух одинаковых имён не держит.
+  final other = '~${name.substring(1)}';
+  final archive = ZipDecoder().decodeBytes(zip)
+    ..addFile(ArchiveFile.bytes(other, utf8.encode(text)));
+  final bytes = ZipEncoder().encodeBytes(archive);
+  final mark = ascii.encode(other);
+  for (var i = 0; i + mark.length <= bytes.length; i++) {
+    if (Iterable<int>.generate(mark.length)
+        .every((k) => bytes[i + k] == mark[k])) {
+      bytes[i] = name.codeUnitAt(0);
+    }
+  }
+
+  return bytes;
+}
+
+/// Архив [zip], у файла [name] которого в оглавлении чужая контрольная сумма.
+List<int> withWrongChecksum(List<int> zip, String name) {
+  final bytes = [...zip];
+  final mark = ascii.encode(name);
+  for (var i = 0; i + 46 + mark.length <= bytes.length; i++) {
+    // Запись оглавления: подпись PK\1\2, сумма — с 16-го байта, имя — с 46-го.
+    if (bytes[i] == 0x50 &&
+        bytes[i + 1] == 0x4b &&
+        bytes[i + 2] == 1 &&
+        bytes[i + 3] == 2 &&
+        Iterable<int>.generate(mark.length)
+            .every((k) => bytes[i + 46 + k] == mark[k])) {
+      bytes[i + 16] ^= 0xff;
+    }
+  }
+
+  return bytes;
+}

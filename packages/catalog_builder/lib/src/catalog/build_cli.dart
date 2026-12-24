@@ -513,12 +513,8 @@ final class _Cli {
       final authors = scanAuthors(Directory.current);
       final result = await runCatalogBuild(
         translations: translations,
-        previous:
-            _readJson('index/index.json', CatalogIndex.parse) ??
-            CatalogIndex.empty(),
-        lock:
-            _readJson('sources/sources.lock.json', SourcesLock.parse) ??
-            const SourcesLock({}),
+        previous: _readIndex(),
+        lock: _readSources(),
         overrides:
             _readJson('overrides.json', Overrides.parse) ?? const Overrides(),
         fonts:
@@ -532,8 +528,7 @@ final class _Cli {
         brokenEditions: editions.broken,
         editionDigests:
             _readJson(editionsLockPath, parseEditionsLock) ?? const {},
-        commentaries:
-            _readJson(commentariesLockPath, parseCommentariesLock) ?? const {},
+        commentaries: _readCommentaries(),
         // Модули авторов — настройки `authors/<id>.json`, отпечатки —
         // в том же файле, что у изданий.
         authors: authors.authors,
@@ -623,17 +618,30 @@ final class _Cli {
     }
   }
 
-  // Удаляет файлы выпусков из списка [path] через `gh release`.
+  CatalogIndex _readIndex() =>
+      _readJson('index/index.json', CatalogIndex.parse) ?? CatalogIndex.empty();
+
+  SourcesLock _readSources() =>
+      _readJson('sources/sources.lock.json', SourcesLock.parse) ??
+      const SourcesLock({});
+
+  Map<String, CommentarySource> _readCommentaries() =>
+      _readJson(commentariesLockPath, parseCommentariesLock) ?? const {};
+
+  // Удаляет файлы выпусков из списка [path] через `gh release`, кроме тех,
+  // на которые ещё ссылается каталог в этой папке.
   Future<int> _applyDeletions(String path) async {
     final List<ReleaseAsset> deletions;
+    final Set<ReleaseAsset> used;
     try {
       deletions = parseDeletions(File(path).readAsStringSync());
+      used = usedAssets(_readIndex(), _readSources(), _readCommentaries());
     } on Exception catch (e) {
       _err.writeln('cannot read $path: $e');
 
       return 1;
     }
-    final problems = await applyDeletions(deletions, GhPublisher());
+    final problems = await applyDeletions(deletions, GhPublisher(), used: used);
     for (final problem in problems) {
       _err.writeln(problem);
     }

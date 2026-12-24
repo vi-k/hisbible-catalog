@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'package:catalog_builder/src/catalog/catalog_index.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
 import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/zip_files.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:path/path.dart' as p;
@@ -27,7 +27,8 @@ const _indexPath = 'index/index.json';
 /// - в выпусках нет других архивов и модулей с этим id, в том числе
 ///   выложенных прогоном, который не дошёл до записи;
 /// - нынешний архив называет изъятые книги (`withdrawn`), и ни в нём,
-///   ни в нынешнем модуле нет их статей. Модуль, отозванный целиком,
+///   ни в нынешнем модуле нет статей этих книг и всех, которые записи
+///   в истории git называли изъятыми раньше. Модуль, отозванный целиком,
 ///   этой части не требует.
 ///
 /// Только читает; [run] запускает `git` и `gh`.
@@ -59,10 +60,11 @@ Future<List<String>> checkWithdrawal(
     );
   }
 
-  // Адреса из всей истории: у указателя `modules[].url`, у записи — `url`.
+  // Строки из всей истории файла [path], которые называет [values]: адреса
+  // и коды книг.
   Future<Set<String>> former(
     String path,
-    Iterable<Object?> Function(Map<String, Object?> root) urls,
+    Iterable<Object?> Function(Map<String, Object?> root) values,
   ) async {
     final commits = await git([
       'log',
@@ -77,10 +79,18 @@ Future<List<String>> checkWithdrawal(
       for (final commit in const LineSplitter().convert(commits))
         if (jsonDecode(await git(['show', '$commit:$path']))
             case final Map<String, Object?> root)
-          ...urls(root).whereType<String>(),
+          ...values(root).whereType<String>(),
     };
   }
 
+  // Книги, которые запись когда-либо называла изъятыми.
+  final withdrawnBefore = await former(
+    commentariesLockPath,
+    (root) => switch (root[id]) {
+      {'withdrawn': final List<Object?> codes} => codes,
+      _ => const [],
+    },
+  );
   final known = {
     ...await former(
       _indexPath,
@@ -161,16 +171,20 @@ Future<List<String>> checkWithdrawal(
   }
 
   if (module != null && source != null) {
-    problems.addAll(await _checkCurrent(module, source, fetcher));
+    problems.addAll(
+      await _checkCurrent(module, source, withdrawnBefore, fetcher),
+    );
   }
 
   return problems;
 }
 
-// Нет ли статей изъятых книг в нынешнем архиве [source] и модуле [module].
+// Нет ли статей изъятых книг — названных нынешним архивом [source]
+// и прежними [before] — в этом архиве и модуле [module].
 Future<List<String>> _checkCurrent(
   IndexModule module,
   CommentarySource source,
+  Set<String> before,
   Fetcher fetcher,
 ) async {
   final problems = <String>[];
@@ -190,10 +204,7 @@ Future<List<String>> _checkCurrent(
   if (zip == null || hb == null) {
     return problems;
   }
-  final files = {
-    for (final file in ZipDecoder().decodeBytes(zip))
-      if (file.isFile) file.name: file.content,
-  };
+  final files = readZipFiles(zip);
   final withdrawn = readWithdrawnBooks(files[commentaryAboutFile]);
   if (withdrawn.isEmpty) {
     problems.add('${source.url} names no withdrawn books');
@@ -203,11 +214,15 @@ Future<List<String>> _checkCurrent(
     final file = File(p.join(temp.path, 'm.hb'))..writeAsBytesSync(hb);
     final text = CommentaryModule.open(file.path);
     try {
-      for (final code in withdrawn) {
+      for (final code in {...withdrawn, ...before}) {
         if (files.containsKey('$code.jsonl')) {
           problems.add('$code is in the archive ${source.url}');
         }
-        final book = BookCatalog.bySilCode(code)!.number;
+        final book = BookCatalog.bySilCode(code)?.number;
+        if (book == null) {
+          problems.add('$commentariesLockPath: unknown book $code');
+          continue;
+        }
         // Глав в книге не больше 150 — у Псалтири; 151 — псалом 151.
         if ([
           for (var chapter = 0; chapter <= 151; chapter++)

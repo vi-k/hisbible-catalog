@@ -80,7 +80,9 @@ dart run catalog_builder:build --apply-deletions <deletions.json>
 - `--apply-deletions` deletes the files listed in a deletion list, for manual
   use: for example, `sources/pending-deletions.json` when no run is planned
   soon. Run it only when the pushed index has not used those files for at least
-  ten minutes. Deleting a file that is already gone is not an error.
+  ten minutes. A listed file that the index or `sources/` in the current folder
+  still refers to is not deleted, and the command fails. Deleting a file that
+  is already gone is not an error.
 - `--one` builds one module from a USFM archive named
   `<translationId>_usfm.zip` or `<translationId>-<UpdateDate>_usfm.zip`; the
   translation is looked up in the given `translations.csv`. It ignores
@@ -243,15 +245,16 @@ It holds:
 
 - `commentary.json`: `format` `1`, `id`, `abbreviation`, `name`, `description`,
   `language`, `languageName`, `languageNameEnglish`, `script`, `license`,
-  `copyright`, `numbering` (a scheme of `FORMAT.md`), `version` (a module
+  `copyright`, `numbering` (`eng` or `rso`), `version` (a module
   version, the date of the archive), and `books`: book code to the number of
-  its articles. An optional `withdrawn` lists the codes of the books removed
+  its articles, at least one. An optional `direction` is `ltr` or `rtl`, `ltr`
+  by default. An optional `withdrawn` lists the codes of the books removed
   from the commentary. An optional `private: true` marks an archive that must
   not be published: `--commentary` builds it as a user's own file, without
-  `catalog` and `catalog_id`, and `--publish-commentary` refuses it. An optional `preface` is a list of
-  articles about the commentary, `{"title": text, "parts": [{"kind":
-  "title" | "paragraph" | "item", "text": text}]}`, in plain text: the module
-  shows them in its card;
+  `catalog` and `catalog_id`, and `--publish-commentary` and the catalog run
+  refuse it. An optional `preface` is a list of articles about the commentary,
+  `{"title": text, "parts": [{"kind": "title" | "paragraph" | "item", "text":
+  text}]}`, in plain text: the module shows them in its card;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
   verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
   verse 0 on the chapter; `e` is there only for a range.
@@ -264,13 +267,18 @@ dart run catalog_builder:build --check-withdrawal <id>
 
 `--commentary` builds the module into a file and publishes nothing. An article
 on a place that the numbering does not have, a tag the app does not show, a
-link that leads nowhere, or a number of articles other than declared fails the
-build with the reasons and exit code 1.
+link that leads nowhere, a number of articles other than declared, or a file
+that is in the archive twice or has a wrong checksum fails the build with the
+reasons and exit code 1.
 
 `--publish-commentary` checks the archive the same way, uploads it to the
 `commentaries` release as `<id>-<version>.zip`, downloads it back to compare,
-and writes its address, sha256, version and date to
-`sources/commentaries.lock.json`. The former archive goes to
+and writes its address, sha256, version, date and `withdrawn` books to
+`sources/commentaries.lock.json`. It refuses an `id` that another source holds
+in the index, a version that is not newer than the recorded one (`.10` comes
+after `.9`), and an archive whose `withdrawn` lacks a book the recorded one
+named. To bring such a book back on purpose, take its code out of the lock
+first. The former archive goes to
 `sources/pending-deletions.json`. A published archive is never replaced: a
 changed one needs a new `version`. If the command fails halfway, run it again.
 Then commit and push `sources/`. `--dry-run` uploads and writes nothing.
@@ -282,8 +290,10 @@ given to `--rebuild`, or when it was built before `--rebuild-before` or by
 another version of the builder; one that fails to build keeps its index entry
 and is reported as an edition not built, with exit code 3. The version of the
 module is the version of the archive, or the next revision of the previous
-module when that has the same date or a later one. The index entry has `source`
-`commentary`. The module leaves the catalog when its entry leaves the lock; add
+module when that has the same date or a later one. A commentary whose id
+belongs to an edition, an author, CrossWire or eBible.org is not built and is
+reported the same way; the module that holds the id is not touched. The index
+entry has `source` `commentary`. The module leaves the catalog when its entry leaves the lock; add
 its archive to `sources/pending-deletions.json` by hand then.
 
 ### Removing a book
@@ -299,9 +309,9 @@ its archive to `sources/pending-deletions.json` by hand then.
 4. Run `--check-withdrawal <id>` in a full clone. It reads the former addresses
    of the module and its archives from the git history and says which of them do
    not answer 404, which other files with this id are still in the releases, and
-   whether the current archive and module still hold a removed book. Until it
-   exits with 0 the removal is not finished: delete what it names, or repeat
-   step 3 if a deletion failed, and check again.
+   whether the current archive and module still hold a book that the lock has
+   ever named as withdrawn. Until it exits with 0 the removal is not finished:
+   delete what it names, or repeat step 3 if a deletion failed, and check again.
 
 Links from other books to the removed one stay: they lead to the Bible. A
 module already installed loses the book when its reader updates it.

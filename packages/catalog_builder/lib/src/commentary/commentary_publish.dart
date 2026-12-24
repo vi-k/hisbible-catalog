@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:catalog_builder/src/catalog/catalog_index.dart';
 import 'package:catalog_builder/src/catalog/catalog_run.dart';
 import 'package:catalog_builder/src/catalog/deletions.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
 import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/text_helpers.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:hisbible_format/hisbible_format.dart';
@@ -16,7 +18,10 @@ import 'package:path/path.dart' as p;
 /// архив того же id идёт в `sources/pending-deletions.json`.
 ///
 /// Сначала из архива собирается модуль — негодный архив не выкладывается,
-/// как и архив с пометкой `private`.
+/// как и архив с пометкой `private`, архив с id модуля из другого источника
+/// и архив не новее записанного. Книга, которую записанный архив назвал
+/// изъятой, обязана быть изъятой и в новом: вернуть её можно, только убрав
+/// её код из записи руками.
 /// Файл с тем же именем в выпуске не заменяется: тот же архив (выкладка
 /// прошла, а запись — нет) принимается, другой — отказ. Выложенный файл
 /// скачивается по своему адресу и сверяется до записи. Список удалений
@@ -60,13 +65,43 @@ Future<int> publishCommentary(
 
       return 0;
     }
-    if (old != null &&
-        moduleVersionDate(version)!.compareTo(moduleVersionDate(old.version)!) <
-            0) {
-      throw FormatException(
-        'version $version is older than ${old.version} in '
-        '$commentariesLockPath',
-      );
+    if (old != null) {
+      final order = _compareVersions(version, old.version);
+      if (order < 0) {
+        throw FormatException(
+          'version $version is older than ${old.version} in '
+          '$commentariesLockPath',
+        );
+      }
+      if (order == 0) {
+        throw FormatException(
+          '$commentariesLockPath names another archive of version $version; '
+          'give this one a new version, such as ${_nextVersion(version)}',
+        );
+      }
+      final back = old.withdrawn.toSet().difference(built.withdrawn.toSet());
+      if (back.isNotEmpty) {
+        throw FormatException(
+          '${back.join(', ')} withdrawn before, but not in withdrawn of this '
+          'archive; to bring a book back on purpose, take its code out of '
+          '$commentariesLockPath first',
+        );
+      }
+    }
+    if (isCrosswireCatalogId(id)) {
+      throw FormatException('the id $id is for CrossWire modules');
+    }
+    final indexFile = File(p.join(root.path, 'index', 'index.json'));
+    if (indexFile.existsSync()) {
+      for (final module in CatalogIndex.parse(
+        indexFile.readAsStringSync(),
+      ).modules) {
+        if (module.id == id && module.source != commentarySource) {
+          throw FormatException(
+            'the id $id belongs to a module of ${module.source} in the index',
+          );
+        }
+      }
     }
 
     final asset = commentaryAsset(id, version);
@@ -89,7 +124,7 @@ Future<int> publishCommentary(
     if (served != sha256) {
       throw FormatException(
         '$commentaryRelease/$asset holds another archive (sha256 $served); '
-        'give this one a new version, such as $version.1',
+        'give this one a new version, such as ${_nextVersion(version)}',
       );
     }
 
@@ -107,6 +142,7 @@ Future<int> publishCommentary(
       sha256: sha256,
       version: version,
       published: isoDate(now),
+      withdrawn: built.withdrawn,
     );
     lockFile
       ..parent.createSync(recursive: true)
@@ -122,3 +158,17 @@ Future<int> publishCommentary(
     temp.deleteSync(recursive: true);
   }
 }
+
+// Правка версии [version]: `2026-12-23.2` — 2, без точки — 0.
+int _revision(String version) =>
+    int.parse(version.substring(10).replaceFirst('.', '').padLeft(1, '0'));
+
+// Порядок версий архива: по дате, при той же дате — по правке.
+int _compareVersions(String a, String b) {
+  final byDate = moduleVersionDate(a)!.compareTo(moduleVersionDate(b)!);
+
+  return byDate != 0 ? byDate : _revision(a).compareTo(_revision(b));
+}
+
+String _nextVersion(String version) =>
+    '${moduleVersionDate(version)}.${_revision(version) + 1}';

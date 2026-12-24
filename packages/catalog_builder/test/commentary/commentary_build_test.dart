@@ -156,6 +156,72 @@ void main() {
     expect(File(path).existsSync(), isFalse);
   });
 
+  test('refuses an archive that another program reads otherwise', () {
+    final zip = commentaryZip({'PSA': _psalms});
+
+    expect(
+      () => buildCommentary(
+        withRepeatedFile(zip, commentaryAboutFile, '{"private": true}'),
+        path,
+        now: now,
+      ),
+      fails('twice'),
+    );
+    expect(
+      () =>
+          buildCommentary(withWrongChecksum(zip, 'PSA.jsonl'), path, now: now),
+      fails('checksum'),
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
+
+  test('a declared book has articles', () {
+    expect(
+      () => buildCommentary(
+        commentaryZip({'PSA': _psalms, 'LUK': const []}),
+        path,
+        now: now,
+      ),
+      fails('LUK: no articles'),
+    );
+  });
+
+  test('the numbering is one that the format names', () {
+    for (final scheme in VerseScheme.values) {
+      void build() => buildCommentary(
+        commentaryZip(
+          {
+            'MRK': [
+              {'c': 1, 'v': 1, 'h': '<p>а</p>'},
+            ],
+          },
+          about: {'numbering': scheme.name},
+        ),
+        path,
+        now: now,
+      );
+      if (scheme == VerseScheme.eng || scheme == VerseScheme.rso) {
+        build();
+        expect(readModuleMeta(path).numbering, scheme.name);
+      } else {
+        expect(build, fails('numbering'), reason: scheme.name);
+      }
+    }
+  });
+
+  test('the direction comes from the archive', () {
+    WritingDirection direction(Map<String, Object?> about) => buildCommentary(
+      commentaryZip({'PSA': _psalms}, about: about),
+      path,
+      now: now,
+    ).meta.direction;
+
+    expect(direction(const {}), WritingDirection.ltr);
+    expect(direction(const {'direction': 'rtl'}), WritingDirection.rtl);
+    expect(readModuleMeta(path).direction, WritingDirection.rtl);
+    expect(() => direction(const {'direction': 'up'}), fails('direction'));
+  });
+
   test('withdrawn books are named and have no articles', () {
     void refused(Object? withdrawn, String reason) => expect(
       () => buildCommentary(

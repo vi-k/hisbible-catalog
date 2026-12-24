@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:catalog_builder/src/zip_files.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:path/path.dart' as p;
@@ -116,23 +117,10 @@ final class AuthorArchive {
     throw FormatException('the archive unpacks to $size bytes');
   }
 
-  return (text: _content(text.single), footnotes: _content(footnotes.single));
-}
-
-// Содержимое файла архива; контрольная сумма не сошлась — [FormatException].
-// `ZipDecoder` её не сверяет и с `verify: true`: проверка там отключена.
-List<int> _content(ArchiveFile file) {
-  final List<int> content;
-  try {
-    content = file.content;
-  } on Exception catch (e) {
-    throw FormatException('${file.name} does not unpack: $e');
-  }
-  if (getCrc32(content) != file.crc32) {
-    throw FormatException('${file.name} is damaged: its checksum differs');
-  }
-
-  return content;
+  return (
+    text: zipFileContent(text.single),
+    footnotes: zipFileContent(footnotes.single),
+  );
 }
 
 AuthorArchive _read(String sha256, File text, File notes) {

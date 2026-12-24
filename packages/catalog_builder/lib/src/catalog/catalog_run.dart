@@ -199,7 +199,9 @@ final class CatalogRun {
 /// (`sources/commentaries.lock.json`): идут сразу за изданиями и живут
 /// по их правилам — в [limit] не считаются, строку таблицы переводов с тем же
 /// id не берут, отзываются, только когда их записи больше нет, а несобранное
-/// названо среди несобранных изданий. Отпечаток — sha256 архива; он тот же —
+/// названо среди несобранных изданий. Толкование, чей id держит другой
+/// источник, не собирается и чужой записи не трогает; архив с пометкой
+/// `private` не собирается. Отпечаток — sha256 архива; он тот же —
 /// архив и не качается. Версия — версия архива, а если у прежней записи дата
 /// та же или позже — её следующая правка. Копии архива нет: он и так лежит
 /// в выпуске, и [pending] его не удаляет, пока он назван в [commentaries].
@@ -263,13 +265,11 @@ Future<CatalogRun> runCatalogBuild({
       'is after the run date $date; the rebuild would never finish',
     );
   }
-  final cleanup = await _applyPending(pending, publisher, {
-    for (final module in previous.modules) ?releaseAssetOf(module.url),
-    for (final font in previous.fonts.values) ?releaseAssetOf(font.url),
-    for (final source in lock.entries.values)
-      (release: source.release, asset: source.asset),
-    for (final archive in commentaries.values) archive.asset,
-  });
+  final cleanup = await _applyPending(
+    pending,
+    publisher,
+    usedAssets(previous, lock, commentaries),
+  );
   final fontSection = await publishFonts(
     fonts,
     fetcher: fetcher,
@@ -280,12 +280,47 @@ Future<CatalogRun> runCatalogBuild({
     for (final edition in editions) edition.id,
     ...brokenEditions.keys,
   };
-  // Модули из этого репозитория: издания и толкования из своих архивов.
-  final ownIds = {...editionIds, ...commentaries.keys};
   final authorIds = {
     for (final author in authors) author.id,
     ...brokenAuthors.keys,
   };
+  final crosswireIds = {
+    for (final module in crosswire.keys) crosswireCatalogId(module),
+  };
+  final before = {for (final module in previous.modules) module.id: module};
+  // Толкования, чей id держит другой источник: они не собираются, а модуль,
+  // его отпечаток и файлы остаются за тем, кто id держит. Толкование, которое
+  // уже в каталоге, держит id само.
+  final tableIds = {for (final t in translations) t.translationId};
+  String? holderOf(String id) {
+    final source = before[id]?.source;
+    if (isCrosswireCatalogId(id)) {
+      return 'a CrossWire module';
+    }
+    if (source == commentarySource) {
+      return null;
+    }
+
+    return switch (id) {
+      _ when editionIds.contains(id) => 'an edition',
+      _ when authorIds.contains(id) => "an author's translation",
+      _ when tableIds.contains(id) => 'a translation of eBible.org',
+      _ when source != null => 'a module of $source in the index',
+      _ => null,
+    };
+  }
+
+  final refusedCommentaries = {
+    for (final id in commentaries.keys)
+      if (holderOf(id) case final holder?)
+        id: '$commentariesLockPath: the id $id belongs to $holder',
+  };
+  final ownCommentaries = {
+    for (final MapEntry(:key, :value) in commentaries.entries)
+      if (!refusedCommentaries.containsKey(key)) key: value,
+  };
+  // Модули из этого репозитория: издания и толкования из своих архивов.
+  final ownIds = {...editionIds, ...ownCommentaries.keys};
   final taken = <String, EbibleTranslation>{};
   final skipped = <String, String>{};
   for (final t in translations) {
@@ -322,7 +357,6 @@ Future<CatalogRun> runCatalogBuild({
     keepFiles: keepFiles,
     pause: pause,
   );
-  final before = {for (final module in previous.modules) module.id: module};
   final modules = <String, IndexModule>{};
   final withdrawn = {
     for (final module in previous.withdrawn) module.id: module,
@@ -374,9 +408,6 @@ Future<CatalogRun> runCatalogBuild({
       (copied ? retries : fresh).add(t);
     }
   }
-  final crosswireIds = {
-    for (final module in crosswire.keys) crosswireCatalogId(module),
-  };
   // Издание, толкование и модуль автора чужой версии сборщика: стоят
   // в `staleIds` и собираются как `forced`.
   for (final id in {...ownIds, ...crosswireIds, ...authorIds}) {
@@ -460,6 +491,7 @@ Future<CatalogRun> runCatalogBuild({
         'cannot read the edition $id: $broken',
       if (folders[id] case final names? when names.length > 1)
         'folders ${names.join(', ')} of editions/ declare the same id $id',
+      if (ownCommentaries.containsKey(id)) 'the id $id belongs to a commentary',
     ];
     if (reasons.isNotEmpty) {
       editionFailed(id, reasons);
@@ -527,15 +559,9 @@ Future<CatalogRun> runCatalogBuild({
     }
   }
 
-  for (final id in commentaries.keys.toList()..sort()) {
-    final locked = commentaries[id]!;
+  for (final id in ownCommentaries.keys.toList()..sort()) {
+    final locked = ownCommentaries[id]!;
     final old = before[id];
-    if (editionIds.contains(id)) {
-      editionFailed(id, [
-        'both editions/ and $commentariesLockPath declare the id $id',
-      ]);
-      continue;
-    }
     final forced =
         rebuild.contains(id) ||
         staleIds.contains(id) ||
@@ -633,11 +659,11 @@ Future<CatalogRun> runCatalogBuild({
       // Запись указателя — того, кто id держит; её эта неудача не трогает.
       final reason =
           'the id $id belongs to '
-          '${editionIds.contains(id)
+          '${ownCommentaries.containsKey(id)
+              ? 'a commentary'
+              : editionIds.contains(id)
               ? 'an edition'
-              : crosswireIds.contains(id)
-              ? 'a CrossWire module'
-              : 'a commentary'}';
+              : 'a CrossWire module'}';
       failed[id] = [...?failed[id], reason];
       authorFailed(id, [reason]);
       continue;
@@ -771,6 +797,15 @@ Future<CatalogRun> runCatalogBuild({
   }
   withdrawn.removeWhere((id, _) => modules.containsKey(id));
   final deletions = {...cleanup.failed, ...run.deletions}.toList();
+  // После всех сборок: у id может быть своя строка — того, кто его держит.
+  refusedCommentaries.forEach((id, reason) {
+    failed[id] = [...?failed[id], reason];
+    editionLines[id] = (
+      summary: editionLines[id]?.summary ?? 'not built',
+      warnings: [...?editionLines[id]?.warnings, reason],
+    );
+    editionsFailed.add(id);
+  });
 
   return CatalogRun(
     index: _indexOf(
@@ -929,6 +964,20 @@ typedef _Cleanup = ({
   List<String> problems,
   List<ReleaseAsset> failed,
 });
+
+/// Файлы выпусков, на которые ссылаются указатель [index], записи исходников
+/// [lock] и архивы толкований [commentaries].
+Set<ReleaseAsset> usedAssets(
+  CatalogIndex index,
+  SourcesLock lock,
+  Map<String, CommentarySource> commentaries,
+) => {
+  for (final module in index.modules) ?releaseAssetOf(module.url),
+  for (final font in index.fonts.values) ?releaseAssetOf(font.url),
+  for (final source in lock.entries.values)
+    (release: source.release, asset: source.asset),
+  for (final archive in commentaries.values) archive.asset,
+};
 
 // Удаляет файлы [pending], кроме нужных [used]: удалённые, причины неудач
 // и неудавшиеся файлы. Файл, который снова нужен, не удаляется и из списка
@@ -1257,6 +1306,11 @@ final class _Run {
       outcome = buildCommentary(bytes, file.path, now: now, version: version);
     } on FormatException catch (e) {
       return (null, ['cannot build $id: ${e.message}']);
+    }
+    if (outcome.private) {
+      _remove(file);
+
+      return (null, ['the archive of $id is private: true']);
     }
     if (outcome.id != id || outcome.archiveVersion != locked.version) {
       _remove(file);
