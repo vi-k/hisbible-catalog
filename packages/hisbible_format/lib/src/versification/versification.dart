@@ -235,14 +235,24 @@ final class Versification {
 
   /// Место в Библии со схемами [schemes], которое ищут по схеме книги
   /// [book], а затем по схемам глав: правило — у [fromCanonicalIn]. [by] —
-  /// это место по одной схеме.
+  /// это место по одной схеме. Место, которое схема оставила в Варухе 6,
+  /// у Библии без Варуха — тот же стих Послания Иеремии: так у схемы `eng`,
+  /// где Послание считает стихи, как эта глава.
   VerseRef placeIn(
     BookSchemes schemes,
     int book,
     VerseRef Function(VerseScheme scheme) by,
   ) {
+    VerseRef at(VerseScheme scheme) {
+      final place = by(scheme);
+
+      return book == _letter && bookOf(place, schemes) == _letter
+          ? VerseRef(_letter, 1, place.verse, place.part)
+          : place;
+    }
+
     final scheme = schemes.of(book);
-    final place = by(scheme);
+    final place = at(scheme);
     final own = schemes.chapters[place.book]?[place.chapter];
     if (own == null || own == scheme) {
       return place;
@@ -250,7 +260,7 @@ final class Versification {
     for (final other in {
       ...schemes.chapters[place.book]!.values,
     }..remove(scheme)) {
-      final there = by(other);
+      final there = at(other);
       if (there.book == place.book &&
           schemes.ofChapter(there.book, there.chapter) == other) {
         return there;

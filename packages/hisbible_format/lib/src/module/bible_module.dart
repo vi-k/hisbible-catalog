@@ -84,10 +84,12 @@ final class ModuleBook {
     storedChapterSchemes: storedChapterSchemes,
   );
 
-  /// Главы, чью схему сменило чтение: глава → схема по файлу.
+  /// Главы книги, чью схему сменило чтение: глава → схема по файлу. Главы,
+  /// которой в книге нет, здесь нет: своих мест в ней не было.
   Map<int, VerseScheme> get replacedSchemes => {
     for (final chapter in chapterSchemes.keys)
-      if (schemeOf(chapter) != storedSchemeOf(chapter))
+      if (chapters.contains(chapter) &&
+          schemeOf(chapter) != storedSchemeOf(chapter))
         chapter: storedSchemeOf(chapter),
   };
 }
