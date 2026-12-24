@@ -21,6 +21,7 @@ export 'src/catalog/report.dart';
 export 'src/catalog/sources_lock.dart';
 export 'src/commentary/commentaries_lock.dart';
 export 'src/commentary/commentary_build.dart';
+export 'src/commentary/commentary_ids.dart';
 export 'src/commentary/commentary_publish.dart';
 export 'src/commentary/withdrawal_check.dart';
 export 'src/crosswire/articles.dart';

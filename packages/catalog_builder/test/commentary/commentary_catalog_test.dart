@@ -69,6 +69,41 @@ const _foreignIndex = CatalogIndex(
   ],
 );
 
+// Папка исправного издания с id толкования в [root].
+Directory _edition(Directory root) {
+  final dir = Directory(p.join(root.path, editionsDir, _id));
+  Directory(p.join(dir.path, 'usfm')).createSync(recursive: true);
+  File(p.join(dir.path, 'edition.json')).writeAsStringSync(
+    jsonEncode({
+      'id': _id,
+      'abbreviation': 'T',
+      'name': 'An edition',
+      'description': 'An edition',
+      'language': 'ru',
+      'languageName': 'Русский',
+      'languageNameEnglish': 'Russian',
+      'script': 'Cyrl',
+      'direction': 'ltr',
+      'license': 'PD',
+      'copyright': 'Public Domain',
+      'sourceUrl': 'https://example.org/t',
+    }),
+  );
+  File(p.join(dir.path, 'spelling.tsv')).writeAsStringSync('лицем\tлицом\n');
+  // Бытие 1: 31 стих, как в обеих схемах, иначе схема не распознается.
+  File(p.join(dir.path, 'usfm', '01-GEN.usfm')).writeAsStringSync(
+    [
+      r'\id GEN',
+      r'\toc1 Бытие',
+      r'\c 1',
+      r'\p',
+      for (var v = 1; v <= 31; v++) '\\v $v Стих $v.',
+    ].join('\n'),
+  );
+
+  return dir;
+}
+
 // Репозиторий каталога на диске и выпуски в памяти: выкладка архива, прогоны
 // каталога и проверка изъятия идут одни за другими, как у человека.
 void main() {
@@ -120,6 +155,7 @@ void main() {
     List<int> zip, {
     bool dryRun = false,
     DateTime? now,
+    String rows = '',
   }) async {
     final path = p.join(root.path, '.git', 'archive.zip');
     File(path).writeAsBytesSync(zip);
@@ -129,6 +165,7 @@ void main() {
       fetcher: fetcher,
       publisher: publisher,
       root: root,
+      readTable: () async => '${requiredTranslationColumns.join(',')}\n$rows',
       now: now ?? DateTime.utc(2026, 12, 24),
       dryRun: dryRun,
       out: out,
@@ -330,8 +367,59 @@ void main() {
         about: {'id': 'crosswire-clarke'},
       );
       expect(await publish(crosswire), 1);
-      expect('$err', contains('is for CrossWire'));
+      expect('$err', contains('belongs to a CrossWire module'));
       expect(publisher.uploads, isEmpty);
+    });
+
+    // Модуль объявлен, но ещё не собран: в указателе его нет.
+    test('an id that another source declares is not published', () async {
+      final zip = commentaryZip({'MRK': _mark});
+      Future<void> refused(String holder, {String rows = ''}) async {
+        err.clear();
+        expect(await publish(zip, rows: rows), 1);
+        expect('$err', contains('the id $_id belongs to $holder'));
+        expect(publisher.uploads, isEmpty);
+        expect(file(commentariesLockPath).existsSync(), isFalse);
+      }
+
+      final dir = _edition(root);
+      await refused('an edition');
+      File(p.join(dir.path, 'edition.json')).writeAsStringSync('{');
+      await refused('an edition');
+      dir.deleteSync(recursive: true);
+
+      final author = file('$authorsDir/$_id.json')
+        ..parent.createSync()
+        ..writeAsStringSync('{');
+      await refused("an author's translation");
+      author.deleteSync();
+
+      await refused(
+        'a translation of eBible.org',
+        rows: '$_id,rus,T,False,True,2022-11-25,1,0,0,ltr\n',
+      );
+
+      expect(await publish(zip), 0, reason: '$err');
+    });
+
+    test('no table of translations, no publishing', () async {
+      final path = p.join(root.path, '.git', 'archive.zip');
+      File(path).writeAsBytesSync(commentaryZip({'MRK': _mark}));
+
+      final code = await publishCommentary(
+        path,
+        fetcher: fetcher,
+        publisher: publisher,
+        root: root,
+        readTable: () => throw const FormatException('no table'),
+        now: DateTime.utc(2026, 12, 24),
+        dryRun: true,
+        out: out,
+        err: err,
+      );
+
+      expect(code, 1);
+      expect('$err', contains('no table'));
     });
 
     test('an upload that was not recorded is taken by the next try', () async {
@@ -427,6 +515,84 @@ void main() {
       expect(third.editionDigests, first.editionDigests);
       expect(third.deletions, isEmpty);
       expect(catalogExitCode(third.report), redRunExitCode);
+
+      // Исправное издание могло бы собраться — и всё равно не собирается.
+      _edition(root);
+      final uploads = publisher.uploads.length;
+      final editions = scanEditions(root);
+      expect(editions.broken, isEmpty);
+      final fourth = await run(27, editions: editions.editions);
+      expect(entry(fourth), entry(first));
+      expect(fourth.report.failed[_id]!.join(), contains('a commentary'));
+      expect(fourth.editionDigests, first.editionDigests);
+      expect(fourth.deletions, isEmpty);
+      expect(publisher.uploads, hasLength(uploads));
+      expect(catalogExitCode(fourth.report), redRunExitCode);
+    });
+
+    test('an id of a withdrawn module is not taken', () async {
+      final zip = commentaryZip({'MRK': _mark});
+      expect(await publish(zip), 0);
+      final uploads = publisher.uploads.length;
+      file('index/index.json')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(_foreignIndex.toJson());
+      final gone = (await run(24)).index.withdrawn;
+      expect(gone.single.id, _id);
+
+      final result = await run(25);
+
+      expect(
+        result.report.failed[_id]!.join(),
+        contains('a module withdrawn from the catalog'),
+      );
+      expect(result.index.modules, isEmpty);
+      expect(result.index.withdrawn.single.since, gone.single.since);
+      expect(publisher.uploads, hasLength(uploads));
+      expect(catalogExitCode(result.report), redRunExitCode);
+
+      file(commentariesLockPath).deleteSync();
+      expect(await publish(zip, dryRun: true), 1);
+      expect('$err', contains('a module withdrawn from the catalog'));
+    });
+
+    test('a book that the lock names withdrawn is not built', () async {
+      await publish(commentaryZip({'MRK': _mark, 'LUK': _luke}));
+      final first = await run(24);
+      final uploads = publisher.uploads.length;
+      // Луку вписали в запись руками, архив прежний.
+      final lock = file(commentariesLockPath);
+      final locked = parseCommentariesLock(lock.readAsStringSync())[_id]!;
+      lock.writeAsStringSync(
+        commentariesLockToJson({
+          _id: CommentarySource(
+            url: locked.url,
+            sha256: locked.sha256,
+            version: locked.version,
+            published: locked.published,
+            withdrawn: const ['LUK'],
+          ),
+        }),
+      );
+
+      final second = await run(25);
+
+      expect(second.report.failed[_id]!.single, contains('LUK withdrawn'));
+      expect(entry(second), entry(first));
+      expect(publisher.uploads, hasLength(uploads));
+      expect(catalogExitCode(second.report), redRunExitCode);
+
+      // Архив без Луки собирается и во второй раз не нужен.
+      final next = commentaryZip(
+        {'MRK': _mark},
+        about: {
+          'version': '2026-12-25',
+          'withdrawn': ['LUK'],
+        },
+      );
+      expect(await publish(next), 0, reason: '$err');
+      expect(entry(await run(26)).books, (ot: 0, nt: 1, dc: 0));
+      expect((await run(27)).report.unchanged, [_id]);
     });
 
     test('an id of another module is never taken', () async {

@@ -167,11 +167,15 @@ void main() {
       ),
       fails('twice'),
     );
-    expect(
-      () =>
-          buildCommentary(withWrongChecksum(zip, 'PSA.jsonl'), path, now: now),
-      fails('checksum'),
-    );
+    for (final local in [false, true]) {
+      final damaged = withWrongChecksum(zip, 'PSA.jsonl', local: local);
+      expect(damaged, isNot(zip));
+      expect(
+        () => buildCommentary(damaged, path, now: now),
+        fails('checksum'),
+        reason: 'local: $local',
+      );
+    }
     expect(File(path).existsSync(), isFalse);
   });
 

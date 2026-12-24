@@ -64,19 +64,22 @@ List<int> withRepeatedFile(List<int> zip, String name, String text) {
   return bytes;
 }
 
-/// Архив [zip], у файла [name] которого в оглавлении чужая контрольная сумма.
-List<int> withWrongChecksum(List<int> zip, String name) {
+/// Архив [zip], у файла [name] которого чужая контрольная сумма: в оглавлении
+/// или, при [local], в заголовке самого файла.
+List<int> withWrongChecksum(List<int> zip, String name, {bool local = false}) {
+  // Запись оглавления: подпись PK\1\2, сумма — с 16-го байта, имя — с 46-го;
+  // заголовок файла — PK\3\4, с 14-го и с 30-го.
+  final (a, b, sum, start) = local ? (3, 4, 14, 30) : (1, 2, 16, 46);
   final bytes = [...zip];
   final mark = ascii.encode(name);
-  for (var i = 0; i + 46 + mark.length <= bytes.length; i++) {
-    // Запись оглавления: подпись PK\1\2, сумма — с 16-го байта, имя — с 46-го.
+  for (var i = 0; i + start + mark.length <= bytes.length; i++) {
     if (bytes[i] == 0x50 &&
         bytes[i + 1] == 0x4b &&
-        bytes[i + 2] == 1 &&
-        bytes[i + 3] == 2 &&
+        bytes[i + 2] == a &&
+        bytes[i + 3] == b &&
         Iterable<int>.generate(mark.length)
-            .every((k) => bytes[i + 46 + k] == mark[k])) {
-      bytes[i + 16] ^= 0xff;
+            .every((k) => bytes[i + start + k] == mark[k])) {
+      bytes[i + sum] ^= 0xff;
     }
   }
 

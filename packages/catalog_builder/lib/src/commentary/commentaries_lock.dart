@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:catalog_builder/src/catalog/publisher.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:hisbible_format/hisbible_format.dart';
 
 /// Архивы толкований, из которых прогон каталога собирает модули: пишет
@@ -39,6 +40,19 @@ final class CommentarySource {
 
   /// Коды книг, которые архив называет изъятыми.
   final List<String> withdrawn;
+
+  /// Отпечаток записи: сменился — модуль собирают заново.
+  ///
+  /// Без изъятых книг — [sha256]. Книга, вписанная в [withdrawn] руками при
+  /// прежнем архиве, меняет отпечаток: иначе модуль с ней остался бы
+  /// в каталоге без сборки, а с ней и без отказа.
+  String get digest => withdrawn.isEmpty
+      ? sha256
+      : crypto.sha256
+            .convert(
+              utf8.encode('$sha256\n${([...withdrawn]..sort()).join('\n')}'),
+            )
+            .toString();
 
   /// Файл выпуска по адресу [url].
   ReleaseAsset get asset => releaseAssetOf(url)!;

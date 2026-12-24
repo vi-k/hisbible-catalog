@@ -82,7 +82,7 @@ const _usage =
     '  dart run catalog_builder:build --crosswire <module> <out.hb> '
     '[--accept-new-source]\n'
     '  dart run catalog_builder:build --commentary <zip> <out.hb>\n'
-    '  dart run catalog_builder:build --publish-commentary <zip> '
+    '  dart run catalog_builder:build --publish-commentary <zip> [--csv <csv>] '
     '[--dry-run]\n'
     '  dart run catalog_builder:build --check-withdrawal <id>\n'
     '  dart run catalog_builder:build --edition <dir> <out.hb>\n'
@@ -235,10 +235,17 @@ final class _Cli {
     if (published != null) {
       return rebuild.isEmpty &&
               options.keys.every(
-                (key) =>
-                    const {'--publish-commentary', '--dry-run'}.contains(key),
+                (key) => const {
+                  '--publish-commentary',
+                  '--csv',
+                  '--dry-run',
+                }.contains(key),
               )
-          ? _publishCommentary(published, options.containsKey('--dry-run'))
+          ? _publishCommentary(
+              published,
+              options['--csv'] ?? _defaultCsv,
+              options.containsKey('--dry-run'),
+            )
           : _badArguments();
     }
     final withdrawal = options['--check-withdrawal'];
@@ -386,8 +393,9 @@ final class _Cli {
     }
   }
 
-  // Выкладывает архив толкования [zip] и пишет его в `sources/`.
-  Future<int> _publishCommentary(String zip, bool dryRun) async {
+  // Выкладывает архив толкования [zip] и пишет его в `sources/`; id переводов
+  // eBible берёт из таблицы [csv].
+  Future<int> _publishCommentary(String zip, String csv, bool dryRun) async {
     final fetcher = HttpFetcher(timeout: _largeFile);
     try {
       return await publishCommentary(
@@ -395,6 +403,7 @@ final class _Cli {
         fetcher: fetcher,
         publisher: GhPublisher(),
         root: Directory.current,
+        readTable: () => _readCsv(csv, fetcher),
         now: DateTime.now().toUtc(),
         dryRun: dryRun,
         out: _out,

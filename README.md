@@ -261,7 +261,7 @@ It holds:
 
 ```
 dart run catalog_builder:build --commentary <zip> <out.hb>
-dart run catalog_builder:build --publish-commentary <zip> [--dry-run]
+dart run catalog_builder:build --publish-commentary <zip> [--csv <csv>] [--dry-run]
 dart run catalog_builder:build --check-withdrawal <id>
 ```
 
@@ -274,10 +274,14 @@ reasons and exit code 1.
 `--publish-commentary` checks the archive the same way, uploads it to the
 `commentaries` release as `<id>-<version>.zip`, downloads it back to compare,
 and writes its address, sha256, version, date and `withdrawn` books to
-`sources/commentaries.lock.json`. It refuses an `id` that another source holds
-in the index, a version that is not newer than the recorded one (`.10` comes
-after `.9`), and an archive whose `withdrawn` lacks a book the recorded one
-named. To bring such a book back on purpose, take its code out of the lock
+`sources/commentaries.lock.json`. It refuses an `id` that belongs to an
+edition, an author, CrossWire, a row of `translations.csv` (`--csv` names
+another copy of it) or an entry of the index that is not a commentary, even a
+withdrawn one: readers may still have that module. The index does not say what
+a withdrawn module was, so to bring back a commentary take its entry out of
+`withdrawn` in `index/index.json` by hand. It also refuses a version that is
+not newer than the recorded one (`.10` comes after `.9`), and an archive whose
+`withdrawn` lacks a book the recorded one named. To bring such a book back on purpose, take its code out of the lock
 first. The former archive goes to
 `sources/pending-deletions.json`. A published archive is never replaced: a
 changed one needs a new `version`. If the command fails halfway, run it again.
@@ -285,16 +289,18 @@ Then commit and push `sources/`. `--dry-run` uploads and writes nothing.
 
 The catalog run builds the module after the editions and by their rules: it
 does not count toward `--limit`; the module is rebuilt when the sha256 of its
-archive differs from the one in `sources/editions.lock.json`, when its id is
+archive or its `withdrawn` differ from those in the digest of
+`sources/editions.lock.json`, when its id is
 given to `--rebuild`, or when it was built before `--rebuild-before` or by
 another version of the builder; one that fails to build keeps its index entry
 and is reported as an edition not built, with exit code 3. The version of the
 module is the version of the archive, or the next revision of the previous
 module when that has the same date or a later one. A commentary whose id
-belongs to an edition, an author, CrossWire or eBible.org is not built and is
-reported the same way; the module that holds the id is not touched. The index
-entry has `source` `commentary`. The module leaves the catalog when its entry leaves the lock; add
-its archive to `sources/pending-deletions.json` by hand then.
+belongs to another source by the rule above, or whose archive has a book that
+the lock names withdrawn, is not built and is reported the same way; the module
+that holds the id is not touched. The index entry has `source` `commentary`.
+The module leaves the catalog when its entry leaves the lock; add its archive
+to `sources/pending-deletions.json` by hand then.
 
 ### Removing a book
 

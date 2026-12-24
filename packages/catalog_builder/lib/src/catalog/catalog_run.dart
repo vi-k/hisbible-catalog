@@ -14,6 +14,7 @@ import 'package:catalog_builder/src/catalog/report.dart';
 import 'package:catalog_builder/src/catalog/sources_lock.dart';
 import 'package:catalog_builder/src/commentary/commentaries_lock.dart';
 import 'package:catalog_builder/src/commentary/commentary_build.dart';
+import 'package:catalog_builder/src/commentary/commentary_ids.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
@@ -44,9 +45,6 @@ const int massWithdrawalPercent = 5;
 
 /// Значение `source` записи указателя для модуля издания.
 const editionSource = 'edition';
-
-/// Значение `source` записи указателя для толкования из своего архива.
-const commentarySource = 'commentary';
 
 /// Значение `source` записи указателя для модуля автора.
 const authorSource = 'author';
@@ -292,23 +290,13 @@ Future<CatalogRun> runCatalogBuild({
   // его отпечаток и файлы остаются за тем, кто id держит. Толкование, которое
   // уже в каталоге, держит id само.
   final tableIds = {for (final t in translations) t.translationId};
-  String? holderOf(String id) {
-    final source = before[id]?.source;
-    if (isCrosswireCatalogId(id)) {
-      return 'a CrossWire module';
-    }
-    if (source == commentarySource) {
-      return null;
-    }
-
-    return switch (id) {
-      _ when editionIds.contains(id) => 'an edition',
-      _ when authorIds.contains(id) => "an author's translation",
-      _ when tableIds.contains(id) => 'a translation of eBible.org',
-      _ when source != null => 'a module of $source in the index',
-      _ => null,
-    };
-  }
+  String? holderOf(String id) => commentaryIdHolder(
+    id,
+    index: previous,
+    editionIds: editionIds,
+    authorIds: authorIds,
+    tableIds: tableIds,
+  );
 
   final refusedCommentaries = {
     for (final id in commentaries.keys)
@@ -570,7 +558,7 @@ Future<CatalogRun> runCatalogBuild({
             _builtBefore(old.url, rebuildBefore));
     if (old != null &&
         old.source == commentarySource &&
-        digests[id] == locked.sha256 &&
+        digests[id] == locked.digest &&
         !forced) {
       modules[id] = old;
       unchanged.add(id);
@@ -598,7 +586,7 @@ Future<CatalogRun> runCatalogBuild({
       editionFailed(id, reasons);
     } else {
       settle(id, old, outcome);
-      digests[id] = locked.sha256;
+      digests[id] = locked.digest;
     }
   }
 
@@ -1318,6 +1306,16 @@ final class _Run {
       final reason =
           'the archive of $id is of ${outcome.id} ${outcome.archiveVersion}, '
           'expected ${locked.version}';
+
+      return (null, [reason]);
+    }
+    final back = locked.withdrawn.toSet().difference(outcome.withdrawn.toSet());
+    if (back.isNotEmpty) {
+      _remove(file);
+
+      final reason =
+          '$commentariesLockPath names ${back.join(', ')} withdrawn, but the '
+          'archive of $id does not';
 
       return (null, [reason]);
     }
