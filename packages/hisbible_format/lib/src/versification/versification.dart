@@ -17,36 +17,51 @@ typedef _SilRef = (String, int, int);
 /// нумерацию, в которую ведут соответствия каждого файла `.vrs`; таблицы
 /// [VerseScheme.greek] и [VerseScheme.greekalt] ведут сразу в каноническую.
 final class Versification {
-  Versification._(this._tables, this._rsoDirect);
+  Versification._(this._tables, this._direct);
 
   /// Разбирает файлы `.vrs`; схема без файла переводится тождественно.
   ///
-  /// [rsoDirect] — пары схемы [VerseScheme.rso], которые ведут сразу
-  /// в каноническую и сильнее её файла.
+  /// [direct] — пары схем, которые ведут сразу в каноническую и сильнее
+  /// их файлов.
   factory Versification.fromVrs(
     Map<VerseScheme, String> files, {
-    String rsoDirect = '',
-  }) => Versification._({
-    for (final scheme in VerseScheme.values)
-      scheme: _VrsTable.parse(files[scheme] ?? ''),
-  }, _VrsTable.parse(rsoDirect));
+    Map<VerseScheme, String> direct = const {},
+  }) => Versification._(
+    {
+      for (final scheme in VerseScheme.values)
+        scheme: _VrsTable.parse(files[scheme] ?? ''),
+    },
+    {
+      for (final MapEntry(:key, :value) in direct.entries)
+        key: _VrsTable.parse(value),
+    },
+  );
 
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
   /// К `eng` и `rso` дописаны свои соответствия неканонических книг
   /// (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`); у `eng` они стоят
   /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`. Поправки
-  /// к `rso`, `rsc` и `vul` — в `corrections_vrs.dart`. Таблицы `greek`
+  /// к `eng`, `rso`, `rsc` и `vul` — в `corrections_vrs.dart`. Таблицы `greek`
   /// и `greekalt` — свои целиком (`greek_order_vrs.dart`).
-  static final Versification standard = Versification.fromVrs({
-    VerseScheme.eng: '$engDeuteroVrs\n$engVrs\n$engDeuteroLengths',
-    VerseScheme.org: orgVrs,
-    VerseScheme.rso: '$numbers26Vrs\n$rsoVrs\n$rsoDanielVrs\n$rsoDeuteroVrs',
-    VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
-    VerseScheme.lxx: lxxVrs,
-    VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
-    VerseScheme.greek: greekOrderVrs,
-    VerseScheme.greekalt: greekAltOrderVrs,
-  }, rsoDirect: rsoDirectVrs);
+  static final Versification standard = Versification.fromVrs(
+    {
+      VerseScheme.eng:
+          '$engDeuteroVrs\n$engIsaiahVrs\n$engVrs\n$engDeuteroLengths',
+      VerseScheme.org: orgVrs,
+      VerseScheme.rso:
+          '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
+      VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
+      VerseScheme.lxx: lxxVrs,
+      VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
+      VerseScheme.greek: greekOrderVrs,
+      VerseScheme.greekalt: greekAltOrderVrs,
+    },
+    direct: {
+      VerseScheme.rso: '$rsoDirectVrs\n$isaiahDirectVrs',
+      VerseScheme.rsc: isaiahDirectVrs,
+      VerseScheme.vul: isaiahDirectVrs,
+    },
+  );
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
   // строка в `eng.vrs.txt` читается `S3Y 1:30-31 = DAG 3:52-53`.
@@ -54,6 +69,14 @@ final class Versification {
     vulVrs,
     'DAG 3:52-23 = S3Y 1:30-31',
     'DAG 3:52-53 = S3Y 1:30-31',
+  );
+
+  // Опечатка `rso.vrs.txt`: у той же строки в `rsc.vrs.txt` — `ISA 3:21-26`,
+  // и 3:16-21 уже заняты своими стихами.
+  static final String _rsoFixed = _fixed(
+    rsoVrs,
+    'ISA 3:20-25 = ISA 3:16-21',
+    'ISA 3:20-25 = ISA 3:21-26',
   );
 
   // Таблица с одной поправленной строкой; строки нет — ошибка: таблицу
@@ -88,14 +111,13 @@ final class Versification {
 
   final Map<VerseScheme, _VrsTable> _tables;
 
-  final _VrsTable _rsoDirect;
+  final Map<VerseScheme, _VrsTable> _direct;
 
   // Таблица, которая ведёт из схемы [scheme] сразу в каноническую; `null` —
   // такой нет.
   _VrsTable? _directOf(VerseScheme scheme) => switch (scheme) {
     VerseScheme.greek || VerseScheme.greekalt => _tables[scheme],
-    VerseScheme.rso => _rsoDirect,
-    _ => null,
+    _ => _direct[scheme],
   };
 
   _VrsTable get _eng => _tables[VerseScheme.eng]!;
@@ -249,6 +271,7 @@ final class Versification {
       'NUM': {1, 26},
       'JOS': {24},
       '1KI': {7, 11, 20, 21},
+      'ISA': {64},
       'EZK': {7},
       'DAN': {5, 6},
       'TOB': {7},

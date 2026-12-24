@@ -68,6 +68,39 @@ void main() {
     });
   });
 
+  test('Isaiah 63 and 64 with 64:12 are read as the English ones', () {
+    Map<int, VerseScheme>? isaiah(VerseScheme scheme, Map<int, int> ends) =>
+        read({'ISA': scheme}, {'ISA': ends})['ISA'];
+    const english = {63: eng, 64: eng};
+    for (final scheme in [org, lxx]) {
+      expect(isaiah(scheme, {63: 19, 64: 12}), english);
+      expect(isaiah(scheme, {63: 19, 64: 11}), isNull);
+      expect(isaiah(scheme, {63: 19}), isNull);
+      expect(isaiah(scheme, {64: 12}), {64: eng});
+    }
+    for (final scheme in [eng, rso, VerseScheme.rsc]) {
+      expect(isaiah(scheme, {63: 19, 64: 12}), isNull);
+    }
+  });
+
+  test('every verse of Isaiah 63 and 64 of a Dutch Bible is its own', () {
+    final vs = Versification.standard;
+    final book = n('ISA');
+    final dutch = BookSchemes(
+      schemes: {book: org},
+      chapters: {
+        book: const {63: eng, 64: eng},
+      },
+    );
+    for (final (chapter, last) in [(62, 12), (63, 19), (64, 12), (65, 25)]) {
+      for (var verse = 1; verse <= last; verse++) {
+        final ref = VerseRef(book, chapter, verse);
+        expect(vs.toCanonicalIn(ref, dutch), ref);
+        expect(vs.fromCanonicalIn(ref, dutch), ref);
+      }
+    }
+  });
+
   test('2 Esdras 8 not numbered as the Synodal is read as the common one', () {
     Map<int, VerseScheme>? esdras(VerseScheme scheme, Map<int, int> ends) =>
         read({'2ES': scheme}, {'2ES': ends})['2ES'];
