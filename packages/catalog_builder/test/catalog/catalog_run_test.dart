@@ -29,6 +29,7 @@ CatalogRun regenerated(CatalogRun run, String? generator) {
     report: run.report,
     deletions: run.deletions,
     editionDigests: run.editionDigests,
+    authorLocks: run.authorLocks,
   );
 }
 

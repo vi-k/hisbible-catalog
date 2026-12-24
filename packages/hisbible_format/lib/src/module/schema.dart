@@ -461,10 +461,12 @@ ModuleType? typeOfValue(String value) => switch (value) {
   _ => null,
 };
 
-/// Схема нумерации по значению столбца `scheme` или `null`.
+/// Схема нумерации по значению столбца `scheme` или `null`: имена
+/// [VerseScheme.greek] и [VerseScheme.greekalt] в файле ничего не значат
+/// ([VerseScheme.inFiles]).
 VerseScheme? schemeOfValue(Object? value) {
   for (final scheme in VerseScheme.values) {
-    if (scheme.name == value) {
+    if (scheme.inFiles && scheme.name == value) {
       return scheme;
     }
   }

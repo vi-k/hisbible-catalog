@@ -1,0 +1,336 @@
+import 'dart:io';
+
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/testing.dart';
+import 'package:test/test.dart';
+
+const eng = VerseScheme.eng;
+const org = VerseScheme.org;
+const rso = VerseScheme.rso;
+const lxx = VerseScheme.lxx;
+const greek = VerseScheme.greek;
+const greekalt = VerseScheme.greekalt;
+
+int n(String code) => BookCatalog.numberOfCode(code)!;
+
+/// Схемы глав чтения по кодам книг: [stored] — схемы книг файла, [ends] —
+/// последние стихи глав, [own] — схемы глав из файла.
+Map<String, Map<int, VerseScheme>> read(
+  Map<String, VerseScheme> stored,
+  Map<String, Map<int, int>> ends, {
+  Map<String, Map<int, VerseScheme>> own = const {},
+}) => {
+  for (final MapEntry(:key, :value) in readingChapterSchemes(
+    BookSchemes(
+      schemes: {
+        for (final MapEntry(:key, :value) in stored.entries) n(key): value,
+      },
+      chapters: {
+        for (final MapEntry(:key, :value) in own.entries) n(key): value,
+      },
+    ),
+    {for (final MapEntry(:key, :value) in ends.entries) n(key): value},
+  ).entries)
+    BookCatalog.codeOf(key): value,
+};
+
+/// Главы Исхода, по которым узнают Септуагинту.
+const sign = {37: 21, 38: 27, 39: 23};
+
+void main() {
+  group('Daniel 5 and 6', () {
+    Map<int, VerseScheme>? daniel(VerseScheme scheme, Map<int, int> ends) =>
+        read({'DAN': scheme}, {'DAN': ends})['DAN'];
+    const hebrew = {5: org, 6: org};
+
+    test('with Hebrew numbers are read as Hebrew', () {
+      expect(daniel(rso, {4: 34, 5: 30, 6: 29, 14: 42}), hebrew);
+      expect(daniel(eng, {4: 37, 5: 30, 6: 29}), hebrew);
+    });
+
+    test('with the numbers of their scheme stay', () {
+      expect(daniel(rso, {5: 31, 6: 28}), isNull);
+      expect(daniel(eng, {5: 31, 6: 28}), isNull);
+      expect(daniel(VerseScheme.rsc, {5: 30, 6: 29}), isNull);
+      expect(daniel(org, {5: 30, 6: 29}), isNull);
+    });
+
+    test('without chapter 5 chapter 6 is enough', () {
+      expect(daniel(rso, {6: 29}), {6: org});
+      expect(daniel(eng, {6: 29}), {6: org});
+    });
+
+    test('a cut chapter 6 goes by chapter 5, but only from rso', () {
+      expect(daniel(rso, {5: 30, 6: 10}), hebrew);
+      expect(daniel(rso, {5: 30}), {5: org});
+      expect(daniel(eng, {5: 30, 6: 10}), isNull);
+      expect(daniel(rso, {5: 31, 6: 10}), isNull);
+    });
+  });
+
+  test('Nehemiah 7 with 73 verses is read as the English one', () {
+    final vs = Versification.standard;
+    final book = n('NEH');
+    Map<int, VerseScheme>? nehemiah(VerseScheme scheme, Map<int, int> ends) =>
+        read({'NEH': scheme}, {'NEH': ends})['NEH'];
+    expect(nehemiah(org, {7: 73}), {7: eng});
+    expect(nehemiah(org, {7: 72}), isNull);
+    expect(nehemiah(org, {8: 18}), isNull);
+    for (final scheme in [eng, rso, VerseScheme.rsc]) {
+      expect(nehemiah(scheme, {7: 73}), isNull);
+    }
+
+    final french = BookSchemes(
+      schemes: {book: org},
+      chapters: {
+        book: const {7: eng},
+      },
+    );
+    for (final (chapter, last) in [(6, 19), (7, 73), (8, 18)]) {
+      for (var verse = 1; verse <= last; verse++) {
+        final ref = VerseRef(book, chapter, verse);
+        expect(vs.toCanonicalIn(ref, french), ref);
+        expect(vs.fromCanonicalIn(ref, french), ref);
+      }
+    }
+  });
+
+  test('Isaiah 63 and 64 with 64:12 are read as the English ones', () {
+    Map<int, VerseScheme>? isaiah(VerseScheme scheme, Map<int, int> ends) =>
+        read({'ISA': scheme}, {'ISA': ends})['ISA'];
+    const english = {63: eng, 64: eng};
+    for (final scheme in [org, lxx]) {
+      expect(isaiah(scheme, {63: 19, 64: 12}), english);
+      expect(isaiah(scheme, {63: 19, 64: 11}), isNull);
+      expect(isaiah(scheme, {63: 19}), isNull);
+      expect(isaiah(scheme, {64: 12}), {64: eng});
+    }
+    for (final scheme in [eng, rso, VerseScheme.rsc]) {
+      expect(isaiah(scheme, {63: 19, 64: 12}), isNull);
+    }
+  });
+
+  test('every verse of Isaiah 63 and 64 of a Dutch Bible is its own', () {
+    final vs = Versification.standard;
+    final book = n('ISA');
+    final dutch = BookSchemes(
+      schemes: {book: org},
+      chapters: {
+        book: const {63: eng, 64: eng},
+      },
+    );
+    for (final (chapter, last) in [(62, 12), (63, 19), (64, 12), (65, 25)]) {
+      for (var verse = 1; verse <= last; verse++) {
+        final ref = VerseRef(book, chapter, verse);
+        expect(vs.toCanonicalIn(ref, dutch), ref);
+        expect(vs.fromCanonicalIn(ref, dutch), ref);
+      }
+    }
+  });
+
+  test('2 Esdras 8 not numbered as the Synodal is read as the common one', () {
+    Map<int, VerseScheme>? esdras(VerseScheme scheme, Map<int, int> ends) =>
+        read({'2ES': scheme}, {'2ES': ends})['2ES'];
+    expect(esdras(rso, {7: 70, 8: 63, 10: 60, 14: 48}), isNull);
+    expect(esdras(rso, {8: 63}), isNull);
+    expect(esdras(rso, {8: 63, 10: 60, 14: 47}), {8: org});
+    expect(esdras(rso, {8: 63, 10: 59, 14: 48}), {8: org});
+    expect(esdras(eng, {8: 63, 10: 59, 14: 48}), isNull);
+  });
+
+  group('Septuagint', () {
+    test('Ralfs with the numbers of his edition', () {
+      expect(
+        read(
+          {for (final c in 'EXO NUM JOS 1KI EZK'.split(' ')) c: lxx},
+          {
+            'EXO': {35: 35, 36: 40, ...sign, 40: 32},
+            'NUM': {1: 54, 2: 34, 25: 18, 26: 65},
+            'JOS': {24: 33},
+            '1KI': {7: 49, 11: 44, 20: 29, 21: 43},
+            'EZK': {7: 27},
+          },
+        ),
+        {
+          'EXO': {36: greekalt, 37: greek, 38: greek, 39: greek, 40: greekalt},
+          'NUM': {1: greek, 26: greek},
+          'JOS': {24: greek},
+          '1KI': {7: greek, 11: greekalt, 20: greek, 21: greek},
+          'EZK': {7: greek},
+        },
+      );
+    });
+
+    test('Brenton, with other schemes in the file', () {
+      expect(
+        read(
+          {'EXO': lxx, 'NUM': org, '1KI': lxx},
+          {
+            'EXO': {36: 38, ...sign, 40: 38},
+            'NUM': {1: 54, 26: 65},
+            '1KI': {7: 50, 11: 43, 20: 29, 21: 43},
+          },
+        ),
+        {
+          'EXO': {for (var c = 36; c <= 40; c++) c: greek},
+          'NUM': {1: greek, 26: greek},
+          '1KI': {7: greek, 11: greek, 20: greek, 21: greek},
+        },
+      );
+    });
+
+    test('LXX2012, whose Kings go in the Hebrew order', () {
+      expect(
+        read(
+          {'EXO': eng, 'NUM': VerseScheme.rsc, 'JOS': eng, '1KI': eng},
+          {
+            'EXO': {36: 40, ...sign, 40: 38},
+            'NUM': {1: 54, 26: 65},
+            'JOS': {24: 33},
+            '1KI': {7: 51, 11: 43, 20: 29, 21: 43},
+          },
+        ),
+        {
+          'EXO': {36: greekalt, 37: greek, 38: greek, 39: greek, 40: greek},
+          'NUM': {1: greek, 26: greek},
+          '1KI': {20: greek, 21: greek},
+        },
+      );
+    });
+
+    test('a translation with 1 Kings 20 and 21 in the Hebrew order', () {
+      final found = read(
+        {for (final c in 'EXO JOS 1KI TOB 1ES LJE'.split(' ')) c: lxx},
+        {
+          'EXO': {36: 38, ...sign, 40: 38},
+          'JOS': {24: 34},
+          '1KI': {7: 50, 11: 43, 20: 43, 21: 29},
+          'TOB': {5: 23, 7: 17},
+          '1ES': {2: 26},
+          'LJE': {1: 72},
+        },
+      );
+      expect(found['EXO'], {
+        36: greek,
+        37: greek,
+        38: greek,
+        39: greekalt,
+        40: greek,
+      });
+      expect(found['JOS'], {24: greek});
+      expect(found['1KI'], {7: greek, 11: greek});
+      expect(found['TOB'], {7: greek});
+      expect(found['1ES'], {2: greek});
+      expect(found['LJE'], {1: greek});
+    });
+
+    test('Tobit 5 without verse 23: these books go by their scheme', () {
+      final found = read(
+        {'EXO': lxx, 'TOB': lxx, '1ES': lxx, 'LJE': lxx},
+        {
+          'EXO': sign,
+          'TOB': {5: 22, 7: 17},
+          '1ES': {2: 26},
+          'LJE': {1: 72},
+        },
+      );
+      expect(found.keys, ['EXO']);
+    });
+
+    test('a chapter of another length keeps the scheme of the file', () {
+      expect(
+        read(
+          {'EXO': lxx, 'NUM': lxx},
+          {
+            'EXO': {36: 39, ...sign, 40: 30},
+            'NUM': {1: 53, 26: 65},
+          },
+        ),
+        {
+          'EXO': {37: greek, 38: greek, 39: greek},
+          'NUM': {26: greek},
+        },
+      );
+    });
+
+    test('Numbers of a common translation next to the Greek Exodus stay', () {
+      final found = read(
+        {'EXO': lxx, 'NUM': eng},
+        {
+          'EXO': sign,
+          'NUM': {1: 54, 26: 65},
+        },
+      );
+      expect(found.keys, ['EXO']);
+    });
+
+    test('nothing without the sign', () {
+      expect(
+        read(
+          {'EXO': eng, 'NUM': lxx, '1KI': lxx},
+          {
+            'EXO': {36: 38, 37: 29, 38: 31, 39: 43, 40: 38},
+            'NUM': {1: 54, 26: 65},
+            '1KI': {7: 50, 20: 29, 21: 43},
+          },
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  test('the scheme of the file wins over the rule', () {
+    expect(
+      read(
+        {'EXO': lxx, 'DAN': rso},
+        {
+          'EXO': {36: 38, ...sign},
+          'DAN': {5: 30, 6: 29},
+        },
+        own: {
+          'EXO': {37: org},
+          'DAN': {6: VerseScheme.rsc},
+        },
+      ),
+      {
+        'EXO': {36: greek, 37: org, 38: greek, 39: greek},
+        'DAN': {5: org, 6: VerseScheme.rsc},
+      },
+    );
+  });
+
+  test('a module gives both the schemes of the file and of the reading', () {
+    final dir = Directory.systemTemp.createTempSync('reading_schemes');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final path = '${dir.path}/m.hb';
+    writeBibleFixture(
+      path,
+      books: const [FixtureBook(340, 'Dan'), FixtureBook(10, 'Gen')],
+      verses: {
+        (10, 1, 1): 'a',
+        (340, 5, 30): 'b',
+        (340, 6, 29): 'c',
+        (340, 14, 42): 'd',
+      },
+      schemes: {340: rso, 10: eng},
+      chapterSchemes: {
+        340: {14: org},
+      },
+    );
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    final daniel = module.book(340)!;
+
+    expect(daniel.scheme, rso);
+    expect(daniel.chapterSchemes, {5: org, 6: org, 14: org});
+    expect(daniel.storedChapterSchemes, {14: org});
+    expect(daniel.replacedSchemes, {5: rso, 6: rso});
+    expect(module.schemes.chapters, {340: daniel.chapterSchemes});
+    expect(module.schemes.replaced, {340: daniel.replacedSchemes});
+    expect(module.storedSchemes.chapters, {
+      340: {14: org},
+    });
+    expect(module.storedSchemes.replaced, isEmpty);
+    expect(module.book(10)!.replacedSchemes, isEmpty);
+  });
+}

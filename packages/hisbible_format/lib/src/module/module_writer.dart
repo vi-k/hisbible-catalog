@@ -76,7 +76,8 @@ final class ModuleWriter {
   /// [chapterSchemes] — главы, которые считают стихи не так, как книга:
   /// глава → схема; глава со схемой книги [scheme] строки не получает.
   /// Таблицу `chapter_schemes` файл получает при первой такой главе. Цвет
-  /// книги в файл не пишется: столбец `color` остаётся пустым.
+  /// книги в файл не пишется: столбец `color` остаётся пустым. Схема, которой
+  /// в файлах нет ([VerseScheme.inFiles]), — [ArgumentError].
   void addBook({
     required int number,
     required String shortName,
@@ -86,6 +87,11 @@ final class ModuleWriter {
     Map<int, VerseScheme> chapterSchemes = const {},
   }) {
     _checkType(ModuleType.bible);
+    for (final used in [scheme, ...chapterSchemes.values]) {
+      if (!used.inFiles) {
+        throw ArgumentError.value(used.name, 'scheme', 'not a file scheme');
+      }
+    }
     _bookPosition++;
     final code = BookCatalog.codeOf(number);
     _statement('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?)').execute([
