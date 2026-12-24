@@ -331,6 +331,53 @@ void main() {
     expect(module.chapter(245, 1).single.text, contains('In the beginning.'));
   });
 
+  group('Ode 5 of USFM', () {
+    // Модуль с Одой 5, где [verses] — номера стихов песни, а [before] стоит
+    // вместо каждого стиха до неё.
+    BibleModule moduleOf(List<int> verses, {String? before}) {
+      final text = StringBuffer('\\id ODA\n\\h Odes\n\\c 5\n\\p\n');
+      if (before != null) {
+        for (var verse = 1; verse < verses.first; verse++) {
+          text.write('\\v $verse $before\n');
+        }
+      }
+      for (final verse in verses) {
+        text.write('\\v $verse Song.\n');
+      }
+      final path = '${dir.path}/odes.hb';
+      writeUsfmModule(
+        path,
+        _meta('en'),
+        readUsfmBooks([_file('a.usfm', '$text')]),
+      );
+      final module = BibleModule.open(path);
+      addTearDown(module.close);
+
+      return module;
+    }
+
+    test('counted from one is read so', () {
+      final module = moduleOf([
+        for (var verse = 1; verse <= 12; verse++) verse,
+      ]);
+      expect(module.schemes.chapters, {
+        245: {5: VerseScheme.lxx},
+      });
+      expect(module.chapter(245, 5), hasLength(12));
+    });
+
+    // Место вместо пустого стиха — ещё не песнь.
+    for (final before in ['~', r'\f + \ft No verse.\f*']) {
+      test('with "$before" before the song keeps the source numbers', () {
+        final module = moduleOf([
+          for (var verse = 9; verse <= 20; verse++) verse,
+        ], before: before);
+        expect(module.chapter(245, 5).first.verse, 1);
+        expect(module.schemes.chapters, isEmpty);
+      });
+    }
+  });
+
   test('chapter schemes set by hand go to the module and check links', () {
     // Осия, где глава 2 по еврейскому счёту — 25 стихов; у `rsc` их 23.
     final hosea = BookCatalog.numberOfCode('HOS')!;

@@ -139,9 +139,10 @@ Notes:
   `org` (the Greek text as Rahlfs numbers it) by the tables of
   `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
   file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
-  chapters 3 and 4 of `DAN`. The four books `H171`, `H235`, `H245` and
-  `H341` are always `eng` and map to themselves; `second_books_vrs.dart` holds
-  the places of Tobit, Daniel and the sources of the Odes that match them.
+  chapters 3 and 4 of `DAN`. The four books `H171`, `H235`, `H245` and `H341`
+  are `eng` in a file and map to themselves; the Odes may be read as `lxx`, as
+  told below. `second_books_vrs.dart` holds the places of Tobit, Daniel and the
+  sources of the Odes that match them.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the
@@ -157,8 +158,9 @@ Notes:
   book. A reader of an earlier version ignores the table and reads the whole
   book by its scheme.
 - Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
-  last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
-  names one. The file does not change.
+  last verses of chapters, and the Odes by the first verse with text
+  (`readingChapterSchemes`), unless `chapter_schemes` names one. The file does
+  not change.
   - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
     `org`: Daniel 5:31 is 6:1 there.
   - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
@@ -171,9 +173,10 @@ Notes:
     never stand in a file: a writer refuses them, and a reader takes them there
     for a scheme it does not know.
   - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
-    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text of
-    any of these odes stands before the start of its song, the book counts from
-    one, and all seven are `lxx`.
+    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
+    of any of these odes stands before the start of its song, the book counts
+    from one, and all seven are `lxx`. A verse of spaces (`~` in USFM) or of a
+    footnote alone has no text.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
   schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in

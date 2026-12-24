@@ -3,6 +3,8 @@
 // ignore_for_file: avoid_equals_and_hash_code_on_mutable_classes
 
 import 'package:hisbible_format/src/books/book_catalog.dart';
+import 'package:hisbible_format/src/markup/markup_parser.dart';
+import 'package:hisbible_format/src/markup/plain_text.dart';
 import 'package:hisbible_format/src/module/module_check.dart';
 import 'package:hisbible_format/src/module/module_meta.dart';
 import 'package:hisbible_format/src/module/schema.dart';
@@ -870,7 +872,12 @@ final class BibleModule {
       schemesOfBooks(books),
       lastVerses,
       odeStarts: books.any((book) => book.number == Versification.odesBook)
-          ? _readOdeStarts(db)
+          ? _readOdeStarts(
+              db,
+              books
+                  .firstWhere((book) => book.number == Versification.odesBook)
+                  .code,
+            )
           : const {},
     );
 
@@ -884,20 +891,27 @@ final class BibleModule {
     ];
   }
 
-  // Ода → первый её стих с текстом. Пустые стихи до начала песни держат
-  // модули, где песнь стоит под номерами источника.
-  static Map<int, int> _readOdeStarts(Database db) => {
+  // Ода книги [code] → первый её стих с текстом. Пустые стихи до начала песни
+  // держат модули, где песнь стоит под номерами источника; пуст и стих
+  // с заполнителем (`~` в USFM) или с одной сноской.
+  static Map<int, int> _readOdeStarts(Database db, String code) {
+    final starts = <int, int>{};
     for (final row in db.select(
-      'SELECT chapter, MIN(verse) FROM verses '
-      "WHERE book = ? AND verse >= 1 AND trim(text) <> '' GROUP BY chapter",
-      [BookCatalog.codeOf(Versification.odesBook)],
-    ))
-      if ((row.columnAt(0), row.columnAt(1)) case (
-        final int chapter,
-        final int first,
-      ))
-        chapter: first,
-  };
+      'SELECT chapter, verse, text FROM verses '
+      'WHERE book = ? AND verse >= 1 ORDER BY chapter, verse',
+      [code],
+    )) {
+      if ((row.columnAt(0), row.columnAt(1), row.columnAt(2))
+          case (final int chapter, final int verse, final String text)
+          when !starts.containsKey(chapter)) {
+        if (plainText(parseMarkup(text)).trim().isNotEmpty) {
+          starts[chapter] = verse;
+        }
+      }
+    }
+
+    return starts;
+  }
 
   // Книга из строки `books` со схемами файла; схемы глав — только у глав
   // со стихами и не те же, что у книги.

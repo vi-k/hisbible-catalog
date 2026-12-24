@@ -135,6 +135,8 @@ final class Versification {
   _readPairs() {
     final toMain = <int, Map<VerseRef, VerseRef>>{};
     final toSecond = <int, Map<VerseRef, VerseRef>>{};
+    // Стих источника → первый стих второй книги с этой парой.
+    final seconds = <int, Map<_SilRef, VerseRef>>{};
     for (final line in secondBooksPairs.trim().split('\n')) {
       final sides = line.split('=');
       final from = _VrsTable._parseSide(sides[0], line);
@@ -147,6 +149,22 @@ final class Versification {
         toSecond
             .putIfAbsent(place.book, () => {})
             .putIfAbsent(main, () => place);
+        seconds
+            .putIfAbsent(place.book, () => {})
+            .putIfAbsent(original, () => place);
+      }
+    }
+    // Стих источника, который английская нумерация делит надвое, находят обе
+    // половины; прямая пара важнее, поэтому отдельным проходом.
+    for (final MapEntry(key: half, value: original) in _eng.forward.entries) {
+      final main = _refOf(half);
+      if (main == null) {
+        continue;
+      }
+      for (final MapEntry(key: book, value: places) in seconds.entries) {
+        if (places[original] case final place?) {
+          toSecond[book]!.putIfAbsent(main, () => place);
+        }
       }
     }
 

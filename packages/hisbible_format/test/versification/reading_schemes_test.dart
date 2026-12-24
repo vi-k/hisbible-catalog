@@ -396,6 +396,15 @@ void main() {
       );
     });
 
+    test('any song tells the numbers alone', () {
+      const counts = {5: 12, 6: 8, 7: 20, 8: 37, 9: 22, 11: 11, 13: 4};
+      counts.forEach((ode, count) {
+        expect(moduleOf({ode: upTo(count)}).schemes.chapters, {
+          odes: {ode: lxx},
+        });
+      });
+    });
+
     test('with the numbers of the source stay', () {
       expect(moduleOf({5: upTo(20, from: 9)}).schemes.chapters, isEmpty);
       expect(moduleOf({5: upTo(12, from: 9)}).schemes.chapters, isEmpty);

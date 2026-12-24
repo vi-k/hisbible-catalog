@@ -45,6 +45,54 @@ void main() {
     }
   });
 
+  // Опорные стихи по словам текста, местами Синодального и английского:
+  // `TBS.tsv` и таблица в коде — одна и та же сверка, и общую ошибку они друг
+  // у друга не находят.
+  test('Tobit of Sinaiticus stands beside the same words', () {
+    for (final (own, russian, english) in [
+      // «И Една, жена его, оплакала его» и договор о браке.
+      ('7:7', '7:8', '7:8'),
+      ('7:13', '7:12', '7:13'),
+      ('7:14', '7:13', '7:14'),
+      // «Останься, дитя»; «Една говорит Товии». Английский счёт этой главы —
+      // Брентона, у WEB и KJV он другой.
+      ('10:9', '10:8', null),
+      ('10:13', '10:12', null),
+      // Анна высматривает сына, видит его и бежит к нему.
+      ('11:5', '11:4', '11:5'),
+      ('11:6', '11:5', '11:6'),
+      ('11:9', '11:8', '11:9'),
+      ('11:10', '11:9', '11:10'),
+      // Товит выходит к невестке; Ахиахар.
+      ('11:16', '11:15', '11:16'),
+      ('11:19', '11:17', '11:18'),
+    ]) {
+      final main = vs.mainPlaceOf(_place(tobitS, own))!;
+      expect(
+        vs.fromCanonical(main, VerseScheme.rso),
+        _place(170, russian),
+        reason: own,
+      );
+      if (english != null) {
+        expect(main, _place(170, english), reason: own);
+      }
+    }
+  });
+
+  test('chapters are as long as the tables of the pairs', () {
+    for (final (file, book) in [('TBS', tobitS), ('H341', danielLxx)]) {
+      final lasts = <int, int>{};
+      for (final (own, _) in _table(file, book)) {
+        lasts[own.chapter] = own.verse;
+      }
+      expect(vs.lastVerses(VerseScheme.eng, book), lasts, reason: file);
+    }
+    expect(vs.lastVerses(VerseScheme.eng, psalmsOfSolomon).values, [
+      ...[8, 37, 12, 25, 19, 6, 10, 34, 11],
+      ...[8, 9, 6, 12, 10, 13, 15, 46, 12],
+    ]);
+  });
+
   for (final (file, book) in [('H341', danielLxx), ('ODA', odes)]) {
     test('$file goes where the table says', () {
       for (final (own, main) in _table(file, book)) {
@@ -66,6 +114,22 @@ void main() {
         expect(vs.mainPlaceOf(back.place), main, reason: '$own');
       }
     }
+  });
+
+  test('every English half of a verse finds the second book', () {
+    // Греческий стих английская нумерация делит надвое: Дан 3:52, Тов 8:10.
+    expect(vs.placeInSecond(r(323, 1, 29), odes), (
+      place: r(odes, 8, 52),
+      exact: true,
+    ));
+    expect(vs.placeInSecond(r(323, 1, 30), odes), (
+      place: r(odes, 8, 52),
+      exact: true,
+    ));
+    expect(vs.placeInSecond(r(170, 8, 10), tobitS), (
+      place: r(tobitS, 8, 10),
+      exact: true,
+    ));
   });
 
   test('the start of a chapter keeps to the start', () {
@@ -185,6 +249,15 @@ void main() {
         expect(vs.mainPlaceOf(canonical), isNotNull, reason: '$own');
         expect(vs.fromCanonical(canonical, VerseScheme.lxx), own);
       }
+      // Порядок стихов песни не меняется, а лишний стих пары не получает.
+      var last = 0;
+      for (var verse = 1; verse <= count + 1; verse++) {
+        final canonical = vs.toCanonical(r(odes, ode, verse), VerseScheme.lxx);
+        expect(canonical.verse, greaterThan(last), reason: '$ode:$verse');
+        last = canonical.verse;
+      }
+      final past = vs.toCanonical(r(odes, ode, count + 1), VerseScheme.lxx);
+      expect(vs.mainPlaceOf(past), isNull, reason: 'Ода $ode');
     });
     expect(vs.toCanonical(r(odes, 9, 11), VerseScheme.lxx), r(odes, 9, 68));
     expect(vs.toCanonical(r(odes, 1, 3), VerseScheme.lxx), r(odes, 1, 3));
