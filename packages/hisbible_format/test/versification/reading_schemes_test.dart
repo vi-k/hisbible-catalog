@@ -68,6 +68,33 @@ void main() {
     });
   });
 
+  test('Nehemiah 7 with 73 verses is read as the English one', () {
+    final vs = Versification.standard;
+    final book = n('NEH');
+    Map<int, VerseScheme>? nehemiah(VerseScheme scheme, Map<int, int> ends) =>
+        read({'NEH': scheme}, {'NEH': ends})['NEH'];
+    expect(nehemiah(org, {7: 73}), {7: eng});
+    expect(nehemiah(org, {7: 72}), isNull);
+    expect(nehemiah(org, {8: 18}), isNull);
+    for (final scheme in [eng, rso, VerseScheme.rsc]) {
+      expect(nehemiah(scheme, {7: 73}), isNull);
+    }
+
+    final french = BookSchemes(
+      schemes: {book: org},
+      chapters: {
+        book: const {7: eng},
+      },
+    );
+    for (final (chapter, last) in [(6, 19), (7, 73), (8, 18)]) {
+      for (var verse = 1; verse <= last; verse++) {
+        final ref = VerseRef(book, chapter, verse);
+        expect(vs.toCanonicalIn(ref, french), ref);
+        expect(vs.fromCanonicalIn(ref, french), ref);
+      }
+    }
+  });
+
   test('Isaiah 63 and 64 with 64:12 are read as the English ones', () {
     Map<int, VerseScheme>? isaiah(VerseScheme scheme, Map<int, int> ends) =>
         read({'ISA': scheme}, {'ISA': ends})['ISA'];
