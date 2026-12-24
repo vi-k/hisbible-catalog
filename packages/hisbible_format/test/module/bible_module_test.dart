@@ -182,6 +182,47 @@ void main() {
     ]);
   });
 
+  // Стих подстрочника длиннее четверти страницы в 4 КБ занимал бы свои
+  // страницы, почти пустые: файл вдвое больше текста.
+  test('a module with word glosses wastes little space on long verses', () {
+    int sizeOf(String text) {
+      final writer =
+          ModuleWriter.create(
+            path,
+            const ModuleMeta(
+              type: ModuleType.bible,
+              abbreviation: 'TST',
+              name: 'Test Bible',
+              language: 'en',
+              direction: WritingDirection.ltr,
+              script: 'Grek',
+            ),
+          )..addBook(
+            number: 10,
+            shortName: 'Gen',
+            longName: 'Genesis',
+            scheme: VerseScheme.eng,
+          );
+      for (var verse = 1; verse <= 600; verse++) {
+        writer.addVerse(10, 1, verse, text);
+      }
+      writer.finish();
+
+      return File(path).lengthSync();
+    }
+
+    final gloss = List.filled(30, '<g t="word"><w s="G3056">word</w></g>');
+    final text = gloss.join(' ');
+    expect(text.length, greaterThan(1100));
+    expect(sizeOf(text), lessThan(600 * text.length * 1.3));
+
+    // Прочие модули остаются со страницей SQLite по умолчанию.
+    sizeOf('word');
+    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    addTearDown(db.close);
+    expect(db.select('PRAGMA page_size').single.columnAt(0), 4096);
+  });
+
   test('glosses of a heading, an intro and a footnote raise the format', () {
     void book(void Function(ModuleWriter) add) {
       final writer =

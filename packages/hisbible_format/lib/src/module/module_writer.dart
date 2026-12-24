@@ -12,6 +12,12 @@ import 'package:sqlite3/sqlite3.dart';
 // Начало тега `<g t>`: в тексте `<` записан сущностью.
 final _glossTag = RegExp(r'<g\s');
 
+// Размер страницы файла подстрочника. Стих с переводами слов и номерами
+// Стронга занимает около килобайта, а на странице SQLite в 4 КБ строка
+// длиннее ~1000 байт таблицы `WITHOUT ROWID` уходит на свои страницы, почти
+// пустые: греческий подстрочник был бы 85 МБ вместо 40.
+const _glossPageSize = 16384;
+
 /// Пишет файл модуля HisBible.
 ///
 /// Книги, стихи, заголовки, вступления и сноски (Библия), толкования или ссылки
@@ -342,9 +348,12 @@ final class ModuleWriter {
         _db.execute(index);
       }
       _closeStatements();
-      _db
-        ..execute('COMMIT')
-        ..execute('VACUUM');
+      _db.execute('COMMIT');
+      if (_glosses) {
+        // Новый размер страницы вступает в силу в VACUUM.
+        _db.execute('PRAGMA page_size = $_glossPageSize');
+      }
+      _db.execute('VACUUM');
     } on Object {
       abort();
       rethrow;
