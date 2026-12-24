@@ -22,6 +22,9 @@ release files, and writes `index/index.json` and `sources/sources.lock.json`. A
 row of `translations.csv` whose `translationId` is the id of an edition or of
 an author's translation is not taken: that source builds the module. The
 `build` workflow runs it on the 1st of every month at 03:00 UTC and on demand.
+On the 8th, 15th, 22nd and 29th it runs with `--limit 0`: eBible's new and
+updated translations wait for the 1st, and new versions of the authors'
+translations go out within about a week.
 Run the commands from the repository root after `dart pub get`:
 
 ```
