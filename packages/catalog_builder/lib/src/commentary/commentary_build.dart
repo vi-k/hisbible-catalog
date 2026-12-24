@@ -318,8 +318,10 @@ final class _About {
     source: 'commentary:$id',
     version: version ?? text['version'],
     created: isoDate(now),
-    catalog: 'hisbible',
-    catalogId: id,
+    // Своему файлу метка каталога не положена: приложение ждало бы его
+    // оттуда.
+    catalog: private ? null : 'hisbible',
+    catalogId: private ? null : id,
     numbering: numbering.name,
     generator: currentGenerator,
   );

@@ -186,6 +186,22 @@ void main() {
     expect(readModuleMeta(path).version, '2026-12-23.4');
   });
 
+  test('a private module does not claim to be from the catalog', () {
+    (String?, String?) mark(Map<String, Object?> about) {
+      buildCommentary(
+        commentaryZip({'PSA': _psalms}, about: about),
+        path,
+        now: now,
+      );
+      final meta = readModuleMeta(path);
+
+      return (meta.catalog, meta.catalogId);
+    }
+
+    expect(mark(const {}), ('hisbible', 'lopukhin'));
+    expect(mark(const {'private': true}), (null, null));
+  });
+
   test('the command writes the module and says what is in it', () async {
     final zip = p.join(dir.path, 'a.zip');
     File(zip).writeAsBytesSync(commentaryZip({'PSA': _psalms}));
