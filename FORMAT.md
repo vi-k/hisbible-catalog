@@ -141,10 +141,10 @@ Notes:
   `org` (the Greek text as Rahlfs numbers it) by the tables of
   `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
   file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
-  chapters 3 and 4 of `DAN`. The books `H71`, `H171`, `H235`,
-  `H245`, `H341` and `H810` are always `eng` and map to themselves;
-  `second_books_vrs.dart` holds the places of Judges, Tobit, Daniel and the
-  sources of the Odes that match them.
+  chapters 3 and 4 of `DAN`. The books `H71`, `H171`, `H235`, `H245`, `H341`
+  and `H810` are `eng` in a file and map to themselves; the Odes may be read
+  as `lxx`, as told below. `second_books_vrs.dart` holds the places of Judges,
+  Tobit, Daniel and the sources of the Odes that match them.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the
@@ -160,10 +160,12 @@ Notes:
   book. A reader of an earlier version ignores the table and reads the whole
   book by its scheme.
 - Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
-  last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
-  names one. The file does not change.
+  last verses of chapters, and the Odes by the first verse with text
+  (`readingChapterSchemes`), unless `chapter_schemes` names one. The file does
+  not change.
   - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
-    `org`: Daniel 5:31 is 6:1 there.
+    `org`: Daniel 5:31 is 6:1 there. Without chapter 5 in the file, chapter 6
+    is enough, and both get `org`.
   - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
     60 and 48 verses, is `org`: only the Synodal divides 8:21–31 its own way.
   - A Bible whose Exodus 37, 38 and 39 end at verses 21, 27 and 23 is a
@@ -172,15 +174,19 @@ Notes:
     `greekalt`, two schemes of `hisbible_format` whose tables
     (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
     never stand in a file: a writer refuses them, and a reader takes them there
-    for a scheme it does not know.
+    for a scheme it does not know. Numbers 25 with 18 verses gets `greek` next
+    to such a chapter 26: the Hebrew 25:19 is the beginning of 26:1.
   - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
-    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text of
-    any of these odes stands before the start of its song, the book counts from
-    one, and all seven are `lxx`.
+    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
+    of any of these odes stands before the start of its song, the book counts
+    from one, and they are `lxx`, except a song whose first verse stands past
+    its last verse counted from one and not before its first verse in the
+    source. A verse of spaces (`~` in USFM) or of a footnote alone has no text.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
   schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
-  `LJE` at once.
+  `LJE` at once, and a verse that the scheme leaves in Baruch 6 (`eng`) is the
+  same verse of `LJE` 1.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader

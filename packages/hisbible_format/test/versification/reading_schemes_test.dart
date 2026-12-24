@@ -55,9 +55,24 @@ void main() {
       expect(daniel(org, {5: 30, 6: 29}), isNull);
     });
 
+    // Схему получает и пропавшая глава 5: по ней 5:31 общего счёта находит
+    // свой текст в 6:1.
     test('without chapter 5 chapter 6 is enough', () {
-      expect(daniel(rso, {6: 29}), {6: org});
-      expect(daniel(eng, {6: 29}), {6: org});
+      expect(daniel(rso, {6: 29}), hebrew);
+      expect(daniel(eng, {6: 29}), hebrew);
+      for (final stored in [rso, eng]) {
+        final schemes = BookSchemes(
+          schemes: {n('DAN'): stored},
+          chapters: {
+            n('DAN'): daniel(stored, {6: 29})!,
+          },
+        );
+        VerseRef place(int chapter, int verse) => Versification.standard
+            .fromCanonicalIn(VerseRef(n('DAN'), chapter, verse), schemes);
+        expect(place(5, 31), VerseRef(n('DAN'), 6, 1));
+        expect(place(6, 1), VerseRef(n('DAN'), 6, 2));
+        expect(place(5, 30), VerseRef(n('DAN'), 5, 30));
+      }
     });
 
     test('a cut chapter 6 goes by chapter 5, but only from rso', () {
@@ -153,7 +168,7 @@ void main() {
         ),
         {
           'EXO': {36: greekalt, 37: greek, 38: greek, 39: greek, 40: greekalt},
-          'NUM': {1: greek, 26: greek},
+          'NUM': {1: greek, 25: greek, 26: greek},
           'JOS': {24: greek},
           '1KI': {7: greek, 11: greekalt, 20: greek, 21: greek},
           'EZK': {7: greek},
@@ -167,13 +182,13 @@ void main() {
           {'EXO': lxx, 'NUM': org, '1KI': lxx},
           {
             'EXO': {36: 38, ...sign, 40: 38},
-            'NUM': {1: 54, 26: 65},
+            'NUM': {1: 54, 25: 18, 26: 65},
             '1KI': {7: 50, 11: 43, 20: 29, 21: 43},
           },
         ),
         {
           'EXO': {for (var c = 36; c <= 40; c++) c: greek},
-          'NUM': {1: greek, 26: greek},
+          'NUM': {1: greek, 25: greek, 26: greek},
           '1KI': {7: greek, 11: greek, 20: greek, 21: greek},
         },
       );
@@ -185,14 +200,14 @@ void main() {
           {'EXO': eng, 'NUM': VerseScheme.rsc, 'JOS': eng, '1KI': eng},
           {
             'EXO': {36: 40, ...sign, 40: 38},
-            'NUM': {1: 54, 26: 65},
+            'NUM': {1: 54, 25: 18, 26: 65},
             'JOS': {24: 33},
             '1KI': {7: 51, 11: 43, 20: 29, 21: 43},
           },
         ),
         {
           'EXO': {36: greekalt, 37: greek, 38: greek, 39: greek, 40: greek},
-          'NUM': {1: greek, 26: greek},
+          'NUM': {1: greek, 25: greek, 26: greek},
           '1KI': {20: greek, 21: greek},
         },
       );
@@ -258,7 +273,7 @@ void main() {
         {'EXO': lxx, 'NUM': eng},
         {
           'EXO': sign,
-          'NUM': {1: 54, 26: 65},
+          'NUM': {1: 54, 25: 18, 26: 65},
         },
       );
       expect(found.keys, ['EXO']);
@@ -270,7 +285,7 @@ void main() {
           {'EXO': eng, 'NUM': lxx, '1KI': lxx},
           {
             'EXO': {36: 38, 37: 29, 38: 31, 39: 43, 40: 38},
-            'NUM': {1: 54, 26: 65},
+            'NUM': {1: 54, 25: 18, 26: 65},
             '1KI': {7: 50, 20: 29, 21: 43},
           },
         ),
@@ -332,6 +347,19 @@ void main() {
     });
     expect(module.storedSchemes.replaced, isEmpty);
     expect(module.book(10)!.replacedSchemes, isEmpty);
+
+    // Главы 5 в файле нет: схема у неё есть, а мест в ней не ставили.
+    final short = '${dir.path}/short.hb';
+    writeBibleFixture(
+      short,
+      books: const [FixtureBook(340, 'Dan')],
+      verses: {(340, 6, 29): 'c'},
+      schemes: {340: rso},
+    );
+    final cut = BibleModule.open(short);
+    addTearDown(cut.close);
+    expect(cut.book(340)!.chapterSchemes, {5: org, 6: org});
+    expect(cut.book(340)!.replacedSchemes, {6: rso});
   });
 
   group('Odes', () {
@@ -394,6 +422,58 @@ void main() {
           odes: {5: lxx, 6: lxx},
         },
       );
+    });
+
+    test('any song tells the numbers alone', () {
+      const counts = {5: 12, 6: 8, 7: 20, 8: 37, 9: 22, 11: 11, 13: 4};
+      counts.forEach((ode, count) {
+        expect(moduleOf({ode: upTo(count)}).schemes.chapters, {
+          odes: {ode: lxx},
+        });
+      });
+    });
+
+    test('a song past the count from one keeps the source numbers', () {
+      final module = moduleOf({
+        5: upTo(12),
+        9: [...upTo(55, from: 46), ...upTo(79, from: 68)],
+      });
+      expect(module.schemes.chapters, {
+        odes: {5: lxx},
+      });
+    });
+
+    test('a verse past the song but before its source has no pair', () {
+      final module = moduleOf(
+        {
+          5: upTo(12),
+          13: [5],
+        },
+        empty: {13: upTo(4)},
+      );
+      final own = standard.toCanonicalIn(
+        const VerseRef(odes, 13, 5),
+        module.schemes,
+      );
+      expect(standard.mainPlaceOf(own), isNull);
+    });
+
+    test('the last verse of a song is still counted from one', () {
+      expect(
+        moduleOf({
+          5: [12],
+          6: upTo(8),
+        }).schemes.chapters,
+        {
+          odes: {5: lxx, 6: lxx},
+        },
+      );
+    });
+
+    test('a song without its first verse still counts from one', () {
+      expect(moduleOf({5: upTo(12, from: 2)}).schemes.chapters, {
+        odes: {5: lxx},
+      });
     });
 
     test('with the numbers of the source stay', () {

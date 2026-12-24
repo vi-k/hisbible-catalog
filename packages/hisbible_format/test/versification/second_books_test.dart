@@ -48,6 +48,56 @@ void main() {
     }
   });
 
+  // Опорные стихи по словам текста, местами Синодального и английского:
+  // `TBS.tsv` и таблица в коде — одна и та же сверка, и общую ошибку они друг
+  // у друга не находят.
+  test('Tobit of Sinaiticus stands beside the same words', () {
+    for (final (own, russian, english) in [
+      // «И Една, жена его, оплакала его» и договор о браке.
+      ('7:7', '7:8', '7:8'),
+      ('7:13', '7:12', '7:13'),
+      ('7:14', '7:13', '7:14'),
+      // «Останься, дитя»; «Една говорит Товии». Английский счёт этой главы —
+      // Брентона, у WEB и KJV он другой.
+      ('10:9', '10:8', null),
+      ('10:13', '10:12', null),
+      // Рафаил говорит с Товией у Касерина.
+      ('11:1', '11:1', '11:2'),
+      // Анна высматривает сына, видит его и бежит к нему.
+      ('11:5', '11:4', '11:5'),
+      ('11:6', '11:5', '11:6'),
+      ('11:9', '11:8', '11:9'),
+      ('11:10', '11:9', '11:10'),
+      // Товит выходит к невестке; Ахиахар.
+      ('11:16', '11:15', '11:16'),
+      ('11:19', '11:17', '11:18'),
+    ]) {
+      final main = vs.mainPlaceOf(_place(tobitS, own))!;
+      expect(
+        vs.fromCanonical(main, VerseScheme.rso),
+        _place(170, russian),
+        reason: own,
+      );
+      if (english != null) {
+        expect(main, _place(170, english), reason: own);
+      }
+    }
+  });
+
+  test('chapters are as long as the tables of the pairs', () {
+    for (final (file, book) in [('TBS', tobitS), ('H341', danielLxx)]) {
+      final lasts = <int, int>{};
+      for (final (own, _) in _table(file, book)) {
+        lasts[own.chapter] = own.verse;
+      }
+      expect(vs.lastVerses(VerseScheme.eng, book), lasts, reason: file);
+    }
+    expect(vs.lastVerses(VerseScheme.eng, psalmsOfSolomon).values, [
+      ...[8, 37, 12, 25, 19, 6, 10, 34, 11],
+      ...[8, 9, 6, 12, 10, 13, 15, 46, 12],
+    ]);
+  });
+
   for (final (file, book) in [('H341', danielLxx), ('ODA', odes)]) {
     test('$file goes where the table says', () {
       for (final (own, main) in _table(file, book)) {
@@ -111,6 +161,38 @@ void main() {
         expect(back.exact, isTrue, reason: '$own');
         expect(vs.mainPlaceOf(back.place), main, reason: '$own');
       }
+    }
+  });
+
+  test('chapter 11 of Tobit begins past the end of chapter 10', () {
+    // Одна пара на два стиха разных глав вернула бы соседнее окно назад.
+    expect(
+      vs.mainPlaceOf(r(tobitS, 11, 1)),
+      isNot(vs.mainPlaceOf(r(tobitS, 10, 14))),
+    );
+    expect(
+      vs.fromCanonical(vs.mainPlaceOf(r(tobitS, 11, 1))!, VerseScheme.lxx),
+      r(170, 11, 1),
+    );
+  });
+
+  test('every English half of a verse finds the second book', () {
+    // Греческий стих английская нумерация делит надвое. Если и вторая книга
+    // делит его, второй половине отвечает её второй стих.
+    for (final (main, own) in [
+      (r(323, 1, 29), r(odes, 8, 52)),
+      (r(323, 1, 30), r(odes, 8, 52)),
+      (r(323, 1, 30), r(danielLxx, 3, 52)),
+      (r(170, 7, 11), r(tobitS, 7, 11)),
+      (r(170, 7, 12), r(tobitS, 7, 12)),
+      (r(170, 8, 10), r(tobitS, 8, 10)),
+      (r(170, 10, 7), r(tobitS, 10, 7)),
+      (r(170, 10, 8), r(tobitS, 10, 8)),
+    ]) {
+      expect(vs.placeInSecond(main, own.book), (
+        place: own,
+        exact: true,
+      ), reason: '$main');
     }
   });
 
@@ -230,6 +312,17 @@ void main() {
         final canonical = vs.toCanonical(own, VerseScheme.lxx);
         expect(vs.mainPlaceOf(canonical), isNotNull, reason: '$own');
         expect(vs.fromCanonical(canonical, VerseScheme.lxx), own);
+      }
+      // Порядок стихов песни не меняется, а лишний стих пары не получает.
+      var last = 0;
+      for (var verse = 1; verse <= count + 1; verse++) {
+        final canonical = vs.toCanonical(r(odes, ode, verse), VerseScheme.lxx);
+        expect(canonical.verse, greaterThan(last), reason: '$ode:$verse');
+        last = canonical.verse;
+      }
+      for (var verse = count + 1; verse <= 40; verse++) {
+        final past = vs.toCanonical(r(odes, ode, verse), VerseScheme.lxx);
+        expect(vs.mainPlaceOf(past), isNull, reason: '$ode:$verse');
       }
     });
     expect(vs.toCanonical(r(odes, 9, 11), VerseScheme.lxx), r(odes, 9, 68));

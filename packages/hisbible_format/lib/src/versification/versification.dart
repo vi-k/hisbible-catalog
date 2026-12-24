@@ -135,6 +135,8 @@ final class Versification {
   _readPairs() {
     final toMain = <int, Map<VerseRef, VerseRef>>{};
     final toSecond = <int, Map<VerseRef, VerseRef>>{};
+    // Стих источника → последний стих второй книги с этой парой.
+    final seconds = <int, Map<_SilRef, VerseRef>>{};
     for (final line in secondBooksPairs.trim().split('\n')) {
       final sides = line.split('=');
       final from = _VrsTable._parseSide(sides[0], line);
@@ -147,6 +149,20 @@ final class Versification {
         toSecond
             .putIfAbsent(place.book, () => {})
             .putIfAbsent(main, () => place);
+        seconds.putIfAbsent(place.book, () => {})[original] = place;
+      }
+    }
+    // Стих источника, который английская нумерация делит надвое, находят обе
+    // половины; прямая пара важнее, поэтому отдельным проходом.
+    for (final MapEntry(key: half, value: original) in _eng.forward.entries) {
+      final main = _refOf(half);
+      if (main == null) {
+        continue;
+      }
+      for (final MapEntry(key: book, value: places) in seconds.entries) {
+        if (places[original] case final place?) {
+          toSecond[book]!.putIfAbsent(main, () => place);
+        }
       }
     }
 
@@ -401,21 +417,31 @@ final class Versification {
 
   /// Место в Библии со схемами [schemes], которое ищут по схеме книги
   /// [book], а затем по схемам глав: правило — у [fromCanonicalIn]. [by] —
-  /// это место по одной схеме.
+  /// это место по одной схеме. Место, которое схема оставила в Варухе 6,
+  /// у Библии без Варуха — тот же стих Послания Иеремии: так у схемы `eng`,
+  /// где Послание считает стихи, как эта глава.
   VerseRef placeIn(
     BookSchemes schemes,
     int book,
     VerseRef Function(VerseScheme scheme) by,
   ) {
+    VerseRef at(VerseScheme scheme) {
+      final place = by(scheme);
+
+      return book == _letter && bookOf(place, schemes) == _letter
+          ? VerseRef(_letter, 1, place.verse, place.part)
+          : place;
+    }
+
     final scheme = schemes.of(book);
-    if (_byChapters(schemes, book, scheme, by) case final there?) {
+    if (_byChapters(schemes, book, scheme, at) case final there?) {
       return there;
     }
-    final place = by(scheme);
+    final place = at(scheme);
 
     return place.book == book
         ? place
-        : _byChapters(schemes, place.book, scheme, by) ?? place;
+        : _byChapters(schemes, place.book, scheme, at) ?? place;
   }
 
   // Место по первой из схем глав книги [book], которая кладёт его в свою

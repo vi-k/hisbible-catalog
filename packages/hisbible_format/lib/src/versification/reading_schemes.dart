@@ -38,10 +38,12 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   `lxx`. Узнают их не по последним стихам, а по первым с текстом
 ///   [odeStarts] (ода → стих): Ода 5 — Ис 26:9–20, и стих раньше девятого
 ///   выдаёт счёт с единицы. Довольно одной такой оды, чтобы так читались все
-///   семь.
+///   семь, кроме песни, чей первый стих стоит дальше её конца в счёте
+///   с единицы и не раньше начала в источнике: у неё номера источника.
 ///
 /// Схема главы из файла сильнее правила. Главы, которых в модуле нет, схем
-/// не получают.
+/// не получают, кроме Дан 5: без схемы пропавшей главы 5:31 общего счёта
+/// не нашёл бы свой текст в 6:1.
 Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   BookSchemes stored,
   Map<int, Map<int, int>> lastVerses, {
@@ -52,10 +54,10 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
       key: Map.of(value),
   };
   int? end(int book, int chapter) => lastVerses[book]?[chapter];
-  void put(int book, int chapter, VerseScheme? scheme) {
+  void put(int book, int chapter, VerseScheme? scheme, {bool absent = false}) {
     if (scheme != null &&
         scheme != stored.of(book) &&
-        end(book, chapter) != null) {
+        (absent || end(book, chapter) != null)) {
       found.putIfAbsent(book, () => {}).putIfAbsent(chapter, () => scheme);
     }
   }
@@ -65,7 +67,7 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
     fifth: end(_daniel, 5),
     sixth: end(_daniel, 6),
   )) {
-    put(_daniel, 5, VerseScheme.org);
+    put(_daniel, 5, VerseScheme.org, absent: true);
     put(_daniel, 6, VerseScheme.org);
   }
   if (stored.of(_secondEsdras) == VerseScheme.rso &&
@@ -91,8 +93,18 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
   if (_songStarts.entries.any(
     (song) => (odeStarts[song.key] ?? song.value) < song.value,
   )) {
-    for (final ode in _songStarts.keys) {
-      put(Versification.odesBook, ode, VerseScheme.lxx);
+    final ends = Versification.standard.lastVerses(
+      VerseScheme.lxx,
+      Versification.odesBook,
+    );
+    for (final MapEntry(key: ode, value: source) in _songStarts.entries) {
+      // Песнь, чей первый стих стоит за концом счёта с единицы и не раньше
+      // её начала в источнике, держит номера источника, как бы ни считались
+      // соседние.
+      final start = odeStarts[ode] ?? 1;
+      if (start <= ends[ode]! || start < source) {
+        put(Versification.odesBook, ode, VerseScheme.lxx);
+      }
     }
   }
 
@@ -167,7 +179,11 @@ void _greekChapters(
   // с ним в один архив: у Септуагинты такой схемы Чисел нет.
   if (stored.of(_numbers) != VerseScheme.eng) {
     put(_numbers, 1, const {54: greek}[end(_numbers, 1)]);
-    put(_numbers, 26, const {65: greek}[end(_numbers, 26)]);
+    if (end(_numbers, 26) == 65) {
+      put(_numbers, 26, greek);
+      // Еврейский 25:19 — начало 26:1.
+      put(_numbers, 25, const {18: greek}[end(_numbers, 25)]);
+    }
   }
   // LXX2012 переставил 3 Цар 7 в еврейский порядок (51 стих), и с ней —
   // 3 Цар 11 и Нав 24, хотя длины их те же, что у греческих.
