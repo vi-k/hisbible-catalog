@@ -86,6 +86,46 @@ void main() {
     }
   });
 
+  test('Numbers 25:19 of the Hebrew is the start of the English 26:1', () {
+    final verse = r(numbers, 26, 1);
+    for (final scheme in [VerseScheme.org, VerseScheme.lxx]) {
+      expect(between(verse, VerseScheme.eng, scheme), verse);
+      expect(between(verse, scheme, VerseScheme.eng), verse);
+    }
+    expect(
+      between(r(numbers, 25, 19), VerseScheme.org, VerseScheme.eng),
+      verse,
+    );
+  });
+
+  test('Matthew 17:15 is the end of the 14th verse of the Vulgate', () {
+    final matthew = BookCatalog.numberOfCode('MAT')!;
+    const vul = VerseScheme.vul;
+    final verse = r(matthew, 17, 14);
+    expect(vs.toCanonical(verse, vul), verse);
+    expect(vs.fromCanonical(verse, vul), verse);
+    expect(vs.fromCanonical(r(matthew, 17, 15), vul), verse);
+    expect(vs.fromCanonical(r(matthew, 17, 16), vul), r(matthew, 17, 15));
+  });
+
+  // Строки `engSameVerseVrs` только добавляют связь: места — по строкам SIL.
+  test('a verse that shares its text with its own number stays in place', () {
+    const org = VerseScheme.org;
+    for (final (code, chapter, verse, (toChapter, toVerse), back) in const [
+      ('1SA', 20, 42, (21, 1), 42),
+      ('1KI', 22, 43, (22, 44), 43),
+      ('1CH', 12, 4, (12, 5), 4),
+      ('PSA', 13, 6, (13, 6), 5),
+    ]) {
+      final book = BookCatalog.numberOfCode(code)!;
+      final english = r(book, chapter, verse);
+      final there = r(book, toChapter, toVerse);
+      expect(between(english, VerseScheme.eng, org), there, reason: code);
+      expect(between(there, org, VerseScheme.eng), r(book, chapter, back));
+      expect(vs.versesIn(english, VerseScheme.eng, org), contains(english));
+    }
+  });
+
   // В схеме `lxx` Неемия — главы Ездры, её здесь нет.
   test('the English Acts 19:41 is the end of the 40th verse elsewhere', () {
     final acts = BookCatalog.numberOfCode('ACT')!;

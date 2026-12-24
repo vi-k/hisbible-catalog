@@ -56,14 +56,15 @@ final class Versification {
   static final Versification standard = Versification.fromVrs(
     {
       VerseScheme.eng:
-          '$engDeuteroVrs\n$engSplitVrs\n$engActsVrs\n$_engFixed\n'
+          '$engDeuteroVrs\n$engNumbers26Vrs\n$engSplitVrs\n$engActsVrs\n'
+          '$_engFixed\n'
           '$engSameVerseVrs\n$engDeuteroLengths',
       VerseScheme.org: orgVrs,
       VerseScheme.rso:
           '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
       VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
       VerseScheme.lxx: '$lxxDanielVrs\n$lxxVrs',
-      VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
+      VerseScheme.vul: '$numbers26Vrs\n$vulMatthew17Vrs\n$_vulFixed',
       VerseScheme.greek: greekOrderVrs,
       VerseScheme.greekalt: greekAltOrderVrs,
     },
@@ -400,10 +401,15 @@ final class Versification {
   /// Стихи сопоставляются через общий стих — еврейский или греческий, в чью
   /// нумерацию ведут таблицы. Если его делят несколько стихов с обеих сторон,
   /// каждая сторона делит его поровну и к [ref] относятся стихи, чья доля
-  /// пересекается с его долей. У текста с двумя адресами (Послание Иеремии —
+  /// пересекается с его долей; где поровну вышло не по тексту, пара снята
+  /// поимённо ([apartVerses]). У текста с двумя адресами (Послание Иеремии —
   /// и своя книга, и Варух 6) в ответе стихи обоих. Начала глав (стих 0)
   /// и места за концом главы, о которых таблица молчит, в ответ не входят.
   /// Стихи одной книги идут по порядку.
+  ///
+  /// [ref] — стих, который в главе есть: конец главы ответ проверяет у [to],
+  /// а не у [from]. Строки `direct` ([Versification.fromVrs]) — места, связей
+  /// они не дают.
   ///
   /// Молитва Манассии идёт по домам [manasseh] у [from] и [toManasseh]
   /// у [to], какими бы ни были схемы.
@@ -441,14 +447,14 @@ final class Versification {
 
   // Есть ли такой стих в схеме: о нём говорит строка её таблицы (издания
   // бывают длиннее, как Тов 10:13 у Брентона) или он не дальше конца главы;
-  // книга без длин в её файле не проверяется.
+  // книга без длин в её файле не проверяется, кроме [meetingVerse].
   bool _inChapter(VerseScheme scheme, _SilRef place) {
     final (code, chapter, verse) = place;
     final table = _tables[scheme]!;
     final lasts = table.lastVerses[code];
 
-    return lasts == null ||
-        verse <= (lasts[chapter] ?? 0) ||
+    return lasts == null && place != meetingVerse ||
+        verse <= (lasts?[chapter] ?? 0) ||
         table.forward.containsKey(place);
   }
 
@@ -468,7 +474,7 @@ final class Versification {
         );
       }
 
-      return found;
+      return found..removeWhere((place) => _apart(verse, from, place, to));
     }
     // Таблицы греческого порядка ведут сразу в канон: общий стих — его.
     final canonical = from.inFiles
@@ -490,6 +496,21 @@ final class Versification {
 
     return found;
   }
+
+  // Стихи [a] и [b], которые только доли общего стиха и сводят
+  // ([apartVerses]).
+  static bool _apart(_SilRef a, VerseScheme from, _SilRef b, VerseScheme to) =>
+      switch ((from, to)) {
+        (VerseScheme.rso, VerseScheme.eng) => apartVerses.contains((
+          rso: a,
+          eng: b,
+        )),
+        (VerseScheme.eng, VerseScheme.rso) => apartVerses.contains((
+          rso: b,
+          eng: a,
+        )),
+        _ => false,
+      };
 
   // Песнь трёх отроков в общем счёте — и книга S3Y (`vul`), и Дан 3:24–90
   // греческого Даниила (`rso`, `eng`): строки `eng` сводят эти два адреса.

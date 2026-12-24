@@ -149,7 +149,9 @@ void main() {
           if (verse.verse == 0) {
             continue;
           }
-          final places = {...own, ...part};
+          // Чис 25:19 есть только у еврейского счёта, у общего такого стиха
+          // нет, и в ответ он не входит.
+          final places = {...own, ...part}..remove(const VerseRef(40, 25, 19));
           expect(
             vs.versesIn(verse, scheme, VerseScheme.eng).toSet(),
             containsAll(places),

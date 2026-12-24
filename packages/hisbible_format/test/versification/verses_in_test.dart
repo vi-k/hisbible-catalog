@@ -11,6 +11,12 @@ const lxx = VerseScheme.lxx;
 const vul = VerseScheme.vul;
 const greek = VerseScheme.greek;
 
+const newTestament = {
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', //
+  'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', //
+  'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+};
+
 /// Место `PSA 9:22`.
 VerseRef at(String text) {
   final match = RegExp(r'^([A-Z0-9]{3}) (\d+):(\d+)$').firstMatch(text)!;
@@ -118,13 +124,62 @@ void main() {
       'SIR 23:21',
       'SIR 23:22',
     ]);
-    expect(linked('SIR 23:17', eng, rso), ['SIR 23:22', 'SIR 23:23']);
+    // Греческий 17 — три стиха против двух, и поровну 23:22 («блудодействующий
+    // в теле плоти своей») задел бы 23:17 («all bread is sweet»).
+    expect(linked('SIR 23:22', rso, eng), ['SIR 23:16']);
+    expect(linked('SIR 23:23', rso, eng), ['SIR 23:17']);
+    expect(linked('SIR 23:17', eng, rso), ['SIR 23:23']);
+    // Так же греческий 41:4: «для чего ты отвращаешься» — уже 41:4.
+    expect(linked('SIR 41:5', rso, eng), ['SIR 41:3']);
+    expect(linked('SIR 41:6', rso, eng), ['SIR 41:4']);
+    expect(linked('SIR 41:7', rso, eng), ['SIR 41:4']);
+    expect(linked('SIR 41:3', eng, rso), ['SIR 41:5']);
+    expect(linked('SIR 41:4', eng, rso), ['SIR 41:6', 'SIR 41:7']);
     expect(linked('SIR 23:20', rso, org), ['SIR 23:16']);
     expect(linked('SIR 23:21', rso, org), ['SIR 23:17']);
     // Тов 7:8 общего счёта: три стиха греческого порядка, два Синодального.
     expect(linked('TOB 7:7', greek, rso), ['TOB 7:8']);
     expect(linked('TOB 7:8', greek, rso), ['TOB 7:8', 'TOB 7:9']);
     expect(linked('TOB 7:9', greek, rso), ['TOB 7:9']);
+  });
+
+  // Греческий 1:9 кончается словами о блудницах, и у русского, и у английского
+  // они — начало следующего стиха.
+  test('the Letter of Jeremiah 1:9-12 meets its own English verses', () {
+    for (final verse in [9, 10, 11, 12]) {
+      final russian = 'LJE 1:$verse';
+      final there = ['BAR 6:${verse + 1}', 'LJE 1:${verse + 1}'];
+      expect(linked(russian, rso, eng), there);
+      for (final ref in there) {
+        expect(linked(ref, eng, rso), [russian]);
+      }
+    }
+    expect(linked('BAR 6:11', eng, org), ['LJE 1:9', 'LJE 1:10']);
+  });
+
+  // Связь даёт строка `DAN 3:24-90 = S3Y 1:1-67`: Даниил Вульгаты держит
+  // песнь в главе 3, а у английского она — отдельная книга.
+  test('Daniel 3:52 of the Vulgate is the Song of the Three', () {
+    expect(linked('DAN 3:52', vul, eng), ['S3Y 1:29']);
+  });
+
+  test('the verse the Greek lacks does not meet another by its number', () {
+    // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores».
+    expect(linked('SIR 23:28', eng, vul), isEmpty);
+    // Файл `rsc` о Сирахе молчит, но места встречи нет и у него.
+    expect(linked('SIR 23:28', eng, rsc), isEmpty);
+    expect(linked('SIR 23:37', rso, rsc), isEmpty);
+    expect(linked('SIR 23:37', rso, vul), isEmpty);
+    expect(linked('SIR 23:28', vul, eng), isNot(contains('SIR 23:28')));
+    expect(linked('SIR 23:37', rso, eng), ['SIR 23:28']);
+    expect(linked('SIR 23:28', eng, rso), ['SIR 23:37']);
+  });
+
+  test('a verse the notes of SIL name but its lines do not', () {
+    expect(linked('MAT 17:14', vul, eng), ['MAT 17:14', 'MAT 17:15']);
+    expect(linked('MAT 17:15', eng, vul), ['MAT 17:14']);
+    expect(linked('NUM 25:19', org, eng), ['NUM 26:1']);
+    expect(linked('NUM 26:1', eng, org), ['NUM 25:19', 'NUM 26:1']);
   });
 
   test('what the Greek order does not have is not a link', () {
@@ -216,6 +271,16 @@ void main() {
     for (final verse in versesOf(from)) verse: linksOfVerse(verse, from, to),
   };
 
+  test('the New Testament of the two Synodal schemes is verse to verse', () {
+    for (final verse in versesOf(rso)) {
+      if (BookCatalog.byNumber(verse.book)?.silCode case final code?
+          when newTestament.contains(code)) {
+        expect(vs.versesIn(verse, rso, rsc), [verse], reason: show(verse));
+        expect(vs.versesIn(verse, rsc, rso), [verse], reason: show(verse));
+      }
+    }
+  });
+
   for (final from in VerseScheme.values) {
     test('${from.name}: a verse is linked to itself alone', () {
       linksOf(from, from).forEach((verse, there) {
@@ -230,8 +295,7 @@ void main() {
       for (final to in VerseScheme.values) {
         linksOf(from, to).forEach((verse, others) {
           for (final other in others) {
-            if (other != verse &&
-                !linksOfVerse(other, to, from).contains(verse)) {
+            if (!linksOfVerse(other, to, from).contains(verse)) {
               fail(
                 '${to.name}: ${show(verse)} → ${show(other)}, а обратно нет',
               );
