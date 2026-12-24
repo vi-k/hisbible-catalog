@@ -278,7 +278,13 @@ void main() {
     }
     expect((greek.script, greek.direction), ('Grek', WritingDirection.ltr));
     expect(greek.extraScripts, ['Ethi']);
-    expect(greek.strongBooks, AuthorStrongBooks.nt);
+    expect(greek.strongBooks, AuthorStrongBooks.all);
+    // Источники номеров Стронга, как их называет автор.
+    expect(
+      greek.description,
+      allOf(contains('STEPBible.org'), contains('OpenScriptorium')),
+    );
+    expect(greek.description, contains('CATSS'));
     expect(greek.books, hasLength(83));
     expect((hebrew.script, hebrew.direction), ('Hebr', WritingDirection.rtl));
     expect(hebrew.strongPrefix, 'H');
