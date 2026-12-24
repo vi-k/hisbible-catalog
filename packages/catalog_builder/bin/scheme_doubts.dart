@@ -95,7 +95,7 @@ void main(List<String> args) {
             d?.rivalMatched ?? '',
             why.join(','),
             [
-              for (final s in VerseScheme.values)
+              for (final s in VerseScheme.values.where((s) => s.inFiles))
                 '${s.name}=${_score(chapters[book] ?? const {}, s, book)}',
             ].join(' '),
           ].join('\t'),

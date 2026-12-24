@@ -4,6 +4,7 @@ import 'package:hisbible_format/src/refs/verse_ref.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:hisbible_format/src/versification/corrections_vrs.dart';
 import 'package:hisbible_format/src/versification/eng_deutero_vrs.dart';
+import 'package:hisbible_format/src/versification/greek_order_vrs.dart';
 import 'package:hisbible_format/src/versification/rso_deutero_vrs.dart';
 import 'package:hisbible_format/src/versification/vrs_data.dart';
 
@@ -13,7 +14,8 @@ typedef _SilRef = (String, int, int);
 /// Перевод мест между схемами нумерации SIL и распознавание схемы книг.
 ///
 /// Каноническая схема — [VerseScheme.eng]. Переход идёт через еврейскую
-/// нумерацию, в которую ведут соответствия каждого файла `.vrs`.
+/// нумерацию, в которую ведут соответствия каждого файла `.vrs`; таблицы
+/// [VerseScheme.greek] и [VerseScheme.greekalt] ведут сразу в каноническую.
 final class Versification {
   Versification._(this._tables);
 
@@ -28,7 +30,8 @@ final class Versification {
   /// К `eng` и `rso` дописаны свои соответствия неканонических книг
   /// (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`); у `eng` они стоят
   /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`. Поправки
-  /// к `rso`, `rsc` и `vul` — в `corrections_vrs.dart`.
+  /// к `rso`, `rsc` и `vul` — в `corrections_vrs.dart`. Таблицы `greek`
+  /// и `greekalt` — свои целиком (`greek_order_vrs.dart`).
   static final Versification standard = Versification.fromVrs({
     VerseScheme.eng: '$engDeuteroVrs\n$engVrs\n$engDeuteroLengths',
     VerseScheme.org: orgVrs,
@@ -36,6 +39,8 @@ final class Versification {
     VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
     VerseScheme.lxx: lxxVrs,
     VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
+    VerseScheme.greek: greekOrderVrs,
+    VerseScheme.greekalt: greekAltOrderVrs,
   });
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
@@ -99,6 +104,9 @@ final class Versification {
     }
 
     return _translate(ref, (r) {
+      if (!from.inFiles) {
+        return _tables[from]!.forward[r] ?? r;
+      }
       final prayer = _prayerToCanonical(r, from, manasseh);
       if (prayer == null && from == VerseScheme.eng) {
         return r;
@@ -124,6 +132,9 @@ final class Versification {
     }
 
     return _translate(ref, (r) {
+      if (!to.inFiles) {
+        return _tables[to]!.inverse[r] ?? r;
+      }
       final original = _eng.forward[r] ?? r;
       final prayer = _prayerFromCanonical(original, manasseh);
       if (prayer != null) {
@@ -378,7 +389,7 @@ final class Versification {
       final offered = {scheme, ..._order(book, russianFlag, preferred)};
       VerseScheme? better;
       var betterMatched = matched + 1;
-      for (final other in VerseScheme.values) {
+      for (final other in VerseScheme.values.where((s) => s.inFiles)) {
         final score = offered.contains(other) ? 0 : _score(lasts, other, book);
         if (score > betterMatched) {
           better = other;
