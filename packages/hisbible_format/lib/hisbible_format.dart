@@ -39,4 +39,5 @@ export 'src/usfm/usfm_module.dart';
 export 'src/usfm/usfm_parser.dart';
 export 'src/usfm/xt_links.dart';
 export 'src/versification/book_schemes.dart';
+export 'src/versification/reading_schemes.dart';
 export 'src/versification/versification.dart';

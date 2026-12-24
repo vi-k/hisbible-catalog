@@ -76,10 +76,16 @@ void main() {
           for (final place in rest)
             ..._verses(place.substring(0, place.length - 1)),
         ];
-        // Синодальный стих и его греческий — одно каноническое место.
+        // Синодальный стих и его греческий — одно каноническое место; Посл
+        // Иер 1:11 ведёт в общий счёт мимо греческого (`rsoDirectVrs`).
         expect(
           canonical(r(book, rus.$1, rus.$2), VerseScheme.rso),
-          canonical(r(book, greek.first.$1, greek.first.$2), VerseScheme.org),
+          code == 'LJE' && rus == (1, 11)
+              ? r(BookCatalog.numberOfCode('BAR')!, 6, 12)
+              : canonical(
+                  r(book, greek.first.$1, greek.first.$2),
+                  VerseScheme.org,
+                ),
           reason: '$code ${cells[0]}',
         );
         for (final verse in greek) {

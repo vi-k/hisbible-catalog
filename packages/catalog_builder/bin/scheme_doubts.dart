@@ -70,7 +70,7 @@ void main(List<String> args) {
       };
       for (final book in codes.keys) {
         final d = doubts[book];
-        final built = bible.schemes.of(book);
+        final built = bible.storedSchemes.of(book);
         final changed = !settled.contains(book) && built != fresh.of(book);
         if (d == null && !changed) {
           continue;

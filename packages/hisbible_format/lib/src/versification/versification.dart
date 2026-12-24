@@ -17,14 +17,19 @@ typedef _SilRef = (String, int, int);
 /// нумерацию, в которую ведут соответствия каждого файла `.vrs`; таблицы
 /// [VerseScheme.greek] и [VerseScheme.greekalt] ведут сразу в каноническую.
 final class Versification {
-  Versification._(this._tables);
+  Versification._(this._tables, this._rsoDirect);
 
   /// Разбирает файлы `.vrs`; схема без файла переводится тождественно.
-  factory Versification.fromVrs(Map<VerseScheme, String> files) =>
-      Versification._({
-        for (final scheme in VerseScheme.values)
-          scheme: _VrsTable.parse(files[scheme] ?? ''),
-      });
+  ///
+  /// [rsoDirect] — пары схемы [VerseScheme.rso], которые ведут сразу
+  /// в каноническую и сильнее её файла.
+  factory Versification.fromVrs(
+    Map<VerseScheme, String> files, {
+    String rsoDirect = '',
+  }) => Versification._({
+    for (final scheme in VerseScheme.values)
+      scheme: _VrsTable.parse(files[scheme] ?? ''),
+  }, _VrsTable.parse(rsoDirect));
 
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
   /// К `eng` и `rso` дописаны свои соответствия неканонических книг
@@ -41,7 +46,7 @@ final class Versification {
     VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
     VerseScheme.greek: greekOrderVrs,
     VerseScheme.greekalt: greekAltOrderVrs,
-  });
+  }, rsoDirect: rsoDirectVrs);
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
   // строка в `eng.vrs.txt` читается `S3Y 1:30-31 = DAG 3:52-53`.
@@ -83,6 +88,16 @@ final class Versification {
 
   final Map<VerseScheme, _VrsTable> _tables;
 
+  final _VrsTable _rsoDirect;
+
+  // Таблица, которая ведёт из схемы [scheme] сразу в каноническую; `null` —
+  // такой нет.
+  _VrsTable? _directOf(VerseScheme scheme) => switch (scheme) {
+    VerseScheme.greek || VerseScheme.greekalt => _tables[scheme],
+    VerseScheme.rso => _rsoDirect,
+    _ => null,
+  };
+
   _VrsTable get _eng => _tables[VerseScheme.eng]!;
 
   // Карта молитвы — из таблицы `rso`: 2 Пар 37 ↔ книга MAN.
@@ -104,8 +119,9 @@ final class Versification {
     }
 
     return _translate(ref, (r) {
-      if (!from.inFiles) {
-        return _tables[from]!.forward[r] ?? r;
+      final direct = _directOf(from)?.forward[r];
+      if (direct != null || !from.inFiles) {
+        return direct ?? r;
       }
       final prayer = _prayerToCanonical(r, from, manasseh);
       if (prayer == null && from == VerseScheme.eng) {
@@ -132,8 +148,15 @@ final class Versification {
     }
 
     return _translate(ref, (r) {
-      if (!to.inFiles) {
-        return _tables[to]!.inverse[r] ?? r;
+      // Послание Иеремии со схемой `eng` само себе канон; счёт в нём тот же,
+      // что в Варухе 6.
+      final (code, chapter, verse) = r;
+      final direct =
+          _directOf(to)?.inverse[code == 'LJE' && chapter == 1
+              ? ('BAR', _letterChapter, verse)
+              : r];
+      if (direct != null || !to.inFiles) {
+        return direct ?? r;
       }
       final original = _eng.forward[r] ?? r;
       final prayer = _prayerFromCanonical(original, manasseh);
@@ -167,26 +190,170 @@ final class Versification {
   /// принимает: у Осии со схемой `rsc` и главами 1–2 `org` канонический
   /// Ос 1:10 — Ос 2:1, а Ос 11:12 — Ос 11:12. Не принимает ни одна — место
   /// по схеме книги.
-  VerseRef fromCanonicalIn(VerseRef ref, BookSchemes schemes) {
-    final book = ref.book;
+  ///
+  /// Послание Иеремии в каноне — глава 6 Варуха. Место, которое схема
+  /// Варуха кладёт в Послание, ищут дальше по схемам глав самого Послания,
+  /// а без Варуха в Библии — сразу в Послании ([bookOf]).
+  VerseRef fromCanonicalIn(VerseRef ref, BookSchemes schemes) => placeIn(
+    schemes,
+    bookOf(ref, schemes),
+    (scheme) => fromCanonical(ref, scheme, manasseh: schemes.manasseh),
+  );
+
+  /// Книга Библии со схемами [schemes], в чьей нумерации искать каноническое
+  /// место [ref]: его собственная, а для Варуха 6 у Библии без Варуха —
+  /// Послание Иеремии, если оно в ней есть.
+  int bookOf(VerseRef ref, BookSchemes schemes) =>
+      ref.book == _baruch &&
+          ref.chapter == _letterChapter &&
+          !schemes.schemes.containsKey(_baruch) &&
+          schemes.schemes.containsKey(_letter)
+      ? _letter
+      : ref.book;
+
+  /// Место в Библии со схемами [schemes], которое ищут по схеме книги
+  /// [book], а затем по схемам глав: правило — у [fromCanonicalIn]. [by] —
+  /// это место по одной схеме.
+  VerseRef placeIn(
+    BookSchemes schemes,
+    int book,
+    VerseRef Function(VerseScheme scheme) by,
+  ) {
     final scheme = schemes.of(book);
-    final manasseh = schemes.manasseh;
-    final place = fromCanonical(ref, scheme, manasseh: manasseh);
-    final chapters = schemes.chapters[book];
-    if (chapters == null ||
-        place.book != book ||
-        schemes.ofChapter(book, place.chapter) == scheme) {
+    final place = by(scheme);
+    final own = schemes.chapters[place.book]?[place.chapter];
+    if (own == null || own == scheme) {
       return place;
     }
-    for (final other in {...chapters.values}..remove(scheme)) {
-      final there = fromCanonical(ref, other, manasseh: manasseh);
-      if (there.book == book &&
-          schemes.ofChapter(book, there.chapter) == other) {
+    for (final other in {
+      ...schemes.chapters[place.book]!.values,
+    }..remove(scheme)) {
+      final there = by(other);
+      if (there.book == place.book &&
+          schemes.ofChapter(there.book, there.chapter) == other) {
         return there;
       }
     }
 
     return place;
+  }
+
+  /// Лежит ли место [ref] в главе, чью нумерацию сменили таблицы версии
+  /// 0.29: каноническое место, сохранённое раньше, там может быть другим.
+  static bool isRenumbered(VerseRef ref) =>
+      _renumbered[ref.book]?.contains(ref.chapter) ?? false;
+
+  static final Map<int, Set<int>> _renumbered = {
+    for (final MapEntry(key: code, value: chapters) in const {
+      'EXO': {36, 37, 38, 39, 40},
+      'NUM': {1, 26},
+      'JOS': {24},
+      '1KI': {7, 11, 20, 21},
+      'EZK': {7},
+      'DAN': {5, 6},
+      'TOB': {7},
+      '1ES': {2},
+      '2ES': {8},
+      'LJE': {1},
+      'BAR': {_letterChapter},
+    }.entries)
+      BookCatalog.numberOfCode(code)!: chapters,
+  };
+
+  static final int _baruch = BookCatalog.numberOfCode('BAR')!;
+  static final int _letter = BookCatalog.numberOfCode('LJE')!;
+
+  // Послание Иеремии в каноне — глава Варуха.
+  static const _letterChapter = 6;
+
+  /// Канонический диапазон от [from] до [to] в Библии со схемами [schemes]:
+  /// куски — первый и последний стих — по порядку канона.
+  ///
+  /// Кусок один, если книга не держит глав в греческом порядке. Иначе
+  /// диапазон может лечь в разные главы: Исх 40:17–32 у Септуагинты — это
+  /// 40:17–29 и 38:27. Стихи одной главы — один кусок и через пропуск, если
+  /// пропущенного стиха в тексте нет или он сам из этого диапазона.
+  List<({VerseRef first, VerseRef last})> segmentsIn(
+    VerseRef from,
+    VerseRef to,
+    BookSchemes schemes,
+  ) {
+    final whole = [
+      (
+        first: fromCanonicalIn(from, schemes),
+        last: fromCanonicalIn(to, schemes),
+      ),
+    ];
+    final book = bookOf(from, schemes);
+    final greek = [
+      ...?schemes.chapters[book]?.values,
+      if (from.book == _baruch) ...?schemes.chapters[_letter]?.values,
+    ].any((scheme) => !scheme.inFiles);
+    if (!greek || from.book != to.book) {
+      return whole;
+    }
+    bool inRange(VerseRef ref) =>
+        ref.book == from.book && !_before(ref, from) && !_before(to, ref);
+    // Стихи куска по порядку их глав: глава → первый и последний.
+    final segments = <({VerseRef first, VerseRef last})>[];
+    final lasts = lastVerses(VerseScheme.eng, from.book);
+    for (var chapter = from.chapter; chapter <= to.chapter; chapter++) {
+      final end = chapter == to.chapter ? to.verse : lasts[chapter] ?? 0;
+      for (
+        var verse = chapter == from.chapter ? from.verse : 1;
+        verse <= end;
+        verse++
+      ) {
+        final place = fromCanonicalIn(
+          VerseRef(from.book, chapter, verse),
+          schemes,
+        );
+        _join(segments, (
+          first: place,
+          last: place,
+        ), (gap) => inRange(toCanonicalIn(gap, schemes)));
+      }
+    }
+
+    return segments.isEmpty ? whole : segments;
+  }
+
+  static bool _before(VerseRef a, VerseRef b) =>
+      a.chapter < b.chapter || a.chapter == b.chapter && a.verse < b.verse;
+
+  // Добавляет кусок [piece] к [segments]: сливает с теми кусками его главы,
+  // между которыми и им все стихи проходят [fills], иначе ставит последним.
+  static void _join(
+    List<({VerseRef first, VerseRef last})> segments,
+    ({VerseRef first, VerseRef last}) piece,
+    bool Function(VerseRef gap) fills,
+  ) {
+    var joined = piece;
+    var at = segments.length;
+    for (var i = segments.length - 1; i >= 0; i--) {
+      final (:first, :last) = segments[i];
+      if (first.book != joined.first.book ||
+          first.chapter != joined.first.chapter) {
+        continue;
+      }
+      final (low, high) = last.verse < joined.first.verse
+          ? (last.verse, joined.first.verse)
+          : (joined.last.verse, first.verse);
+      var solid = true;
+      for (var verse = low + 1; verse < high && solid; verse++) {
+        solid = fills(VerseRef(first.book, first.chapter, verse));
+      }
+      if (!solid) {
+        continue;
+      }
+      joined = (
+        first: _before(first, joined.first) ? first : joined.first,
+        last: _before(joined.last, last) ? last : joined.last,
+      );
+      segments.removeAt(i);
+      at = i;
+    }
+    segments.insert(at, joined);
   }
 
   // Место Молитвы Манассии в 2 Пар схемы [from] у перевода с домом молитвы

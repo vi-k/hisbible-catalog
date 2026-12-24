@@ -602,7 +602,7 @@ void _checkBooks(
       reasons.add('${book.code}: scheme ${scheme.name} is not in the module');
     }
     for (final MapEntry(key: chapter, value: own) in chapterSchemes.entries) {
-      if (book.chapterSchemes[chapter] != own ||
+      if (book.storedChapterSchemes[chapter] != own ||
           !book.chapters.contains(chapter)) {
         reasons.add(
           '${book.code} $chapter: scheme ${own.name} is not in the module',
