@@ -41,6 +41,7 @@ final class BookSchemes {
     this.uncertain = const {},
     this.manasseh = ManassehHome.book,
     this.inDanielLxx = const {},
+    this.lastVerses = const {},
   });
 
   /// Какие из книг Сусанны (325) и Вила (345) модуль держит главами 13 и 14
@@ -85,6 +86,14 @@ final class BookSchemes {
   /// этих глав нет. По схемам этого не узнать: у Синодального и у такого
   /// модуля Даниил одинаково [VerseScheme.rso].
   final Set<int> inDanielLxx;
+
+  /// Последние стихи глав в тексте модуля: номер книги → глава → стих;
+  /// пусто — неизвестны.
+  ///
+  /// Нужны книге с главами своей схемы ([chapters]): одни и те же стихи
+  /// модуль может держать в двух главах (Рим 14:24–26 и 16:25–27), и по
+  /// схемам не узнать, есть ли в тексте первые.
+  final Map<int, Map<int, int>> lastVerses;
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;

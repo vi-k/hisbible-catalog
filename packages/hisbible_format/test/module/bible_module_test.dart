@@ -413,6 +413,19 @@ void main() {
     expect(home('no2ch', {(10, 1, 1): 'а'}), ManassehHome.book);
   });
 
+  test('schemes know the last verses of the text', () {
+    writeBibleFixture(
+      path,
+      books: const [FixtureBook(520, 'Рим')],
+      verses: const {(520, 14, 26): 'а', (520, 16, 27): 'б'},
+    );
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.schemes.lastVerses, {
+      520: {14: 26, 16: 27},
+    });
+  });
+
   test('schemes name Susanna and Bel held by the second Daniel', () {
     Set<int> homes(String name, Map<(int, int, int), String> verses) {
       final file = '${dir.path}/$name.hb';

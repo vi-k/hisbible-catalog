@@ -398,6 +398,7 @@ final class BibleModule {
     inDanielLxx: BookSchemes.danielLxxOf({
       for (final book in books) book.number: book.chapters,
     }),
+    lastVerses: _lastVerses,
   );
 
   // Дом Молитвы Манассии по книгам и главам модуля; правило — у [schemes].
