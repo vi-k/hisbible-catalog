@@ -5,10 +5,15 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:hisbible_format/src/versification/eng_deutero_vrs.dart';
 import 'package:hisbible_format/src/versification/lxx_daniel_vrs.dart';
 import 'package:hisbible_format/src/versification/rso_deutero_vrs.dart';
+import 'package:hisbible_format/src/versification/second_books_vrs.dart';
 import 'package:hisbible_format/src/versification/vrs_data.dart';
 
 /// Место внутри таблиц SIL: код книги SIL, глава, стих.
 typedef _SilRef = (String, int, int);
+
+// Где стих относительно пар своей главы: у него своя пара, он раньше первого
+// стиха с парой или после одного из них.
+enum _Side { exact, before, after }
 
 /// Перевод мест между схемами нумерации SIL и распознавание схемы книг.
 ///
@@ -21,7 +26,10 @@ final class Versification {
   factory Versification.fromVrs(Map<VerseScheme, String> files) =>
       Versification._({
         for (final scheme in VerseScheme.values)
-          scheme: _VrsTable.parse(files[scheme] ?? ''),
+          scheme: _VrsTable.parse(
+            '${files[scheme] ?? ''}\n$secondBooksLengths\n'
+            '${scheme == VerseScheme.lxx ? odesFromOne : odesLengths}',
+          ),
       });
 
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
@@ -77,6 +85,153 @@ final class Versification {
   static const _chronicles36Last = 23;
 
   final Map<VerseScheme, _VrsTable> _tables;
+
+  // Пары вторых книг в каноне: книга → её место → место основной, и обратно.
+  late final ({
+    Map<int, Map<VerseRef, VerseRef>> toMain,
+    Map<int, Map<VerseRef, VerseRef>> toSecond,
+  })
+  _pairs = _readPairs();
+
+  ({
+    Map<int, Map<VerseRef, VerseRef>> toMain,
+    Map<int, Map<VerseRef, VerseRef>> toSecond,
+  })
+  _readPairs() {
+    final toMain = <int, Map<VerseRef, VerseRef>>{};
+    final toSecond = <int, Map<VerseRef, VerseRef>>{};
+    for (final line in secondBooksPairs.trim().split('\n')) {
+      final sides = line.split('=');
+      final from = _VrsTable._parseSide(sides[0], line);
+      final to = _VrsTable._parseSide(sides[1], line);
+      for (final (i, own) in from.indexed) {
+        final original = to[i < to.length ? i : to.length - 1];
+        final place = _refOf(own)!;
+        final main = _refOf(_eng.inverse[original] ?? original)!;
+        toMain.putIfAbsent(place.book, () => {}).putIfAbsent(place, () => main);
+        toSecond
+            .putIfAbsent(place.book, () => {})
+            .putIfAbsent(main, () => place);
+      }
+    }
+
+    return (toMain: toMain, toSecond: toSecond);
+  }
+
+  static VerseRef? _refOf(_SilRef ref) {
+    final book = _VrsTable._bookOf(ref.$1);
+
+    return book == null ? null : VerseRef(book, ref.$2, ref.$3);
+  }
+
+  /// Место основной книги, которому отвечает каноническое место [ref] второй
+  /// (второй Даниил и Товит, Оды); у прочих книг, у Оды 14 и у стиха Од после
+  /// песни — `null`. Стих до начала песни — её первый стих: выбор главы даёт
+  /// стих 1, а Ода 5 начинается с 9-го.
+  VerseRef? mainPlaceOf(VerseRef ref) {
+    final found = _nearest(_pairs.toMain[ref.book], ref);
+    final strict = ref.book == odesBook;
+
+    return found == null || strict && found.side == _Side.after
+        ? null
+        : found.place;
+  }
+
+  /// Место второй книги [book], которому отвечает каноническое место [ref]
+  /// основной; такого нет — `null`. `exact` ложно, когда у самого стиха пары
+  /// нет, а место — ближнее. У Од такого места нет вовсе, если не назвать
+  /// оду [ode]: тогда стих мимо песни в той же главе — ближний её край.
+  ({VerseRef place, bool exact})? placeInSecond(
+    VerseRef ref,
+    int book, {
+    int? ode,
+  }) {
+    final pairs = _pairs.toSecond[book];
+    final found = _nearest(pairs, ref);
+    if (found != null && (book != odesBook || found.side == _Side.exact)) {
+      return (place: found.place, exact: found.side == _Side.exact);
+    }
+    if (book != odesBook || ode == null) {
+      return null;
+    }
+    final (chapter, verse) = _sourceOrder(ref);
+    VerseRef? best;
+    var bestAway = 0;
+    for (final MapEntry(key: main, value: own) in pairs!.entries) {
+      final (mainChapter, mainVerse) = _sourceOrder(main);
+      if (own.chapter != ode || mainChapter != chapter) {
+        continue;
+      }
+      final away = (mainVerse - verse).abs();
+      if (best == null || away < bestAway) {
+        best = own;
+        bestAway = away;
+      }
+    }
+
+    return best == null ? null : (place: best, exact: false);
+  }
+
+  // Глава и порядок стиха в ней. Песнь трёх отроков, откуда Оды 7 и 8, стоит
+  // в Дан 3 между стихами 23 и 24: ведущее окно, которое листает Дан 3, всё
+  // ещё в главе источника.
+  static ((int, int), int) _sourceOrder(VerseRef ref) => switch (ref) {
+    VerseRef(book: 323, :final verse) => ((340, 3), 23 + verse),
+    VerseRef(book: 340, chapter: 3, :final verse) when verse > 23 => (
+      (340, 3),
+      68 + verse,
+    ),
+    VerseRef(:final book, :final chapter, :final verse) => (
+      (book, chapter),
+      verse,
+    ),
+  };
+
+  /// Книга Од: стих мимо песни пары не имеет, чужой стих хуже, чем «нет
+  /// книги».
+  static const odesBook = 245;
+
+  // Пара места [ref] в карте [pairs] и как она найдена. Начало главы (стих 0)
+  // — пара первого её стиха, а если та начинает главу — начало той главы.
+  // Стиха нет в карте — пара ближайшего прежнего стиха главы, иначе первого.
+  static ({VerseRef place, _Side side})? _nearest(
+    Map<VerseRef, VerseRef>? pairs,
+    VerseRef ref,
+  ) {
+    if (pairs == null) {
+      return null;
+    }
+    // Часть стиха (24a) — тот же стих.
+    if (pairs[VerseRef(ref.book, ref.chapter, ref.verse)] case final pair?) {
+      return (place: pair, side: _Side.exact);
+    }
+    VerseRef? first;
+    VerseRef? before;
+    for (final own in pairs.keys) {
+      if (own.book != ref.book || own.chapter != ref.chapter) {
+        continue;
+      }
+      if (first == null || own.verse < first.verse) {
+        first = own;
+      }
+      if (own.verse < ref.verse &&
+          (before == null || own.verse > before.verse)) {
+        before = own;
+      }
+    }
+    final pair = pairs[before ?? first];
+    if (pair == null) {
+      return null;
+    }
+    if (ref.verse != 0) {
+      return (place: pair, side: before == null ? _Side.before : _Side.after);
+    }
+
+    return (
+      place: pair.verse == 1 ? VerseRef(pair.book, pair.chapter, 0) : pair,
+      side: first!.verse == 1 ? _Side.exact : _Side.before,
+    );
+  }
 
   _VrsTable get _eng => _tables[VerseScheme.eng]!;
 
@@ -252,7 +407,8 @@ final class Versification {
   /// Септуагинтой. В Новом Завете `lxx` не предлагается вовсе: у Деяний
   /// и 2 Коринфянам её длины те же, что у `org`, а Септуагинта — Ветхий
   /// Завет. Книга без кода SIL в карту не попадает, как и книга, чьих строк
-  /// не берём (`ESG`).
+  /// не берём (`ESG`). Нет в ней и четырёх книг `second_books_vrs.dart`: счёт
+  /// у них один, а счёт Од узнаёт чтение модуля.
   BookSchemes detect(
     Map<int, Map<int, int>> chapters, {
     required bool russianFlag,
@@ -261,7 +417,7 @@ final class Versification {
     final schemes = <int, VerseScheme>{};
     final uncertain = <int>{};
     for (final MapEntry(key: book, value: lasts) in chapters.entries) {
-      if (_VrsTable._mappedCode(book) == null) {
+      if (!_detected(book)) {
         continue;
       }
       final order = _order(book, russianFlag, preferred);
@@ -317,7 +473,7 @@ final class Versification {
   }) {
     final found = <SchemeDoubt>[];
     for (final MapEntry(key: book, value: lasts) in chapters.entries) {
-      if (_VrsTable._mappedCode(book) == null ||
+      if (!_detected(book) ||
           settled.contains(book) ||
           schemes.chapters[book]?.isNotEmpty == true ||
           lasts.isEmpty) {
@@ -412,6 +568,11 @@ final class Versification {
     );
   }
 
+  // Есть ли у книги из чего выбирать схему.
+  static bool _detected(int book) =>
+      _VrsTable._mappedCode(book) != null &&
+      !_VrsTable._secondCodes.containsKey(book);
+
   // Порядок схем-кандидатов книги [book].
   List<VerseScheme> _order(int book, bool russianFlag, VerseScheme? preferred) {
     final base = russianFlag ? _russianOrder : _otherOrder;
@@ -456,7 +617,7 @@ final class Versification {
       return ref;
     }
     final (targetCode, chapter, verse) = target;
-    final book = BookCatalog.bySilCode(targetCode)?.number;
+    final book = _VrsTable._bookOf(targetCode);
 
     // Код SIL вне справочника книг: такого места у модуля нет.
     return book == null ? ref : VerseRef(book, chapter, verse);
@@ -525,10 +686,20 @@ final class _VrsTable {
   // Код SIL книги, если таблицы схем о ней что-то говорят: у книги без кода
   // и у книги из [_foreignBooks] — `null`.
   static String? _mappedCode(int book) {
-    final code = BookCatalog.byNumber(book)?.silCode;
+    final code = BookCatalog.byNumber(book)?.silCode ?? _secondCodes[book];
 
     return code == null || _foreignBooks.contains(code) ? null : code;
   }
+
+  // Книги без кода SIL в справочнике, о которых таблицы всё же говорят
+  // (`second_books_vrs.dart`).
+  static const _secondCodes = {171: 'TBS', 235: 'PSS', 245: 'ODA', 341: 'DNX'};
+  static final _secondBooks = {
+    for (final MapEntry(:key, :value) in _secondCodes.entries) value: key,
+  };
+
+  static int? _bookOf(String code) =>
+      BookCatalog.bySilCode(code)?.number ?? _secondBooks[code];
 
   // Справочник держит Молитву Манассии, Сусанну и Вила отдельными книгами.
   // Строки `2CH = MAN` идут в карту молитвы раньше этой проверки.

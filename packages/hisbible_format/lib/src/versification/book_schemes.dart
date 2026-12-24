@@ -42,6 +42,7 @@ final class BookSchemes {
     this.manasseh = ManassehHome.book,
     this.inDanielLxx = const {},
     this.lastVerses = const {},
+    this.secondChapters = const {},
   });
 
   /// Какие из книг Сусанны (325) и Вила (345) модуль держит главами 13 и 14
@@ -64,6 +65,15 @@ final class BookSchemes {
           book,
     };
   }
+
+  /// Главы книг 171, 235, 245 и 341 среди книг модуля [chapters] (номер
+  /// книги → главы): значение [secondChapters].
+  static Map<int, Set<int>> secondChaptersOf(
+    Map<int, Iterable<int>> chapters,
+  ) => {
+    for (final book in const [171, 235, 245, 341])
+      if (chapters[book] case final own?) book: {...own},
+  };
 
   /// Схема каждой распознанной книги; ключ — номер книги справочника.
   final Map<int, VerseScheme> schemes;
@@ -94,6 +104,19 @@ final class BookSchemes {
   /// модуль может держать в двух главах (Рим 14:24–26 и 16:25–27), и по
   /// схемам не узнать, есть ли в тексте первые.
   final Map<int, Map<int, int>> lastVerses;
+
+  /// Какие главы второго Товита (171), Псалмов Соломона (235), Од (245)
+  /// и второго Даниила (341) есть у модуля; книги нет — нет и ключа.
+  ///
+  /// Главы нет — место второй книги ведёт к её паре
+  /// (`Versification.mainPlaceOf`): у перевода с одной Одой 1 рядом с Одой 5
+  /// стоит Ис 26, а не другая песнь.
+  final Map<int, Set<int>> secondChapters;
+
+  /// Есть ли у модуля глава места [chapter] второй книги [book]; у прочих
+  /// книг — всегда ложь.
+  bool holdsSecond(int book, int chapter) =>
+      secondChapters[book]?.contains(chapter) ?? false;
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;

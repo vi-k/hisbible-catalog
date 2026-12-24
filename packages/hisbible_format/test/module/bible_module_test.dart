@@ -426,6 +426,35 @@ void main() {
     });
   });
 
+  test('schemes name the chapters of the second books', () {
+    final file = '${dir.path}/odes.hb';
+    writeBibleFixture(
+      file,
+      books: [
+        const FixtureBook(20, 'Исход'),
+        const FixtureBook(245, 'Оды'),
+        const FixtureBook(341, 'ДанLXX'),
+      ],
+      verses: {
+        (20, 15, 1): 'а',
+        (245, 1, 1): 'б',
+        (245, 12, 1): 'в',
+        (341, 4, 1): 'г',
+      },
+    );
+    final module = BibleModule.open(file);
+    addTearDown(module.close);
+
+    final schemes = module.schemes;
+    expect(schemes.secondChapters, {
+      245: {1, 12},
+      341: {4},
+    });
+    expect(schemes.holdsSecond(245, 12), isTrue);
+    expect(schemes.holdsSecond(245, 5), isFalse);
+    expect(schemes.holdsSecond(20, 15), isFalse);
+  });
+
   test('schemes name Susanna and Bel held by the second Daniel', () {
     Set<int> homes(String name, Map<(int, int, int), String> verses) {
       final file = '${dir.path}/$name.hb';

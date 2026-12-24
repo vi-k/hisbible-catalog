@@ -119,7 +119,10 @@ Notes:
 
 - `book` columns hold book codes: the USFM code (`GEN`, `PSA`, `MAT`) or
   `H<number>` for a book that has no USFM code; the number is a book number of
-  the HisBible book list (`BookCatalog` in `hisbible_format`). Additions to
+  the HisBible book list (`BookCatalog` in `hisbible_format`). Tobit of
+  Sinaiticus (171), Psalms of Solomon (235), Odes (245) and Daniel of the
+  Seventy (341) are `H171`, `H235`, `H245` and `H341`, although USFM has the
+  codes `TBS`, `PSS` and `ODA`: earlier readers do not know them. Additions to
   Esther (192) are `ESG` since `hisbible_format` 0.17.2; a reader still takes
   their former code `H192`. `ESG` is either the whole Greek Esther (WEB) or
   only the additions, chapters 10–16 (KJV, RV); no scheme maps it, and its
@@ -136,7 +139,9 @@ Notes:
   `org` (the Greek text as Rahlfs numbers it) by the tables of
   `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
   file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
-  chapters 3 and 4 of `DAN`.
+  chapters 3 and 4 of `DAN`. The four books `H171`, `H235`, `H245` and
+  `H341` are always `eng` and map to themselves; `second_books_vrs.dart` holds
+  the places of Tobit, Daniel and the sources of the Odes that match them.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the

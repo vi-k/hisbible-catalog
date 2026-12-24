@@ -311,6 +311,26 @@ void main() {
     }
   });
 
+  test('Psalms of Solomon, Odes and Tobit S are read, coded by number', () {
+    final books = readUsfmBooks([
+      _file('a.usfm', _book('PSS')),
+      _file('b.usfm', _book('ODA')),
+      _file('c.usfm', _book('TBS')),
+    ]);
+    expect(books.warnings, isEmpty);
+    final path = '${dir.path}/second.hb';
+    writeUsfmModule(path, _meta('en'), books);
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(
+      {for (final book in module.books) book.number: book.code},
+      {235: 'H235', 245: 'H245', 171: 'H171'},
+    );
+    expect({for (final book in module.books) book.scheme}, {VerseScheme.eng});
+    expect(module.chapter(245, 1).single.text, contains('In the beginning.'));
+  });
+
   test('chapter schemes set by hand go to the module and check links', () {
     // Осия, где глава 2 по еврейскому счёту — 25 стихов; у `rsc` их 23.
     final hosea = BookCatalog.numberOfCode('HOS')!;

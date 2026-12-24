@@ -47,6 +47,7 @@ const Map<int, List<String>> _base = {
   160: ['Nehemiah', 'Neh'],
   165: ['1 Esdras', '1 Esd', '1Esd'],
   170: ['Tobit', 'Tob'],
+  171: ['Tob S', 'Tobit (Sinaiticus)'],
   180: ['Judith', 'Jdt', 'Jth'],
   190: ['Esther', 'Esth', 'Est'],
   192: [
@@ -58,7 +59,9 @@ const Map<int, List<String>> _base = {
   ],
   220: ['Job'],
   230: ['Psalms', 'Psalm', 'Ps', 'Psa', 'Pss', 'Psm'],
+  235: ['Psalms of Solomon', 'Psalm of Solomon', 'PsSol', 'Pss Sol'],
   240: ['Proverbs', 'Prov', 'Prv'],
+  245: ['Odes'],
   250: ['Ecclesiastes', 'Eccl', 'Eccles', 'Ecc'],
   260: [
     'Song of Solomon',
@@ -92,6 +95,7 @@ const Map<int, List<String>> _base = {
   325: ['Susanna', 'Sus'],
   330: ['Ezekiel', 'Ezek', 'Eze', 'Ezk'],
   340: ['Daniel', 'Dan', 'Dn'],
+  341: ['Dan LXX', 'Daniel (Septuagint)'],
   345: ['Bel and the Dragon', 'Bel'],
   350: ['Hosea', 'Hos'],
   360: ['Joel'],

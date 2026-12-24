@@ -1,0 +1,208 @@
+import 'dart:io';
+
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:test/test.dart';
+
+final vs = Versification.standard;
+
+VerseRef r(int b, int c, int v) => VerseRef(b, c, v);
+
+const tobitS = 171;
+const psalmsOfSolomon = 235;
+const odes = 245;
+const danielLxx = 341;
+
+/// Место `глава:стих` книги [book].
+VerseRef _place(int book, String spec) {
+  final [chapter, verse] = spec.split(':').map(int.parse).toList();
+
+  return r(book, chapter, verse);
+}
+
+/// Строки таблицы `tool/second_books/<file>.tsv`: место книги [book]
+/// и место пары.
+List<(VerseRef, VerseRef)> _table(String file, int book) => [
+  for (final line in File('tool/second_books/$file.tsv').readAsLinesSync())
+    if (line.isNotEmpty && !line.startsWith('#'))
+      if (line.split('\t') case [final own, final code, final main, ...])
+        (_place(book, own), _place(BookCatalog.numberOfCode(code)!, main)),
+];
+
+void main() {
+  test('the tables name every verse that has a pair', () {
+    expect(_table('TBS', tobitS), hasLength(248));
+    expect(_table('H341', danielLxx), hasLength(529));
+    expect(_table('ODA', odes), hasLength(229));
+  });
+
+  test('Tobit of Sinaiticus goes where the table says', () {
+    for (final (own, main) in _table('TBS', tobitS)) {
+      expect(
+        vs.mainPlaceOf(own),
+        vs.toCanonical(main, VerseScheme.org),
+        reason: '$own',
+      );
+    }
+  });
+
+  for (final (file, book) in [('H341', danielLxx), ('ODA', odes)]) {
+    test('$file goes where the table says', () {
+      for (final (own, main) in _table(file, book)) {
+        expect(vs.mainPlaceOf(own), main, reason: '$own');
+      }
+    });
+  }
+
+  test('the way back finds a verse with the same pair', () {
+    for (final (file, book) in [
+      ('TBS', tobitS),
+      ('H341', danielLxx),
+      ('ODA', odes),
+    ]) {
+      for (final (own, _) in _table(file, book)) {
+        final main = vs.mainPlaceOf(own)!;
+        final back = vs.placeInSecond(main, book)!;
+        expect(back.exact, isTrue, reason: '$own');
+        expect(vs.mainPlaceOf(back.place), main, reason: '$own');
+      }
+    }
+  });
+
+  test('the start of a chapter keeps to the start', () {
+    expect(vs.mainPlaceOf(r(danielLxx, 2, 0)), r(340, 2, 0));
+    expect(vs.mainPlaceOf(r(danielLxx, 4, 0)), r(340, 4, 4));
+    expect(vs.mainPlaceOf(r(danielLxx, 13, 0)), r(325, 1, 0));
+    expect(vs.mainPlaceOf(r(tobitS, 3, 0)), r(170, 3, 0));
+    expect(vs.mainPlaceOf(r(odes, 1, 0)), r(20, 15, 0));
+    expect(vs.mainPlaceOf(r(odes, 5, 0)), r(290, 26, 9));
+  });
+
+  test('a verse before the song is its first verse, after it is nothing', () {
+    // Выбор Оды 5 в списке глав ставит стих 1, а песнь начинается с 9-го.
+    expect(vs.mainPlaceOf(r(odes, 5, 1)), r(290, 26, 9));
+    expect(vs.mainPlaceOf(r(odes, 13, 1)), r(490, 2, 29));
+    expect(vs.mainPlaceOf(r(odes, 5, 21)), isNull);
+    // Между песнями Богородицы и Захарии.
+    expect(vs.mainPlaceOf(r(odes, 9, 60)), isNull);
+  });
+
+  test('Ode 14, the Psalms of Solomon and other books have no pair', () {
+    expect(vs.mainPlaceOf(r(odes, 14, 1)), isNull);
+    expect(vs.mainPlaceOf(r(psalmsOfSolomon, 1, 1)), isNull);
+    expect(vs.mainPlaceOf(r(340, 2, 1)), isNull);
+    expect(vs.placeInSecond(r(20, 15, 1), psalmsOfSolomon), isNull);
+    expect(vs.placeInSecond(r(20, 15, 1), 340), isNull);
+  });
+
+  test('a verse the second book lacks goes to the one before it', () {
+    // Сон царя у Семидесяти без вступления Дан 4:1–3.
+    expect(vs.placeInSecond(r(340, 4, 1), danielLxx), (
+      place: r(danielLxx, 4, 1),
+      exact: false,
+    ));
+    expect(vs.placeInSecond(r(170, 13, 17), tobitS)!.exact, isFalse);
+  });
+
+  test('a verse outside the song is its near edge, and says so', () {
+    expect(vs.placeInSecond(r(290, 26, 9), odes, ode: 5), (
+      place: r(odes, 5, 9),
+      exact: true,
+    ));
+    expect(vs.placeInSecond(r(290, 26, 3), odes, ode: 5), (
+      place: r(odes, 5, 9),
+      exact: false,
+    ));
+    expect(vs.placeInSecond(r(290, 26, 21), odes, ode: 5), (
+      place: r(odes, 5, 20),
+      exact: false,
+    ));
+    // Начало главы — ещё не песнь.
+    expect(vs.placeInSecond(r(290, 26, 0), odes, ode: 5), (
+      place: r(odes, 5, 9),
+      exact: false,
+    ));
+    expect(vs.placeInSecond(r(20, 15, 0), odes, ode: 1), (
+      place: r(odes, 1, 0),
+      exact: true,
+    ));
+    expect(vs.placeInSecond(r(290, 27, 1), odes, ode: 5), isNull);
+    expect(vs.placeInSecond(r(290, 26, 3), odes), isNull);
+  });
+
+  test('Daniel 3 around the song of the three is still the source chapter', () {
+    for (final (ref, own) in [
+      (r(340, 3, 10), r(odes, 7, 26)),
+      (r(323, 1, 1), r(odes, 7, 26)),
+      (r(323, 1, 25), r(odes, 7, 45)),
+      (r(340, 3, 28), r(odes, 7, 45)),
+    ]) {
+      expect(vs.placeInSecond(ref, odes, ode: 7), (place: own, exact: false));
+    }
+    expect(vs.placeInSecond(r(340, 4, 1), odes, ode: 7), isNull);
+    // Дошли до следующей песни той же главы — это уже Ода 8.
+    expect(vs.placeInSecond(r(323, 1, 60), odes, ode: 7), (
+      place: r(odes, 8, 82),
+      exact: true,
+    ));
+  });
+
+  test('no scheme moves the second books, lengths are known in all', () {
+    for (final scheme in VerseScheme.values) {
+      for (final (book, chapters) in [
+        (tobitS, 14),
+        (psalmsOfSolomon, 18),
+        (danielLxx, 14),
+        (odes, 14),
+      ]) {
+        expect(
+          vs.lastVerses(scheme, book),
+          hasLength(chapters),
+          reason: '$scheme $book',
+        );
+        if (book == odes && scheme == VerseScheme.lxx) {
+          continue;
+        }
+        final place = r(book, 5, 9);
+        expect(vs.toCanonical(place, scheme), place, reason: '$scheme $book');
+        expect(vs.fromCanonical(place, scheme), place, reason: '$scheme $book');
+      }
+    }
+  });
+
+  test('odes numbered from one (lxx) come to the numbers of the source', () {
+    const counts = {5: 12, 6: 8, 7: 20, 8: 37, 9: 22, 11: 11, 13: 4};
+    const firsts = {5: 9, 6: 3, 7: 26, 8: 52, 9: 46, 11: 10, 13: 29};
+    final lengths = vs.lastVerses(VerseScheme.lxx, odes);
+    counts.forEach((ode, count) {
+      expect(lengths[ode], count, reason: 'Ода $ode');
+      expect(
+        vs.toCanonical(r(odes, ode, 1), VerseScheme.lxx),
+        r(odes, ode, firsts[ode]!),
+      );
+      for (var verse = 1; verse <= count; verse++) {
+        final own = r(odes, ode, verse);
+        final canonical = vs.toCanonical(own, VerseScheme.lxx);
+        expect(vs.mainPlaceOf(canonical), isNotNull, reason: '$own');
+        expect(vs.fromCanonical(canonical, VerseScheme.lxx), own);
+      }
+    });
+    expect(vs.toCanonical(r(odes, 9, 11), VerseScheme.lxx), r(odes, 9, 68));
+    expect(vs.toCanonical(r(odes, 1, 3), VerseScheme.lxx), r(odes, 1, 3));
+  });
+
+  test('detection keeps the second books in eng', () {
+    // Счёт Од узнаёт чтение модуля, а не распознавание схемы.
+    for (final preferred in [null, VerseScheme.lxx]) {
+      final found = vs.detect(
+        {
+          odes: vs.lastVerses(VerseScheme.lxx, odes),
+          danielLxx: {4: 36, 6: 29},
+        },
+        russianFlag: false,
+        preferred: preferred,
+      );
+      expect(found.of(odes), VerseScheme.eng);
+      expect(found.of(danielLxx), VerseScheme.eng);
+    }
+  });
+}
