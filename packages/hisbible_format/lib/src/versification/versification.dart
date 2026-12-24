@@ -46,8 +46,8 @@ final class Versification {
   static final Versification standard = Versification.fromVrs(
     {
       VerseScheme.eng:
-          '$engDeuteroVrs\n$engSplitVrs\n$_engFixed\n$engSameVerseVrs\n'
-          '$engDeuteroLengths',
+          '$engDeuteroVrs\n$engSplitVrs\n$engActsVrs\n$_engFixed\n'
+          '$engSameVerseVrs\n$engDeuteroLengths',
       VerseScheme.org: orgVrs,
       VerseScheme.rso:
           '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
