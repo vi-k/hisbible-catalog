@@ -106,6 +106,59 @@ void main() {
         );
       });
     });
+
+    test('$code: only a verse the table names shares its text', () {
+      final book = BookCatalog.numberOfCode(code)!;
+      final named = <(int, int), Set<(int, int)>>{};
+      final lasts = vs.lastVerses(VerseScheme.org, book);
+      for (final line in table.readAsLinesSync()) {
+        if (line.isEmpty || line.startsWith('#')) {
+          continue;
+        }
+        final cells = line.split('\t');
+        final own = _verses(cells[0]).single;
+        final greek = cells[1] == '-'
+            ? const <(int, int)>[]
+            : [
+                for (final place in cells[1].split(' ('))
+                  ..._verses(place.replaceAll(')', '')),
+              ];
+        expect(
+          [
+            for (final verse in vs.versesIn(
+              r(book, own.$1, own.$2),
+              VerseScheme.rso,
+              VerseScheme.org,
+            ))
+              if (verse.book == book) (verse.chapter, verse.verse),
+          ],
+          // Прем 2:25 есть не во всех греческих изданиях, в счёте его нет.
+          unorderedEquals(greek.where((verse) => verse.$2 <= lasts[verse.$1]!)),
+          reason: '$code ${cells[0]}',
+        );
+        for (final verse in greek) {
+          (named[verse] ??= {}).add(own);
+        }
+      }
+      // Греческий стих сверенной главы, которого не назвала ни одна строка,
+      // в переводе отсутствует.
+      for (final chapter in {for (final verse in named.keys) verse.$1}) {
+        for (var v = 1; v <= lasts[chapter]!; v++) {
+          expect(
+            {
+              for (final verse in vs.versesIn(
+                r(book, chapter, v),
+                VerseScheme.org,
+                VerseScheme.rso,
+              ))
+                if (verse.book == book) (verse.chapter, verse.verse),
+            },
+            named[(chapter, v)] ?? isEmpty,
+            reason: '$code, греческий $chapter:$v',
+          );
+        }
+      }
+    });
   }
 
   test('a Greek verse without its own English verse is one verse early', () {
