@@ -180,9 +180,12 @@ final class ModuleWriter {
   /// всеми книгами; порядок — порядок вызовов, с 0.
   ///
   /// Предисловие лежит в `intros` под книгой [prefaceBookCode]; таблицу
-  /// файл получает при первой части, как у [addIntro].
+  /// файл получает при первой части, как у [addIntro]. Предисловие бывает
+  /// у Библии и у толкований.
   void addPreface(IntroKind kind, String text) {
-    _checkType(ModuleType.bible);
+    if (_type != ModuleType.commentaries) {
+      _checkType(ModuleType.bible);
+    }
     _addIntroRow(prefaceBookCode, kind, text);
   }
 

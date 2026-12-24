@@ -2,7 +2,13 @@ name: build
 
 on:
   schedule:
+    # 1-го числа — весь каталог.
     - cron: '0 3 1 * *'
+    # Раз в неделю между ними — без переводов eBible: ради новых версий
+    # переводов с сайтов авторов (authors/). Дни месяца, а не день недели:
+    # две сборки в один день удалили бы файлы, на которые ещё ссылается
+    # указатель в кэше приложения. Строку сравнивает шаг «Build the catalog».
+    - cron: '0 3 8,15,22,29 * *'
   workflow_dispatch:
     inputs:
       limit:
@@ -62,11 +68,15 @@ jobs:
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
           LIMIT: ${{ inputs.limit }}
           REBUILD: ${{ inputs.rebuild }}
           REBUILD_BEFORE: ${{ inputs.rebuild_before }}
           ALLOW_MASS_WITHDRAWAL: ${{ inputs.allow_mass_withdrawal }}
         run: |
+          if [ "$SCHEDULE" = '0 3 8,15,22,29 * *' ]; then
+            LIMIT=0
+          fi
           args=(--limit "$LIMIT" --deadline 300)
           read -ra ids <<< "${REBUILD//,/ }"
           for id in "${ids[@]}"; do

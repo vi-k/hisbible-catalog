@@ -15,13 +15,18 @@ eBible.org.
 `https://ebible.org/Scriptures/translations.csv`, takes the translations marked
 `Redistributable` and downloadable (minus `exclude` in `overrides.json`),
 builds a module from each USFM archive, adds the commentaries listed in
-`sources/crosswire.lock.json` (see "Commentaries from CrossWire"), the editions
-in `editions/` (see "Own editions") and the translations listed in `authors/`
-(see "Translations from their authors"), publishes the modules as GitHub
+`sources/crosswire.lock.json` (see "Commentaries from CrossWire") and in
+`sources/commentaries.lock.json` (see "Commentaries from an archive"), the
+editions in `editions/` (see "Own editions") and the translations listed in
+`authors/` (see "Translations from their authors"), publishes the modules as
+GitHub
 release files, and writes `index/index.json` and `sources/sources.lock.json`. A
 row of `translations.csv` whose `translationId` is the id of an edition or of
 an author's translation is not taken: that source builds the module. The
 `build` workflow runs it on the 1st of every month at 03:00 UTC and on demand.
+On the 8th, 15th, 22nd and 29th it runs with `--limit 0`: eBible's new and
+updated translations wait for the 1st, and new versions of the authors'
+translations go out within about a week.
 Run the commands from the repository root after `dart pub get`:
 
 ```
@@ -35,14 +40,15 @@ dart run catalog_builder:build --apply-deletions <deletions.json>
   `index/index.json`, `sources/sources.lock.json`,
   `sources/pending-deletions.json`, `sources/editions.lock.json`, and
   `out/report.md`. `--limit` caps the number of translation builds in one run,
-  and the rest wait for the next run (CrossWire commentaries, editions and
-  authors' translations do not count toward it); `--work` is the folder for
-  downloaded archives and built modules (default `out/work`).
+  and the rest wait for the next run (commentaries, editions and authors'
+  translations do not count toward it); `--work` is the folder for downloaded
+  archives and built modules (default `out/work`).
 - A run does not delete the release files that its new index no longer uses. It
   lists them in `sources/pending-deletions.json`, which is committed with the
   index. The next run deletes them at its start; by then the CDN of
   raw.githubusercontent.com serves the new index. A listed file that the
-  current index or `sources/sources.lock.json` uses again is not deleted. A
+  current index, `sources/sources.lock.json` or
+  `sources/commentaries.lock.json` uses is not deleted. A
   failed deletion stays in the list for the run after that.
 - `--deadline` stops taking new translations that many minutes after the start;
   the translation in progress is finished, and the run writes its files as
@@ -74,7 +80,9 @@ dart run catalog_builder:build --apply-deletions <deletions.json>
 - `--apply-deletions` deletes the files listed in a deletion list, for manual
   use: for example, `sources/pending-deletions.json` when no run is planned
   soon. Run it only when the pushed index has not used those files for at least
-  ten minutes. Deleting a file that is already gone is not an error.
+  ten minutes. A listed file that the index or `sources/` in the current folder
+  still refers to is not deleted, and the command fails. Deleting a file that
+  is already gone is not an error.
 - `--one` builds one module from a USFM archive named
   `<translationId>_usfm.zip` or `<translationId>-<UpdateDate>_usfm.zip`; the
   translation is looked up in the given `translations.csv`. It ignores
@@ -228,6 +236,91 @@ built before `--rebuild-before`; a new `SwordVersionDate` starts again from the
 bare date. The report lists the comments, articles and links of each
 commentaries module built.
 
+## Commentaries from an archive
+
+A commentary prepared elsewhere comes as a zip archive and is built into a
+`commentaries` module. The archive is a release file, not a part of the git
+history: a book whose rights holder asks to remove it can be removed for good.
+It holds:
+
+- `commentary.json`: `format` `1`, `id`, `abbreviation`, `name`, `description`,
+  `language`, `languageName`, `languageNameEnglish`, `script`, `license`,
+  `copyright`, `numbering` (`eng` or `rso`), `version` (a module
+  version, the date of the archive), and `books`: book code to the number of
+  its articles, at least one. An optional `direction` is `ltr` or `rtl`, `ltr`
+  by default. An optional `withdrawn` lists the codes of the books removed
+  from the commentary. An optional `private: true` marks an archive that must
+  not be published: `--commentary` builds it as a user's own file, without
+  `catalog` and `catalog_id`, and `--publish-commentary` and the catalog run
+  refuse it. An optional `preface` is a list of articles about the commentary,
+  `{"title": text, "parts": [{"kind": "title" | "paragraph" | "item", "text":
+  text}]}`, in plain text: the module shows them in its card;
+- `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
+  verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
+  verse 0 on the chapter; `e` is there only for a range.
+
+```
+dart run catalog_builder:build --commentary <zip> <out.hb>
+dart run catalog_builder:build --publish-commentary <zip> [--csv <csv>] [--dry-run]
+dart run catalog_builder:build --check-withdrawal <id>
+```
+
+`--commentary` builds the module into a file and publishes nothing. An article
+on a place that the numbering does not have, a tag the app does not show, a
+link that leads nowhere, a number of articles other than declared, or a file
+that is in the archive twice or has a wrong checksum fails the build with the
+reasons and exit code 1.
+
+`--publish-commentary` checks the archive the same way, uploads it to the
+`commentaries` release as `<id>-<version>.zip`, downloads it back to compare,
+and writes its address, sha256, version, date and `withdrawn` books to
+`sources/commentaries.lock.json`. It refuses an `id` that belongs to an
+edition, an author, CrossWire, a row of `translations.csv` (`--csv` names
+another copy of it) or an entry of the index that is not a commentary, even a
+withdrawn one: readers may still have that module. The index does not say what
+a withdrawn module was, so to bring back a commentary take its entry out of
+`withdrawn` in `index/index.json` by hand. It also refuses a version that is
+not newer than the recorded one (`.10` comes after `.9`), and an archive whose
+`withdrawn` lacks a book the recorded one named. To bring such a book back on
+purpose, take its code out of the lock first. The former archive goes to
+`sources/pending-deletions.json`. A published archive is never replaced: a
+changed one needs a new `version`. If the command fails halfway, run it again.
+Then commit and push `sources/`. `--dry-run` uploads and writes nothing.
+
+The catalog run builds the module after the editions and by their rules: it
+does not count toward `--limit`; the module is rebuilt when the sha256 of its
+archive or its `withdrawn` differ from those in the digest of
+`sources/editions.lock.json`, when its id is given to `--rebuild`, or when it
+was built before `--rebuild-before` or by another version of the builder; one that fails to build keeps its index entry
+and is reported as an edition not built, with exit code 3. The version of the
+module is the version of the archive, or the next revision of the previous
+module when that has the same date or a later one. A commentary whose id
+belongs to another source by the rule above, or whose archive has a book that
+the lock names withdrawn, is not built and is reported the same way; the module
+that holds the id is not touched. The index entry has `source` `commentary`.
+The module leaves the catalog when its entry leaves the lock; add its archive
+to `sources/pending-deletions.json` by hand then.
+
+### Removing a book
+
+1. Make an archive without the book, with its code in `withdrawn` and a new
+   `version`. The description should say that the book was removed.
+2. Run `--publish-commentary <zip>`, commit and push `sources/`, and run the
+   `build` workflow. The run deletes the former archive, builds the module
+   without the book, and lists the former module for deletion.
+3. Pull. Ten minutes after the workflow pushed the index, delete the former
+   module without waiting for the next run:
+   `dart run catalog_builder:build --apply-deletions sources/pending-deletions.json`.
+4. Run `--check-withdrawal <id>` in a full clone. It reads the former addresses
+   of the module and its archives from the git history and says which of them do
+   not answer 404, which other files with this id are still in the releases, and
+   whether the current archive and module still hold a book that the lock has
+   ever named as withdrawn. Until it exits with 0 the removal is not finished:
+   delete what it names, or repeat step 3 if a deletion failed, and check again.
+
+Links from other books to the removed one stay: they lead to the Bible. A
+module already installed loses the book when its reader updates it.
+
 ## Own editions
 
 An edition is a translation kept in this repository as USFM, corrected here,
@@ -287,11 +380,11 @@ not written: the command lists the reasons and exits with code 1.
 
 ### Editions in the catalog
 
-The catalog run builds the editions first, before the CrossWire commentaries,
-and they do not count toward `--limit`. The module of an edition takes the
-place of the eBible module with the same id: the id stays, the eBible row is
-not taken, and the module is never withdrawn because eBible drops that row. Its
-index entry has `source` `edition`.
+The catalog run builds the editions first, before the commentaries, and they do
+not count toward `--limit`. The module of an edition takes the place of the
+eBible module with the same id: the id stays, the eBible row is not taken, and
+the module is never withdrawn because eBible drops that row. Its index entry
+has `source` `edition`.
 
 The run records a digest of each edition folder (`edition.json`,
 `spelling.tsv`, and the files of `usfm/`) in `sources/editions.lock.json`. An
@@ -411,7 +504,10 @@ The releases of this repository also republish files of others:
 - the `sources-<date>` pre-releases hold the USFM archives of eBible.org as
   they were downloaded, unchanged, under the terms of each translation, and the
   archives of the translations in `authors/`, unchanged, under the license in
-  their settings.
+  their settings;
+- the `commentaries` pre-release holds the archives described in "Commentaries
+  from an archive". A module with `license` `unknown` has parts whose rights
+  holders are not known; its description says where to write about them.
 
 The built-in cross-reference module (see "Built-in cross references") is made
 from OpenBible.info data under CC BY 4.0; the module carries the attribution in

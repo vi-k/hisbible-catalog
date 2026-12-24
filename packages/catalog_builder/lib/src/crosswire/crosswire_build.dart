@@ -31,7 +31,13 @@ Uri crosswireUrl(String module) => Uri.parse('$crosswireUrlBase$module.zip');
 
 /// Id модуля CrossWire [module] в каталоге: `crosswire-<модуль строчными>`,
 /// чтобы не совпасть с `translationId` eBible.
-String crosswireCatalogId(String module) => 'crosswire-${module.toLowerCase()}';
+String crosswireCatalogId(String module) =>
+    '$_crosswireIdPrefix${module.toLowerCase()}';
+
+/// Такой ли [id], какие бывают только у модулей CrossWire.
+bool isCrosswireCatalogId(String id) => id.startsWith(_crosswireIdPrefix);
+
+const _crosswireIdPrefix = 'crosswire-';
 
 /// Название языка модулей CrossWire (`language` `en`) для указателя.
 const crosswireLanguageName = 'English';

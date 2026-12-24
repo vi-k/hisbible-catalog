@@ -1,0 +1,368 @@
+import 'dart:io';
+
+import 'package:catalog_builder/catalog_builder.dart';
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+import 'commentary_fixture.dart';
+
+const _psalms = <Map<String, Object?>>[
+  {'c': 0, 'v': 0, 'h': '<p><i>Автор</i></p>'},
+  {'c': 50, 'v': 0, 'h': '<p>Глава.</p>'},
+  {'c': 50, 'v': 2, 'h': '<p>Пс 50 в русской нумерации.</p>'},
+  {
+    'c': 50,
+    'v': 20,
+    'e': 21,
+    'h': '<p>См. <a href="ref:MRK.1.1-MRK.1.3">Мк. 1:1–3</a>.</p>',
+  },
+];
+
+void main() {
+  late Directory dir;
+  late String path;
+  final now = DateTime.utc(2026, 12, 24);
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('commentary_test');
+    path = p.join(dir.path, 'lop.hb');
+  });
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  Matcher fails(String reason) => throwsA(
+    isA<FormatException>().having(
+      (e) => e.message,
+      'message',
+      contains(reason),
+    ),
+  );
+
+  void refuses(Map<String, Object?> article, String reason) {
+    File(path).writeAsStringSync('прежний');
+    expect(
+      () => buildCommentary(
+        commentaryZip({
+          'MRK': [article],
+        }),
+        path,
+        now: now,
+      ),
+      fails(reason),
+    );
+    expect(File(path).readAsStringSync(), 'прежний');
+    expect(dir.listSync(), hasLength(1));
+  }
+
+  test('writes a commentaries module', () {
+    final out = buildCommentary(
+      commentaryZip({'PSA': _psalms}),
+      path,
+      now: now,
+    );
+
+    expect(out.id, 'lopukhin');
+    expect(out.books, (ot: 1, nt: 0, dc: 0));
+    expect((out.comments, out.bookArticles, out.chapterArticles), (2, 1, 1));
+    expect(out.links, 1);
+    final meta = readModuleMeta(path);
+    expect(meta.type, ModuleType.commentaries);
+    expect(meta.numbering, 'rso');
+    expect(meta.license, 'unknown');
+    expect(meta.version, '2026-12-23');
+    expect((meta.catalog, meta.catalogId), ('hisbible', 'lopukhin'));
+    expect(meta.source, 'commentary:lopukhin');
+  });
+
+  test('refuses a place that the numbering does not have', () {
+    refuses({'c': 9, 'v': 51, 'h': '<p>а</p>'}, 'MRK 9:51: no such place');
+    refuses({'c': 17, 'v': 0, 'h': '<p>а</p>'}, 'MRK 17:0: no such place');
+    refuses({'c': 1, 'v': 5, 'e': 5, 'h': '<p>а</p>'}, 'no such place');
+    refuses({'c': 1, 'v': 5, 'e': 46, 'h': '<p>а</p>'}, 'no such place');
+  });
+
+  test('refuses markup that the app does not show', () {
+    refuses({'c': 1, 'v': 1, 'h': '<div>а</div>'}, 'tag <div>');
+    refuses({'c': 1, 'v': 1, 'h': '<p><i>а</p></i>'}, 'out of place');
+    refuses({'c': 1, 'v': 1, 'h': '<p>а'}, '<p> is not closed');
+    refuses({'c': 1, 'v': 1, 'h': '<p class="x">а</p>'}, 'attributes');
+    refuses({'c': 1, 'v': 1, 'h': '<p>а < б</p>'}, 'bare');
+    refuses({'c': 1, 'v': 1, 'h': ' '}, 'empty');
+  });
+
+  test('refuses a link that leads nowhere', () {
+    for (final href in ['ref:MRK.9.51', 'ref:XXX.1.1', 'https://a.b']) {
+      refuses({
+        'c': 1,
+        'v': 1,
+        'h': '<p><a href="$href">а</a></p>',
+      }, 'leads nowhere');
+    }
+  });
+
+  test('refuses an archive that does not match its description', () {
+    void build(List<int> zip, String reason) =>
+        expect(() => buildCommentary(zip, path, now: now), fails(reason));
+
+    const one = {'c': 1, 'v': 1, 'h': '<p>а</p>'};
+    build(
+      commentaryZip(
+        {
+          'MRK': [one],
+        },
+        about: {
+          'books': {'MRK': 2},
+        },
+      ),
+      '1 articles, 2 declared',
+    );
+    build(
+      commentaryZip({
+        'MRK': [one, one],
+      }),
+      'a second article',
+    );
+    build(
+      commentaryZip(
+        {
+          'MRK': [one],
+        },
+        extra: {'LUK.jsonl': ''},
+      ),
+      'LUK.jsonl: not declared',
+    );
+    build(
+      commentaryZip({
+        'MRK': [
+          {'c': '1', 'v': 1, 'h': 'а'},
+        ],
+      }),
+      'MRK.jsonl:1: not an article',
+    );
+    build(commentaryZip({}), 'no articles');
+    build(commentaryZip({'PSA': _psalms}, about: {'format': 2}), 'format 2');
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'version': 'x'}),
+      'not a date',
+    );
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'numbering': 'x'}),
+      'numbering',
+    );
+    build(
+      commentaryZip({'PSA': _psalms}, about: {'copyright': ''}),
+      'no copyright',
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
+
+  test('refuses an archive that another program reads otherwise', () {
+    final zip = commentaryZip({'PSA': _psalms});
+
+    expect(
+      () => buildCommentary(
+        withRepeatedFile(zip, commentaryAboutFile, '{"private": true}'),
+        path,
+        now: now,
+      ),
+      fails('twice'),
+    );
+    for (final local in [false, true]) {
+      final damaged = withWrongChecksum(zip, 'PSA.jsonl', local: local);
+      expect(damaged, isNot(zip));
+      expect(
+        () => buildCommentary(damaged, path, now: now),
+        fails('checksum'),
+        reason: 'local: $local',
+      );
+    }
+    expect(File(path).existsSync(), isFalse);
+  });
+
+  test('a declared book has articles', () {
+    expect(
+      () => buildCommentary(
+        commentaryZip({'PSA': _psalms, 'LUK': const []}),
+        path,
+        now: now,
+      ),
+      fails('LUK: no articles'),
+    );
+  });
+
+  test('the numbering is one that the format names', () {
+    for (final scheme in VerseScheme.values) {
+      void build() => buildCommentary(
+        commentaryZip(
+          {
+            'MRK': [
+              {'c': 1, 'v': 1, 'h': '<p>а</p>'},
+            ],
+          },
+          about: {'numbering': scheme.name},
+        ),
+        path,
+        now: now,
+      );
+      if (scheme == VerseScheme.eng || scheme == VerseScheme.rso) {
+        build();
+        expect(readModuleMeta(path).numbering, scheme.name);
+      } else {
+        expect(build, fails('numbering'), reason: scheme.name);
+      }
+    }
+  });
+
+  test('the direction comes from the archive', () {
+    WritingDirection direction(Map<String, Object?> about) => buildCommentary(
+      commentaryZip({'PSA': _psalms}, about: about),
+      path,
+      now: now,
+    ).meta.direction;
+
+    expect(direction(const {}), WritingDirection.ltr);
+    expect(direction(const {'direction': 'rtl'}), WritingDirection.rtl);
+    expect(readModuleMeta(path).direction, WritingDirection.rtl);
+    expect(() => direction(const {'direction': 'up'}), fails('direction'));
+  });
+
+  test('withdrawn books are named and have no articles', () {
+    void refused(Object? withdrawn, String reason) => expect(
+      () => buildCommentary(
+        commentaryZip({'PSA': _psalms}, about: {'withdrawn': withdrawn}),
+        path,
+        now: now,
+      ),
+      fails(reason),
+    );
+
+    refused(['PSA'], 'PSA: a withdrawn book');
+    refused(['ХХХ'], 'not a list of book codes');
+    refused('GEN', 'not a list of book codes');
+    expect(File(path).existsSync(), isFalse);
+
+    final built = buildCommentary(
+      commentaryZip(
+        {'PSA': _psalms},
+        about: {
+          'withdrawn': ['GEN'],
+        },
+      ),
+      path,
+      now: now,
+      version: '2026-12-23.4',
+    );
+    expect(built.archiveVersion, '2026-12-23');
+    expect(readModuleMeta(path).version, '2026-12-23.4');
+  });
+
+  test('the preface goes into the module as articles', () {
+    buildCommentary(
+      commentaryZip(
+        {'PSA': _psalms},
+        about: {
+          'preface': [
+            {
+              'title': 'Почему не все книги',
+              'parts': [
+                {'kind': 'paragraph', 'text': 'Срок < 70 лет & права'},
+                {'kind': 'item', 'text': 'Псалтирь'},
+              ],
+            },
+          ],
+        },
+      ),
+      path,
+      now: now,
+    );
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    final article = module.prefaceArticles().single;
+    expect(article.title, 'Почему не все книги');
+    expect(
+      [for (final p in article.parts) (p.kind, plainText(parseMarkup(p.text)))],
+      [
+        (IntroKind.paragraph, 'Срок < 70 лет & права'),
+        (IntroKind.item, 'Псалтирь'),
+      ],
+    );
+
+    for (final wrong in <Object?>[
+      'text',
+      [
+        {'title': 'Т', 'parts': <Object?>[]},
+      ],
+      [
+        {
+          'title': 'Т',
+          'parts': [
+            {'kind': 'article', 'text': 'x'},
+          ],
+        },
+      ],
+      [
+        {
+          'title': ' ',
+          'parts': [
+            {'kind': 'item', 'text': 'x'},
+          ],
+        },
+      ],
+    ]) {
+      expect(
+        () => buildCommentary(
+          commentaryZip({'PSA': _psalms}, about: {'preface': wrong}),
+          p.join(dir.path, 'wrong.hb'),
+          now: now,
+        ),
+        fails('preface'),
+        reason: '$wrong',
+      );
+    }
+  });
+
+  test('a private module does not claim to be from the catalog', () {
+    (String?, String?) mark(Map<String, Object?> about) {
+      buildCommentary(
+        commentaryZip({'PSA': _psalms}, about: about),
+        path,
+        now: now,
+      );
+      final meta = readModuleMeta(path);
+
+      return (meta.catalog, meta.catalogId);
+    }
+
+    expect(mark(const {}), ('hisbible', 'lopukhin'));
+    expect(mark(const {'private': true}), (null, null));
+  });
+
+  test('the command writes the module and says what is in it', () async {
+    final zip = p.join(dir.path, 'a.zip');
+    File(zip).writeAsBytesSync(commentaryZip({'PSA': _psalms}));
+    final out = StringBuffer();
+    final err = StringBuffer();
+
+    expect(
+      await runBuildCli(['--commentary', zip, path], out: out, err: err),
+      0,
+    );
+    expect('$out', contains('comments 2'));
+    expect(File(path).existsSync(), isTrue);
+
+    File(zip).writeAsStringSync('не архив');
+    expect(
+      await runBuildCli(['--commentary', zip, path], out: out, err: err),
+      1,
+    );
+    expect('$err', contains('commentary not built'));
+    expect(
+      await runBuildCli(
+        ['--commentary', zip, path, '--dry-run'],
+        out: out,
+        err: err,
+      ),
+      64,
+    );
+  });
+}

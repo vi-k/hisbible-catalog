@@ -3,8 +3,11 @@
 // ignore_for_file: avoid_equals_and_hash_code_on_mutable_classes
 
 import 'package:hisbible_format/src/books/book_catalog.dart';
+import 'package:hisbible_format/src/module/bible_module.dart';
 import 'package:hisbible_format/src/module/module_check.dart';
 import 'package:hisbible_format/src/module/module_meta.dart';
+import 'package:hisbible_format/src/module/preface.dart';
+import 'package:hisbible_format/src/module/schema.dart';
 import 'package:hisbible_format/src/module_type.dart';
 import 'package:hisbible_format/src/problems.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -126,6 +129,15 @@ final class CommentaryModule {
           ),
     ];
   }
+
+  /// Предисловие модуля по статьям, как [BibleModule.prefaceArticles]; сносок
+  /// у него нет.
+  ///
+  /// Пусто, если в файле нет таблицы `intros` или предисловия.
+  List<PrefaceArticle> prefaceArticles() =>
+      hasModuleTable(_db, introsTable.name)
+      ? prefaceArticlesOf(readIntros(_db, prefaceBookCode))
+      : const [];
 
   /// Закрывает базу; повторный вызов ничего не делает.
   void close() {
