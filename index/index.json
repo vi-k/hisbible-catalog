@@ -24939,6 +24939,32 @@
       "generator": "catalog_builder 0.4.0"
     },
     {
+      "id": "rusrob",
+      "type": "bible",
+      "source": "edition",
+      "abbreviation": "РОБ",
+      "name": "Русская Открытая Библия",
+      "description": "Современный русский перевод, сделанный от Синодального: 66 книг без неканонических. Распространяется по лицензии CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Деление на абзацы наше, по Синодальному изданию: в исходнике его нет. Опечатки, кавычки и тире исправлены, счёт стихов приведён к Синодальному: что изменено — в статье «Исправления». Исходник — на Door43.",
+      "language": "ru",
+      "languageName": "русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "CC-BY-SA-4.0",
+      "copyright": "© Russian Open Bible Committee и Door43 World Missions Community. Лицензия Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). Текст изменён: исправлены опечатки и набор, добавлены абзацы, счёт стихов приведён к Синодальному.",
+      "books": {
+        "ot": 39,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 7487488,
+      "sha256": "189d4493ce400cb6b0ff59de0508c8ae13a59901fe0fcf7d67c0d146cbc55731",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-24/rusrob-2026-12-24.hb",
+      "version": "2026-12-24",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
       "id": "russyn",
       "type": "bible",
       "source": "edition",
