@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:catalog_builder/src/author/author_archive.dart';
+import 'package:catalog_builder/src/author/author_build.dart';
+import 'package:catalog_builder/src/author/author_source.dart';
 import 'package:catalog_builder/src/build/module_build.dart';
 import 'package:catalog_builder/src/catalog/catalog_index.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
@@ -12,6 +15,7 @@ import 'package:catalog_builder/src/catalog/sources_lock.dart';
 import 'package:catalog_builder/src/crosswire/crosswire_build.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
 import 'package:catalog_builder/src/edition/edition_build.dart';
+import 'package:catalog_builder/src/edition/editions_lock.dart';
 import 'package:catalog_builder/src/text_helpers.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:hisbible_format/hisbible_format.dart';
@@ -39,6 +43,12 @@ const int massWithdrawalPercent = 5;
 /// Значение `source` записи указателя для модуля издания.
 const editionSource = 'edition';
 
+/// Значение `source` записи указателя для модуля автора.
+const authorSource = 'author';
+
+/// Сколько раз прогон качает архив автора, прежде чем сдаться.
+const int authorFetchAttempts = 3;
+
 /// Каким должен быть `translationId`, чтобы стать именем файла и выпуска.
 final translationIdPattern = RegExp(r'^[A-Za-z0-9_-]+$');
 
@@ -59,6 +69,7 @@ final class CatalogRun {
     required this.report,
     this.deletions = const [],
     this.editionDigests = const {},
+    this.authorLocks = const {},
   });
 
   /// Новый указатель.
@@ -79,6 +90,10 @@ final class CatalogRun {
   /// Новые отпечатки изданий для `sources/editions.lock.json`: id →
   /// `editionDigest` папки, из которой собран модуль в указателе.
   final Map<String, String> editionDigests;
+
+  /// Новые записи модулей авторов для того же файла: id → из чего собран
+  /// модуль в указателе.
+  final Map<String, AuthorLock> authorLocks;
 }
 
 /// Собирает каталог из переводов [translations] поверх прежнего указателя
@@ -174,6 +189,21 @@ final class CatalogRun {
 /// не отзывается. Новые отпечатки — в
 /// [CatalogRun.editionDigests].
 ///
+/// Модули авторов — [authors] из `authors/<id>.json`: идут после CrossWire,
+/// в [limit] не считаются, строка таблицы переводов с их id не берётся.
+/// Архив каждый прогон качается с сайта автора, до [authorFetchAttempts]
+/// раз с паузой [pause] 2 и 4 секунды. Модуль без изменений, если
+/// `authorDigest` настроек и архива равен записанному в [authorLocks]; id
+/// из [rebuild], модуль чужого `generator` или собранный до [rebuildBefore]
+/// пересобирается. Архив, который каталог уже сменил, и архив, чья последняя
+/// дата изменений раньше записанной, — неудача, пока его sha256 не стоит
+/// в `allowOlder` настроек. Версия — как у издания. Своя копия архива —
+/// в [lock] под тем же id, файл `<id>-<версия>.zip`; выкладывается, только
+/// если выложился и модуль. Неудача, нечитаемые настройки [brokenAuthors]
+/// (id → причина) — прежние запись, отпечаток и копия остаются, причины
+/// в отчёте. Id, занятый изданием или CrossWire, остаётся за ними, а модуль
+/// автора — неудача. Новые записи — в [CatalogRun.authorLocks].
+///
 /// Удаления этого прогона не делаются сразу: они — в
 /// [CatalogRun.deletions], для следующего прогона. Файлы прогона лежат
 /// в [work]: `sources/`, `modules/`, `fonts/`; без [keepFiles] архив
@@ -194,6 +224,9 @@ Future<CatalogRun> runCatalogBuild({
   List<Edition> editions = const [],
   Map<String, String> brokenEditions = const {},
   Map<String, String> editionDigests = const {},
+  List<AuthorSource> authors = const [],
+  Map<String, String> brokenAuthors = const {},
+  Map<String, AuthorLock> authorLocks = const {},
   int? limit,
   Set<String> rebuild = const {},
   String? rebuildBefore,
@@ -224,11 +257,17 @@ Future<CatalogRun> runCatalogBuild({
     for (final edition in editions) edition.id,
     ...brokenEditions.keys,
   };
+  final authorIds = {
+    for (final author in authors) author.id,
+    ...brokenAuthors.keys,
+  };
   final taken = <String, EbibleTranslation>{};
   final skipped = <String, String>{};
   for (final t in translations) {
-    // Перевод с id издания собирается из издания, строка eBible не нужна.
-    if (editionIds.contains(t.translationId)) {
+    // Перевод с id издания или модуля автора собирается из них, строка
+    // eBible не нужна.
+    if (editionIds.contains(t.translationId) ||
+        authorIds.contains(t.translationId)) {
       continue;
     }
     if (!t.redistributable ||
@@ -313,9 +352,9 @@ Future<CatalogRun> runCatalogBuild({
   final crosswireIds = {
     for (final module in crosswire.keys) crosswireCatalogId(module),
   };
-  // Издание и толкование CrossWire чужой версии сборщика: стоят в `staleIds`
-  // и собираются как `forced`.
-  for (final id in [...editionIds, ...crosswireIds]) {
+  // Издание, толкование CrossWire и модуль автора чужой версии сборщика:
+  // стоят в `staleIds` и собираются как `forced`.
+  for (final id in {...editionIds, ...crosswireIds, ...authorIds}) {
     if (before[id]?.generator != currentGenerator && before[id] != null) {
       staleIds.add(id);
     }
@@ -323,7 +362,8 @@ Future<CatalogRun> runCatalogBuild({
   for (final id in rebuild.toList()..sort()) {
     if (!taken.containsKey(id) &&
         !crosswireIds.contains(id) &&
-        !editionIds.contains(id)) {
+        !editionIds.contains(id) &&
+        !authorIds.contains(id)) {
       failed[id] = [
         'cannot rebuild $id: the run did not take it from translations.csv',
       ];
@@ -497,6 +537,73 @@ Future<CatalogRun> runCatalogBuild({
     }
   }
 
+  final locks = {
+    for (final id in authorIds)
+      if (!editionIds.contains(id))
+        if (authorLocks[id] case final locked?) id: locked,
+  };
+  final authorLines = <String, ({String summary, List<String> warnings})>{};
+  final authorsFailed = <String>{};
+  // Причины несобранного модуля автора — под его строкой в отчёте.
+  void authorFailed(String id, List<String> reasons) {
+    authorLines[id] = (summary: 'not built', warnings: reasons);
+    authorsFailed.add(id);
+  }
+
+  final sources = {for (final author in authors) author.id: author};
+  for (final id in authorIds.toList()..sort()) {
+    if (editionIds.contains(id) || crosswireIds.contains(id)) {
+      // Запись указателя — того, кто id держит; её эта неудача не трогает.
+      final reason =
+          'the id $id belongs to '
+          '${editionIds.contains(id) ? 'an edition' : 'a CrossWire module'}';
+      failed[id] = [...?failed[id], reason];
+      authorFailed(id, [reason]);
+      continue;
+    }
+    final old = before[id];
+    if (brokenAuthors[id] case final broken?) {
+      final reasons = ['cannot read the settings of $id: $broken'];
+      settle(id, old, (null, reasons));
+      authorFailed(id, reasons);
+      continue;
+    }
+    stopped ??= stopReason();
+    if (stopped != null) {
+      if (old != null) {
+        modules[id] = old;
+      }
+      waiting.add(id);
+      continue;
+    }
+    _AuthorResult? outcome;
+    try {
+      outcome = await run.author(
+        sources[id]!,
+        old,
+        locks[id],
+        version: _editionVersion(old, date),
+        rebuild:
+            rebuild.contains(id) ||
+            staleIds.contains(id) ||
+            (rebuildBefore != null &&
+                old != null &&
+                _builtBefore(old.url, rebuildBefore)),
+      );
+    } on Object catch (e) {
+      outcome = _AuthorResult.failed(['unexpected error: $e']);
+    }
+    if (outcome == null) {
+      modules[id] = old!;
+      unchanged.add(id);
+    } else if (settle(id, old, (outcome.module, outcome.reasons))) {
+      locks[id] = outcome.lock!;
+      authorLines[id] = (summary: outcome.summary, warnings: const []);
+    } else {
+      authorFailed(id, outcome.reasons);
+    }
+  }
+
   var attempts = 0;
   var agedRebuilt = 0;
   for (final t in [...requested, ...fresh, ...retries, ...aged]) {
@@ -539,7 +646,8 @@ Future<CatalogRun> runCatalogBuild({
       !taken.containsKey(id) &&
       !held.contains(id) &&
       !crosswireIds.contains(id) &&
-      !editionIds.contains(id);
+      !editionIds.contains(id) &&
+      !authorIds.contains(id);
   final leavers = [
     for (final old in previous.modules)
       if (leaving(old.id)) old,
@@ -621,6 +729,8 @@ Future<CatalogRun> runCatalogBuild({
       commentaries: run.commentaries,
       editions: editionLines,
       editionsFailed: editionsFailed.toList()..sort(),
+      authors: authorLines,
+      authorsFailed: authorsFailed.toList()..sort(),
       rebuildMissed: [
         for (final id in rebuild.toList()..sort())
           if (!built.contains(id)) id,
@@ -628,12 +738,13 @@ Future<CatalogRun> runCatalogBuild({
     ),
     deletions: List.unmodifiable(deletions),
     editionDigests: Map.unmodifiable(digests),
+    authorLocks: Map.unmodifiable(locks),
   );
 }
 
-// Версия модуля издания при прежней записи [old] и дате прогона [date]:
-// [date], а если дата [old] — та же или позже — следующая правка [old]:
-// версия не идёт назад, иначе приложение не увидит обновления. Прежняя
+// Версия модуля издания или автора при прежней записи [old] и дате прогона
+// [date]: сама [date], а если дата [old] — та же или позже — следующая правка
+// [old]: версия не идёт назад, иначе приложение не увидит обновления. Прежняя
 // версия с датой eBible (`2022-11-25.2`) обычно раньше даты прогона.
 String _editionVersion(IndexModule? old, String date) {
   final oldDate = old == null ? null : moduleVersionDate(old.version);
@@ -769,6 +880,26 @@ Future<_Cleanup> _applyPending(
   }
 
   return (deleted: deleted, problems: problems, failed: failed);
+}
+
+// Итог модуля автора: запись указателя, запись отпечатков и строка отчёта
+// или причины неудачи.
+final class _AuthorResult {
+  const _AuthorResult({
+    required IndexModule this.module,
+    required AuthorLock this.lock,
+    required this.summary,
+  }) : reasons = const [];
+
+  const _AuthorResult.failed(this.reasons)
+    : module = null,
+      lock = null,
+      summary = '';
+
+  final IndexModule? module;
+  final AuthorLock? lock;
+  final String summary;
+  final List<String> reasons;
 }
 
 // Состояние одного прогона: выпуски, исходники и файлы к удалению.
@@ -979,49 +1110,15 @@ final class _Run {
 
       return (null, ['cannot build $module: $e']);
     }
-    LockedSource? fresh;
-    if (!copied) {
-      final (:release, :url, :problem) = await _upload(
-        _sources,
-        source,
-        prerelease: true,
-      );
-      if (release == null || url == null) {
-        _remove(source);
-        _remove(file);
-
-        return (null, [problem]);
-      }
-      fresh = LockedSource(
-        id: id,
-        updateDate: locked.version,
-        sha256: sha256,
-        release: release,
-        asset: asset,
-        fetched: isoDate(now),
-      );
-    }
-    _remove(source);
-    final size = file.lengthSync();
-    final moduleSha256 = crypto.sha256
-        .convert(file.readAsBytesSync())
-        .toString();
-    final (:url, :problem, release: _) = await _upload(_builds, file);
-    _remove(file);
+    final (:url, :problem, :size, sha256: moduleSha256) = await _uploadPair(
+      id: id,
+      source: source,
+      sourceSha256: sha256,
+      updateDate: locked.version,
+      module: file,
+    );
     if (url == null) {
-      // Копия без модуля не нужна: следующий прогон выложит её снова.
-      if (fresh != null) {
-        deletions.add((release: fresh.release, asset: fresh.asset));
-      }
-
       return (null, [problem]);
-    }
-    if (fresh != null) {
-      if (copy != null &&
-          (copy.release != fresh.release || copy.asset != fresh.asset)) {
-        deletions.add((release: copy.release, asset: copy.asset));
-      }
-      entries[id] = fresh;
     }
     commentaries[id] =
         'comments ${outcome.comments}, '
@@ -1054,6 +1151,185 @@ final class _Run {
         generator: currentGenerator,
       ),
       const <String>[],
+    );
+  }
+
+  // Выкладывает модуль [module] и, если своей копии его исходника [source]
+  // с SHA-256 [sourceSha256] ещё нет, сперва её. Копия встаёт в [entries],
+  // только если выложился и модуль; прежняя тогда идёт к удалению. Файлы
+  // удаляются. Не вышло — `url` `null` и причина.
+  Future<({Uri? url, String problem, int size, String sha256})> _uploadPair({
+    required String id,
+    required File source,
+    required String sourceSha256,
+    required String updateDate,
+    required File module,
+  }) async {
+    final size = module.lengthSync();
+    final sha256 = crypto.sha256.convert(module.readAsBytesSync()).toString();
+    final copy = entries[id];
+    LockedSource? fresh;
+    if (copy == null || copy.sha256 != sourceSha256) {
+      final (:release, :url, :problem) = await _upload(
+        _sources,
+        source,
+        prerelease: true,
+      );
+      if (release == null || url == null) {
+        _remove(source);
+        _remove(module);
+
+        return (url: null, problem: problem, size: size, sha256: sha256);
+      }
+      fresh = LockedSource(
+        id: id,
+        updateDate: updateDate,
+        sha256: sourceSha256,
+        release: release,
+        asset: p.basename(source.path),
+        fetched: isoDate(now),
+      );
+    }
+    _remove(source);
+    final (:url, :problem, release: _) = await _upload(_builds, module);
+    _remove(module);
+    if (fresh != null) {
+      if (url == null) {
+        // Копия без модуля не нужна: следующий прогон выложит её снова.
+        deletions.add((release: fresh.release, asset: fresh.asset));
+      } else {
+        if (copy != null &&
+            (copy.release != fresh.release || copy.asset != fresh.asset)) {
+          deletions.add((release: copy.release, asset: copy.asset));
+        }
+        entries[id] = fresh;
+      }
+    }
+
+    return (url: url, problem: problem, size: size, sha256: sha256);
+  }
+
+  // Собирает и выкладывает модуль автора [source] с версией [version] при
+  // прежней записи указателя [old] и записи отпечатков [locked]; `null` —
+  // модуль без изменений. [rebuild] — собрать, даже если всё то же.
+  Future<_AuthorResult?> author(
+    AuthorSource source,
+    IndexModule? old,
+    AuthorLock? locked, {
+    required String version,
+    required bool rebuild,
+  }) async {
+    final id = source.id;
+    if (!translationIdPattern.hasMatch(id)) {
+      return _AuthorResult.failed([
+        'author id "$id" is not letters, digits, _ and -',
+      ]);
+    }
+    List<int>? bytes;
+    for (var attempt = 1; bytes == null; attempt++) {
+      try {
+        bytes = await fetcher.get(source.archiveUrl);
+      } on Exception catch (e) {
+        if (attempt >= authorFetchAttempts) {
+          return _AuthorResult.failed(['cannot fetch the archive of $id: $e']);
+        }
+        await pause(Duration(seconds: 1 << attempt));
+      }
+    }
+    final sha256 = crypto.sha256.convert(bytes).toString();
+    final digest = authorDigest(source, sha256);
+    if (old != null &&
+        old.source == authorSource &&
+        locked?.digest == digest &&
+        !rebuild) {
+      return null;
+    }
+    // Архив, который уже сменили, или старше выпущенного: на сайте автора
+    // снова лежит прежний файл. Выпускается только с `allowOlder`.
+    final mayBeOlder =
+        locked == null ||
+        sha256 == locked.archive ||
+        sha256 == source.allowOlder;
+    String older(String why) =>
+        'the archive of $id is older than the one in the catalog: $why; '
+        'if the author took the text back on purpose, set allowOlder in '
+        '$authorsDir/$id.json to $sha256';
+    if (!mayBeOlder && locked.replaced.contains(sha256)) {
+      return _AuthorResult.failed([
+        older('sha256 $sha256 was already replaced'),
+      ]);
+    }
+    final file = File(
+      p.join(work.path, 'modules', '$id-$version$moduleExtension'),
+    );
+    final String revised;
+    final AuthorOutcome outcome;
+    try {
+      final archive = AuthorArchive.read(bytes);
+      revised = archive.revised;
+      if (!mayBeOlder && revised.compareTo(locked.revised) < 0) {
+        return _AuthorResult.failed([
+          older('last changed $revised, the released one ${locked.revised}'),
+        ]);
+      }
+      outcome = buildAuthor(
+        source,
+        archive,
+        file.path,
+        version: version,
+        now: now,
+      );
+    } on FormatException catch (e) {
+      return _AuthorResult.failed([
+        'cannot build the author module $id:',
+        ...e.message.split('\n'),
+      ]);
+    }
+    final copy = File(p.join(work.path, 'sources', '$id-$version.zip'))
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync(bytes);
+    final (:url, :problem, :size, sha256: moduleSha256) = await _uploadPair(
+      id: id,
+      source: copy,
+      sourceSha256: sha256,
+      updateDate: version,
+      module: file,
+    );
+    if (url == null) {
+      return _AuthorResult.failed([problem]);
+    }
+    final meta = outcome.meta;
+
+    return _AuthorResult(
+      module: IndexModule(
+        id: id,
+        type: 'bible',
+        source: authorSource,
+        abbreviation: meta.abbreviation,
+        name: meta.name,
+        description: meta.description,
+        language: meta.language,
+        languageName: source.languageName,
+        languageNameEnglish: source.languageNameEnglish,
+        script: source.script,
+        direction: meta.direction,
+        license: meta.license,
+        copyright: meta.copyright,
+        books: outcome.books,
+        size: size,
+        sha256: moduleSha256,
+        url: url.toString(),
+        version: version,
+        moduleFormat: formatVersion,
+        generator: currentGenerator,
+      ),
+      lock: AuthorLock(
+        digest: digest,
+        archive: sha256,
+        revised: revised,
+        replaced: {...?locked?.replaced, ?locked?.archive}..remove(sha256),
+      ),
+      summary: outcome.summary,
     );
   }
 
