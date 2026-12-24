@@ -26,7 +26,8 @@ export 'src/module/schema.dart'
         maxChapterNumber,
         maxVerseEndSpan,
         maxVerseNumber,
-        prefaceBookCode;
+        prefaceBookCode,
+        schemeOfValue;
 export 'src/module_type.dart';
 export 'src/problems.dart';
 export 'src/refs/ref_range.dart';

@@ -262,9 +262,8 @@ Map<int, AuthorBook> _readBooks(
   if (value is! Map<String, Object?> || value.isEmpty) {
     fail('books is not an object with books');
   }
-  final byName = VerseScheme.values.asNameMap();
   VerseScheme schemeOf(String where, Object? name) =>
-      byName[name] ?? fail('books: $where: $name is not a verse scheme');
+      schemeOfValue(name) ?? fail('books: $where: $name is not a verse scheme');
 
   final books = <int, AuthorBook>{};
   for (final MapEntry(key: code, value: json) in value.entries) {

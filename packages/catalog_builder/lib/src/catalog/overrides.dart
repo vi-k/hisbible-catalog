@@ -57,11 +57,10 @@ final class Overrides {
     if (books is! Map<String, Object?>) {
       throw FormatException('overrides.json: schemes of $id is not a map');
     }
-    final names = {for (final s in VerseScheme.values) s.name: s};
     final result = <int, VerseScheme>{};
     for (final MapEntry(key: code, value: name) in books.entries) {
       final book = BookCatalog.bySilCode(code)?.number;
-      final scheme = names[name];
+      final scheme = schemeOfValue(name);
       if (book == null || scheme == null) {
         throw FormatException(
           'overrides.json: schemes of $id: unknown book or scheme',

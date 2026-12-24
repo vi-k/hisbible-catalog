@@ -178,7 +178,6 @@ _readSchemes(File file, Object? value) {
   if (value is! Map<String, dynamic>) {
     throw FormatException('${file.path}: schemes $value is not an object');
   }
-  final byName = VerseScheme.values.asNameMap();
   for (final MapEntry(:key, value: name) in value.entries) {
     final parts = key.split(' ');
     final book = BookCatalog.numberOfCode(parts.first);
@@ -189,7 +188,7 @@ _readSchemes(File file, Object? value) {
       ),
       _ => null,
     };
-    final scheme = name is String ? byName[name] : null;
+    final scheme = schemeOfValue(name);
     if (book == null || chapter == null || chapter > maxChapterNumber) {
       throw FormatException(
         '${file.path}: schemes: $key is not a book or a book and a chapter',
