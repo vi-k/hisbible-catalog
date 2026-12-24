@@ -2,6 +2,7 @@ import 'package:hisbible_format/src/books/book_catalog.dart';
 import 'package:hisbible_format/src/books/book_info.dart';
 import 'package:hisbible_format/src/refs/verse_ref.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
+import 'package:hisbible_format/src/versification/corrections_vrs.dart';
 import 'package:hisbible_format/src/versification/eng_deutero_vrs.dart';
 import 'package:hisbible_format/src/versification/rso_deutero_vrs.dart';
 import 'package:hisbible_format/src/versification/vrs_data.dart';
@@ -26,14 +27,15 @@ final class Versification {
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
   /// К `eng` и `rso` дописаны свои соответствия неканонических книг
   /// (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`); у `eng` они стоят
-  /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`.
+  /// первыми, чтобы победить строку SIL `BAR 6:1-73 = LJE 1:1-73`. Поправки
+  /// к `rso`, `rsc` и `vul` — в `corrections_vrs.dart`.
   static final Versification standard = Versification.fromVrs({
     VerseScheme.eng: '$engDeuteroVrs\n$engVrs\n$engDeuteroLengths',
     VerseScheme.org: orgVrs,
-    VerseScheme.rso: '$rsoVrs\n$rsoDeuteroVrs',
-    VerseScheme.rsc: rscVrs,
+    VerseScheme.rso: '$numbers26Vrs\n$rsoVrs\n$rsoDanielVrs\n$rsoDeuteroVrs',
+    VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
     VerseScheme.lxx: lxxVrs,
-    VerseScheme.vul: _vulFixed,
+    VerseScheme.vul: '$numbers26Vrs\n$_vulFixed',
   });
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
