@@ -354,6 +354,25 @@ void main() {
     expect(result.report.authorsFailed, [authorId]);
   });
 
+  test('a failed author does not stop the others', () async {
+    const other = 'https://example.org/other.zip';
+    writeAuthor(
+      root,
+      authorJson()
+        ..['id'] = 'a-broken'
+        ..['archiveUrl'] = other,
+      name: 'a-broken',
+    );
+    fetcher.other[Uri.parse(other)] = [1, 2, 3];
+
+    final result = await run();
+
+    expect(result.report.built, [authorId]);
+    expect(result.report.authorsFailed, ['a-broken']);
+    expect(result.authorLocks.keys, [authorId]);
+    expect(entry(result).source, 'author');
+  });
+
   test('settings that do not read keep the previous module', () async {
     final first = await run();
     writeAuthor(root, authorJson()..remove('citation'));
