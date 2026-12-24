@@ -16,13 +16,18 @@ eBible.org.
 `Redistributable` and downloadable (minus `exclude` in `overrides.json`),
 builds a module from each USFM archive, adds the commentaries listed in
 `sources/crosswire.lock.json` (see "Commentaries from CrossWire") and in
-`sources/commentaries.lock.json` (see "Commentaries from an archive") and the
-editions in `editions/` (see "Own editions"), publishes the modules as GitHub
+`sources/commentaries.lock.json` (see "Commentaries from an archive"), the
+editions in `editions/` (see "Own editions") and the translations listed in
+`authors/` (see "Translations from their authors"), publishes the modules as
+GitHub
 release files, and writes `index/index.json` and `sources/sources.lock.json`. A
-row of `translations.csv` whose `translationId` is the id of an edition is not
-taken: the edition builds that module. The `build` workflow runs it on the 1st
-of every month at 03:00 UTC and on demand. Run the commands from the repository
-root after `dart pub get`:
+row of `translations.csv` whose `translationId` is the id of an edition or of
+an author's translation is not taken: that source builds the module. The
+`build` workflow runs it on the 1st of every month at 03:00 UTC and on demand.
+On the 8th, 15th, 22nd and 29th it runs with `--limit 0`: eBible's new and
+updated translations wait for the 1st, and new versions of the authors'
+translations go out within about a week.
+Run the commands from the repository root after `dart pub get`:
 
 ```
 dart run catalog_builder:build [--csv <path or url>] [--limit <N>] [--deadline <minutes>] [--rebuild <id>]... [--rebuild-before <YYYY-MM-DD>] [--allow-mass-withdrawal] [--dry-run] [--work <dir>]
@@ -35,9 +40,9 @@ dart run catalog_builder:build --apply-deletions <deletions.json>
   `index/index.json`, `sources/sources.lock.json`,
   `sources/pending-deletions.json`, `sources/editions.lock.json`, and
   `out/report.md`. `--limit` caps the number of translation builds in one run,
-  and the rest wait for the next run (commentaries and editions do not count
-  toward it); `--work` is the folder for downloaded archives and
-  built modules (default `out/work`).
+  and the rest wait for the next run (commentaries, editions and authors'
+  translations do not count toward it); `--work` is the folder for downloaded
+  archives and built modules (default `out/work`).
 - A run does not delete the release files that its new index no longer uses. It
   lists them in `sources/pending-deletions.json`, which is committed with the
   index. The next run deletes them at its start; by then the CDN of
@@ -69,9 +74,9 @@ dart run catalog_builder:build --apply-deletions <deletions.json>
   module takes four or five. Build the first, full catalog in runs of about
   `--limit 200`, an hour apart.
 - `--dry-run` publishes and deletes nothing and writes the same five files to
-  `out/dry-run/`. It still downloads from eBible.org and CrossWire, checks the
-  CrossWire archives against `sources/crosswire.lock.json`, and prints the
-  files a real run would delete and upload.
+  `out/dry-run/`. It still downloads from eBible.org, CrossWire and authors'
+  sites, checks the CrossWire archives against `sources/crosswire.lock.json`,
+  and prints the files a real run would delete and upload.
 - `--apply-deletions` deletes the files listed in a deletion list, for manual
   use: for example, `sources/pending-deletions.json` when no run is planned
   soon. Run it only when the pushed index has not used those files for at least
@@ -128,12 +133,12 @@ The builder also writes its version (`generator`, for example
 `catalog_builder 0.4.0`) into the index entry of each module it builds. The
 constant `builderVersion` grows in the same change that alters what the builder
 writes into a module, and the run itself rebuilds the modules built by another
-version: it queues them like `--rebuild-before` does, after explicit ids and new
-or updated translations, and within `--limit` and the deadline, so they never
-starve new work. Editions and commentaries of another version are rebuilt first,
-like a forced rebuild. The report says how many were rebuilt and how many are
-left ("Rebuild for catalog_builder 0.4.0: N rebuilt, M left"); run again to
-continue.
+version: it queues them like `--rebuild-before` does, after explicit ids and
+new or updated translations, and within `--limit` and the deadline, so they
+never starve new work. Editions, commentaries and authors' translations of
+another version are rebuilt first, like a forced rebuild. The report says how
+many were rebuilt and how many are left ("Rebuild for catalog_builder 0.4.0: N
+rebuilt, M left"); run again to continue.
 
 A rebuilt module is published as the next revision of its version: `2025-03-04`
 becomes `2025-03-04.1`, then `2025-03-04.2` (see "Versions" in `FORMAT.md`).
@@ -320,8 +325,8 @@ and built into a catalog module by the catalog run. It lives in
   such book or chapter, or a chapter scheme equal to the scheme of its book —
   fails the build.
 - `usfm/` holds the books, one USFM file each, ending in `.usfm` or `.sfm`;
-  other files there are not read. Besides standard USFM, a verse may carry
-  the user marker `\zvl` right after its number: `\v 24 \zvl а\zvl*` shows the
+  other files there are not read. Besides standard USFM, a verse may carry the
+  user marker `\zvl` right after its number: `\v 24 \zvl а\zvl*` shows the
   verse without its number and with *[а]* at its end, as the printed edition
   marks it; `\zvl\zvl*` shows neither (the `verse_labels` table of
   `FORMAT.md`). The verse keeps its number as its place. A number the edition
@@ -372,8 +377,8 @@ edition is rebuilt when its digest differs from the recorded one, when its
 index entry does not come from the edition yet, when its id is given to
 `--rebuild` (in the workflow, the `rebuild` input), or when it was built before
 `--rebuild-before`; otherwise its entry stays as it is. The version of the
-module is the date of the run. When the previous version has the same date or
-a later one, as after a second build on the same day, the version is the next
+module is the date of the run. When the previous version has the same date or a
+later one, as after a second build on the same day, the version is the next
 revision of the previous one (`.1`, `.2`…): it never goes back. The run date is
 later than the date of the eBible module it replaces, so the app offers the
 edition as an update to everyone who installed that module.
@@ -383,17 +388,93 @@ goes to `sources/pending-deletions.json`, and so does the saved eBible source
 copy with the same id, which leaves `sources/sources.lock.json`. An edition
 that fails to build is listed under "Failed" in the report; its index entry and
 its digest stay as they were, the next run tries again, and the run ends with
-exit code 3, so the workflow commits the index and then turns red with
-"Edition not built". The same goes for a
-folder of `editions/` that cannot be read (a broken `edition.json`, no `usfm/`
-or `spelling.tsv`), known by the `id` in its `edition.json` if that can be read
-and by the folder name otherwise, and for an id that two folders declare:
-neither of them is built. Such an id still keeps the eBible row out and is not
-withdrawn, and the rest of the run goes on. The report lists each built edition
-under "Editions" with the numbers `--edition` prints except the book counts:
-verses, words replaced, links, unresolved cross references, and numbering
-schemes. Its warnings go under it; an edition that was not built is listed
-there with the reasons.
+exit code 3, so the workflow commits the index and then turns red with "Edition
+not built". The same goes for a folder of `editions/` that cannot be read (a
+broken `edition.json`, no `usfm/` or `spelling.tsv`), known by the `id` in its
+`edition.json` if that can be read and by the folder name otherwise, and for an
+id that two folders declare: neither of them is built. Such an id still keeps
+the eBible row out and is not withdrawn, and the rest of the run goes on. The
+report lists each built edition under "Editions" with the numbers `--edition`
+prints except the book counts: verses, words replaced, links, unresolved cross
+references, and numbering schemes. Its warnings go under it; an edition that
+was not built is listed there with the reasons.
+
+## Translations from their authors
+
+Some translators publish and update their work on a site of their own. The
+catalog takes such a translation, with its author's consent, from there: the
+repository keeps only its settings, never its text, and does not correct it. A
+mistake in the text goes to the author, and the next catalog run picks up the
+corrected file.
+
+The settings are `authors/<id>.json`:
+
+- `id`, `abbreviation`, `name`, `citation`, `description`, `language`,
+  `languageName`, `languageNameEnglish`, `script`, `direction`, `license`,
+  `copyright`, `sourceUrl` (the page of the translation) and `archiveUrl` (the
+  `https` address of the file) are required. The `id` is the name of the file.
+- `counts` is how much markup the translation has: `headings`, `parts` (pieces
+  of a verse), `footnotes` and `strong` (Strong's numbers).
+- `books` lists every book: a book code of `FORMAT.md` → `scheme`, the
+  numbering scheme of the book; `chapters`, optional, the chapters that number
+  their verses unlike the book (`{"7": "rsc"}`); and `letters`, the number of
+  letters in the book. A book out of the book catalog (`H171`) takes only
+  `eng`.
+- `allowOlder`, optional, is the sha256 of an archive that may go out although
+  it is older than the published one (see below).
+
+An unknown or missing field, book or scheme, or a book written twice, makes
+the file unreadable.
+
+The archive is a ZIP of two SQLite files, `*.SQLite3` with the text and
+`*.commentaries.SQLite3` with the footnotes; a third file, a file written
+twice or a checksum that differs stops the build. The builder knows their markup:
+Strong's numbers after words, footnote marks, headings, and labels of the
+pieces of a verse (`(24a)`), which become `part` of `FORMAT.md`. Nothing is
+guessed: another tag, a number without a word, a footnote mark that differs
+from the list of footnotes, a book that is not in the settings or is missing
+from the archive stops the build. The written module is then read back and
+compared with the archive: the text, the numbers and the marks of every piece,
+every footnote and heading, the books and their schemes. Every place must open
+as itself in the app, a book must keep at least 90% of its `letters`, the
+whole translation at least 98% of the letters and 95% of each of its `counts`.
+
+To write or check the settings, build the module into a file; the command
+publishes nothing:
+
+```
+dart run catalog_builder:build --author <id> <archive.zip> <out.hb>
+```
+
+It prints the number of verses, of parts, headings, footnotes and Strong's
+numbers for `counts`, and of books, the sha256 and the last change of the archive, and the letters of
+each book for `letters`. A module that fails a check is not written: the
+command lists the reasons and exits with code 1.
+
+### Authors' translations in the catalog
+
+The catalog run builds them after the editions and the CrossWire commentaries,
+and they do not count toward `--limit`. Every run downloads the archive, up to
+three times when the site does not answer. The module is built when the digest
+of the settings and the archive differs from the recorded one, when its id is
+given to `--rebuild`, when it was built before `--rebuild-before`, or by
+another version of the builder; otherwise its entry stays as it is. The version
+is the date of the run or the next revision, as for an edition. The index entry
+has `source` `author`.
+
+The archive goes to `sources-<date>` as `<id>-<version>.zip` and is listed in
+`sources/sources.lock.json`; the module goes to `build-<date>`. The entry of
+the module in `sources/editions.lock.json` has the `digest`, the sha256 of the
+`archive`, the date of its last change (`revised`) and the archives the catalog
+has `replaced`. An archive that was replaced already, or whose last change is
+earlier than `revised`, is not an update: the author's site may have an old
+file back. It fails the build until its sha256 is in `allowOlder`.
+
+A translation that fails for any reason (the site, the archive, the settings,
+an upload, an id that an edition holds) keeps its previous entry, digest and
+saved copy. The report lists it with the reasons under "Authors", and the run
+ends with exit code 3: the workflow commits the index and then turns red with
+"Author module not built". To withdraw a translation, delete its settings file.
 
 ## License
 
@@ -406,7 +487,9 @@ The releases of this repository also republish files of others:
 - the `fonts` release holds Noto fonts, under the SIL Open Font License 1.1
   (OFL-1.1), which each font file carries;
 - the `sources-<date>` pre-releases hold the USFM archives of eBible.org as
-  they were downloaded, unchanged, under the terms of each translation;
+  they were downloaded, unchanged, under the terms of each translation, and the
+  archives of the translations in `authors/`, unchanged, under the license in
+  their settings;
 - the `commentaries` pre-release holds the archives described in "Commentaries
   from an archive". A module with `license` `unknown` has parts whose rights
   holders are not known; its description says where to write about them.

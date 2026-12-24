@@ -2,7 +2,13 @@ name: build
 
 on:
   schedule:
+    # 1-го числа — весь каталог.
     - cron: '0 3 1 * *'
+    # Раз в неделю между ними — без переводов eBible: ради новых версий
+    # переводов с сайтов авторов (authors/). Дни месяца, а не день недели:
+    # две сборки в один день удалили бы файлы, на которые ещё ссылается
+    # указатель в кэше приложения. Строку сравнивает шаг «Build the catalog».
+    - cron: '0 3 8,15,22,29 * *'
   workflow_dispatch:
     inputs:
       limit:
@@ -11,8 +17,8 @@ on:
         default: ''
       rebuild:
         description: >-
-          Module ids (translations, editions or crosswire-<module>) to rebuild
-          as a new revision, separated by spaces or commas
+          Module ids (translations, editions, authors' translations or
+          crosswire-<module>) to rebuild as a new revision, separated by spaces or commas
         required: false
         default: ''
       rebuild_before:
@@ -55,18 +61,22 @@ jobs:
       #
       # Код 3: указатель, список исходников и отчёт записаны, но прогон
       # должен покраснеть: сборка отказалась от массового отзыва (все
-      # модули остались), не собрала id из rebuild или издание из editions/
-      # (его прежняя запись осталась). Такой прогон коммитится как обычно,
+      # модули остались), не собрала id из rebuild, издание из editions/
+      # или модуль автора из authors/ (прежняя запись осталась). Такой прогон коммитится как обычно,
       # а падает последний шаг, «Fail the run».
       - name: Build the catalog
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
           LIMIT: ${{ inputs.limit }}
           REBUILD: ${{ inputs.rebuild }}
           REBUILD_BEFORE: ${{ inputs.rebuild_before }}
           ALLOW_MASS_WITHDRAWAL: ${{ inputs.allow_mass_withdrawal }}
         run: |
+          if [ "$SCHEDULE" = '0 3 8,15,22,29 * *' ]; then
+            LIMIT=0
+          fi
           args=(--limit "$LIMIT" --deadline 300)
           read -ra ids <<< "${REBUILD//,/ }"
           for id in "${ids[@]}"; do
@@ -115,7 +125,8 @@ jobs:
         if: always() && steps.build.outputs.red == 'true'
         run: |
           grep -o -e 'Withdrawal refused: [^*]*' -e 'Rebuild not done: [^*]*' \
-            -e 'Edition not built: [^*]*' out/report.md > reasons.txt || true
+            -e 'Edition not built: [^*]*' -e 'Author module not built: [^*]*' \
+            out/report.md > reasons.txt || true
           if [ ! -s reasons.txt ]; then
             echo 'The build asked to fail the run; see the report.' > reasons.txt
           fi

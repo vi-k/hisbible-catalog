@@ -97,6 +97,7 @@ void main() {
     Set<String> rebuild = const {},
     String? generator,
     List<Edition> editions = const [],
+    Map<String, String> brokenAuthors = const {},
   }) async {
     final previous =
         read('index/index.json', CatalogIndex.parse) ?? CatalogIndex.empty();
@@ -107,6 +108,7 @@ void main() {
       lock: const SourcesLock({}),
       pending: read(pendingDeletionsPath, parseDeletions) ?? const [],
       editions: editions,
+      brokenAuthors: brokenAuthors,
       editionDigests: read(editionsLockPath, parseEditionsLock) ?? const {},
       commentaries:
           read(commentariesLockPath, parseCommentariesLock) ?? const {},
@@ -303,6 +305,16 @@ void main() {
 
       publisher.releases['commentaries']!['$_id-2026-12-25.zip'] = next;
       expect(entry(await run(26)).version, '2026-12-25');
+    });
+
+    test('an id of an author stays with the commentary', () async {
+      await publish(commentaryZip({'MRK': _mark}));
+
+      final result = await run(24, brokenAuthors: {_id: 'not read'});
+
+      expect(entry(result).source, 'commentary');
+      expect(result.report.failed[_id]!.single, contains('a commentary'));
+      expect(result.authorLocks, isEmpty);
     });
 
     test('an archive in use is not deleted', () async {

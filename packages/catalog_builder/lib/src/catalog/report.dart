@@ -29,6 +29,8 @@ final class BuildReport {
     this.commentaries = const {},
     this.editions = const {},
     this.editionsFailed = const [],
+    this.authors = const {},
+    this.authorsFailed = const [],
   });
 
   /// Дата прогона, `YYYY-MM-DD`.
@@ -120,6 +122,19 @@ final class BuildReport {
       : 'Edition not built: ${editionsFailed.join(', ')}. The previous '
             'entry stays; the reasons are under Editions';
 
+  /// Собранные модули авторов: id → строка итога; несобранный — с причинами.
+  final Map<String, ({String summary, List<String> warnings})> authors;
+
+  /// Id модулей авторов, которые прогон не собрал: их прежняя запись
+  /// осталась, а прогон должен покраснеть.
+  final List<String> authorsFailed;
+
+  /// Что сказать о [authorsFailed], или `null`, если не собраны все.
+  String? get authorProblem => authorsFailed.isEmpty
+      ? null
+      : 'Author module not built: ${authorsFailed.join(', ')}. The previous '
+            'entry stays; the reasons are under Authors';
+
   /// Что сказать о [rebuildMissed], или `null`, если пересобраны все.
   String? get rebuildProblem => rebuildMissed.isEmpty
       ? null
@@ -169,6 +184,7 @@ final class BuildReport {
       ?withdrawalRefused,
       ?rebuildProblem,
       ?editionProblem,
+      ?authorProblem,
     ]) {
       out
         ..writeln()
@@ -210,13 +226,19 @@ final class BuildReport {
       for (final id in commentaries.keys.toList()..sort())
         '`$id`: ${commentaries[id]}',
     ]);
-    if (editions.isNotEmpty) {
+    for (final (title, modules) in [
+      ('Editions', editions),
+      ('Authors', authors),
+    ]) {
+      if (modules.isEmpty) {
+        continue;
+      }
       out
         ..writeln()
-        ..writeln('## Editions')
+        ..writeln('## $title')
         ..writeln();
-      for (final id in editions.keys.toList()..sort()) {
-        final (:summary, :warnings) = editions[id]!;
+      for (final id in modules.keys.toList()..sort()) {
+        final (:summary, :warnings) = modules[id]!;
         out.writeln('- `$id`: $summary');
         for (final warning in warnings) {
           out.writeln('  - ${_escaped(warning)}');
