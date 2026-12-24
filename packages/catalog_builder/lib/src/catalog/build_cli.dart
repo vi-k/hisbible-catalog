@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:catalog_builder/src/author/author_archive.dart';
+import 'package:catalog_builder/src/author/author_build.dart';
+import 'package:catalog_builder/src/author/author_source.dart';
 import 'package:catalog_builder/src/build/module_build.dart';
 import 'package:catalog_builder/src/catalog/catalog_index.dart';
 import 'package:catalog_builder/src/catalog/catalog_run.dart';
@@ -27,7 +30,7 @@ import 'package:path/path.dart' as p;
 /// 0 — готово, 1 — не собрано или не всё удалено,
 /// [redRunExitCode] — прогон записал свои файлы, но должен покраснеть
 /// (отказ от массового отзыва, несобранный `--rebuild`, несобранное
-/// издание), 64 — неверные аргументы.
+/// издание или модуль автора), 64 — неверные аргументы.
 Future<int> runBuildCli(
   List<String> args, {
   StringSink? out,
@@ -46,17 +49,18 @@ Uri? csvAddress(String csv) {
 
 /// Код выхода прогона, который записал указатель, список исходников
 /// и отчёт, но должен покраснеть: отказался от массового отзыва,
-/// не собрал id из `--rebuild` или издание. Сборка `build` коммитит
-/// записанное и только потом падает с причинами из отчёта.
+/// не собрал id из `--rebuild`, издание или модуль автора. Сборка `build`
+/// коммитит записанное и только потом падает с причинами из отчёта.
 const int redRunExitCode = 3;
 
 /// Код выхода прогона каталога, который дошёл до отчёта [report]: 0 или
 /// [redRunExitCode], если прогон отказался от массового отзыва, не собрал
-/// id из `--rebuild` или не собрал издание.
+/// id из `--rebuild`, не собрал издание или модуль автора.
 int catalogExitCode(BuildReport report) =>
     report.withdrawalRefused == null &&
         report.rebuildMissed.isEmpty &&
-        report.editionsFailed.isEmpty
+        report.editionsFailed.isEmpty &&
+        report.authorsFailed.isEmpty
     ? 0
     : redRunExitCode;
 
@@ -73,7 +77,8 @@ const _usage =
     '[--accept-new-source]\n'
     '  dart run catalog_builder:build --crosswire <module> <out.hb> '
     '[--accept-new-source]\n'
-    '  dart run catalog_builder:build --edition <dir> <out.hb>';
+    '  dart run catalog_builder:build --edition <dir> <out.hb>\n'
+    '  dart run catalog_builder:build --author <id> <zip> <out.hb>';
 
 const _defaultCsv = 'https://ebible.org/Scriptures/translations.csv';
 
@@ -92,6 +97,15 @@ const crosswireOutKey = '--crosswire <out.hb>';
 /// `--edition <dir> <out.hb>` — путь модуля; первое лежит под `--edition`.
 const editionOutKey = '--edition <out.hb>';
 
+/// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
+/// `--author <id> <zip> <out.hb>` — путь архива автора; первое лежит под
+/// `--author`.
+const authorZipKey = '--author <zip>';
+
+/// Ключ в `options`, под которым [parseCliOptions] кладёт третье значение
+/// `--author <id> <zip> <out.hb>` — путь модуля.
+const authorOutKey = '--author <out.hb>';
+
 /// Разобранные аргументы сборки: ключи со значениями и флаги в
 /// `options`, id из повторяемого ключа `--rebuild` в `rebuild`.
 typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
@@ -99,7 +113,9 @@ typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
 /// Разбирает аргументы [args] сборки: ключи со значениями, флаги
 /// `--dry-run`, `--allow-mass-withdrawal` и `--accept-new-source` (значение —
 /// пустая строка), повторяемый `--rebuild <id>`, `--crosswire` и `--edition`
-/// с двумя значениями (второе — под [crosswireOutKey] и [editionOutKey]);
+/// с двумя значениями (второе — под [crosswireOutKey] и [editionOutKey]),
+/// `--author` с тремя (второе и третье — под [authorZipKey]
+/// и [authorOutKey]);
 /// незнакомый ключ, ключ без значения, повтор другого ключа, id `--rebuild`
 /// не по [translationIdPattern] или `--rebuild-before` не датой `YYYY-MM-DD` —
 /// `null`.
@@ -129,6 +145,10 @@ CliOptions? parseCliOptions(List<String> args) {
     } else if (key == '--edition' && i + 2 < args.length) {
       options[key] = args[++i];
       options[editionOutKey] = args[++i];
+    } else if (key == '--author' && i + 3 < args.length) {
+      options[key] = args[++i];
+      options[authorZipKey] = args[++i];
+      options[authorOutKey] = args[++i];
     } else if (key == '--rebuild' && i + 1 < args.length) {
       final id = args[++i];
       if (!translationIdPattern.hasMatch(id)) {
@@ -185,6 +205,12 @@ final class _Cli {
     if (edition != null) {
       return rebuild.isEmpty && options.length == 2
           ? _edition(edition, options[editionOutKey]!)
+          : _badArguments();
+    }
+    final author = options['--author'];
+    if (author != null) {
+      return rebuild.isEmpty && options.length == 3
+          ? _author(author, options[authorZipKey]!, options[authorOutKey]!)
           : _badArguments();
     }
     final crossWire = options['--crosswire'];
@@ -302,6 +328,40 @@ final class _Cli {
     }
   }
 
+  // Модуль автора [id] из его архива [zip] в [outPath]: ничего
+  // не выкладывает. Числа букв книг — для `letters` файла настроек.
+  int _author(String id, String zip, String outPath) {
+    final now = DateTime.now().toUtc();
+    try {
+      final archive = AuthorArchive.read(File(zip).readAsBytesSync());
+      final outcome = buildAuthor(
+        readAuthorSource(
+          File(p.join(Directory.current.path, authorsDir, '$id.json')),
+        ),
+        archive,
+        outPath,
+        version: isoDate(now),
+        now: now,
+      );
+      _out
+        ..writeln(outcome.summary)
+        ..writeln('archive ${archive.sha256}, revised ${archive.revised}');
+      for (final MapEntry(:key, :value) in outcome.letters.entries) {
+        _out.writeln('$key: letters $value');
+      }
+
+      return 0;
+    } on FormatException catch (e) {
+      _err.writeln('author module not built: ${e.message}');
+
+      return 1;
+    } on FileSystemException catch (e) {
+      _err.writeln('author module not built: $e');
+
+      return 1;
+    }
+  }
+
   // Модуль толкований CrossWire [module] в [outPath].
   Future<int> _crossWire(
     String module,
@@ -344,6 +404,7 @@ final class _Cli {
       final translations = parseTranslationsCsv(await _readCsv(csv, fetcher));
       final publisher = dryRun ? DryRunPublisher() : GhPublisher();
       final editions = scanEditions(Directory.current);
+      final authors = scanAuthors(Directory.current);
       final result = await runCatalogBuild(
         translations: translations,
         previous:
@@ -365,6 +426,11 @@ final class _Cli {
         brokenEditions: editions.broken,
         editionDigests:
             _readJson(editionsLockPath, parseEditionsLock) ?? const {},
+        // Модули авторов — настройки `authors/<id>.json`, отпечатки —
+        // в том же файле, что у изданий.
+        authors: authors.authors,
+        brokenAuthors: authors.broken,
+        authorLocks: _readJson(editionsLockPath, parseAuthorLocks) ?? const {},
         fetcher: fetcher,
         publisher: publisher,
         work: Directory(work)..createSync(recursive: true),
@@ -387,8 +453,12 @@ final class _Cli {
         p.join(out, 'report.md'): result.report.toMarkdown(),
         dryRun ? p.join(out, 'pending-deletions.json') : pendingDeletionsPath:
             deletionsToJson(result.deletions),
-        dryRun ? p.join(out, 'editions.lock.json') : editionsLockPath:
-            editionsLockToJson(result.editionDigests),
+        dryRun
+            ? p.join(out, 'editions.lock.json')
+            : editionsLockPath: editionsLockToJson(
+          result.editionDigests,
+          authors: result.authorLocks,
+        ),
       };
       for (final MapEntry(:key, :value) in written.entries) {
         File(key)
@@ -422,6 +492,7 @@ final class _Cli {
         ?report.withdrawalRefused,
         ?report.rebuildProblem,
         ?report.editionProblem,
+        ?report.authorProblem,
       ]) {
         _err.writeln(line);
       }

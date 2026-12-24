@@ -154,11 +154,33 @@ Notes:
   comes from another scheme the schemes of the chapters are tried first, in the
   order of the chapters, and the place goes where the first of them puts it
   into a chapter of that scheme; when none does, it goes by the scheme of the
-  book. Chapter schemes are set by hand: a reader does not guess them from the
-  lengths of chapters. A reader skips a row with a scheme it does not know, of
+  book. Chapter schemes are set by hand; a reader adds its own only in the cases
+  of the next item. A reader skips a row with a scheme it does not know, of
   a book not in `books`, of a chapter without verses, or with the scheme of its
   book. A reader of an earlier version ignores the table and reads the whole
   book by its scheme.
+- Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
+  last verses of chapters (`readingChapterSchemes`), unless `chapter_schemes`
+  names one. The file does not change.
+  - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
+    `org`: Daniel 5:31 is 6:1 there.
+  - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
+    60 and 48 verses, is `org`: only the Synodal divides 8:21–31 its own way.
+  - A Bible whose Exodus 37, 38 and 39 end at verses 21, 27 and 23 is a
+    Septuagint. Exodus 36–40, Numbers 1 and 26, 1 Kings 7, 11, 20 and 21 and
+    some other chapters stand there in the Greek order; they get `greek` or
+    `greekalt`, two schemes of `hisbible_format` whose tables
+    (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
+    never stand in a file: a writer refuses them, and a reader takes them there
+    for a scheme it does not know.
+  - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
+    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text of
+    any of these odes stands before the start of its song, the book counts from
+    one, and all seven are `lxx`.
+- The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
+  that lands in a chapter of `LJE` with a scheme of its own is looked for by the
+  schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
+  `LJE` at once.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader
@@ -363,9 +385,9 @@ The first five keys are required.
 | `license` | `PD`; any Creative Commons license as its SPDX-style id `CC-<terms>-<version>`, such as `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-ND-4.0`, `CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0` or `CC-BY-NC-ND-4.0`; `redistributable` (the source allows redistribution without naming a license), `unknown` (a user's own file); `unknown` if absent. CC0 and the Public Domain Mark are written `PD`. A jurisdiction port of a Creative Commons license is written without the jurisdiction: `by-nc/2.5/in` is `CC-BY-NC-2.5` |
 | `copyright` | rights holder and copyright notice as given by the source |
 | `description` | description of the module as given by its source |
-| `source` | where the module comes from: `ebible:<translationId>` for a translation from eBible.org, `crosswire:<module>` for a module of CrossWire (`crosswire:Clarke`), `edition:<id>` for an edition kept in the catalog repository (`edition:russyn`); other sources may use their own value |
+| `source` | where the module comes from: `ebible:<translationId>` for a translation from eBible.org, `crosswire:<module>` for a module of CrossWire (`crosswire:Clarke`), `edition:<id>` for an edition kept in the catalog repository (`edition:russyn`), `author:<id>` for a translation its author publishes on a site of their own (`author:vinokurov-lxx`); other sources may use their own value |
 | `source_url` | page of the source |
-| `version` | module version, see "Versions": `YYYY-MM-DD`, for catalog modules the eBible.org `UpdateDate`, for a CrossWire module its `SwordVersionDate`, or for an edition the date of the catalog run, optionally followed by a revision `.N` |
+| `version` | module version, see "Versions": `YYYY-MM-DD`, for catalog modules the eBible.org `UpdateDate`, for a CrossWire module its `SwordVersionDate`, or for an edition or an author's translation the date of the catalog run, optionally followed by a revision `.N` |
 | `created` | date the file was written, `YYYY-MM-DD` |
 | `catalog`, `catalog_id` | the catalog and the module id in it; absent in a user's own files |
 | `chapter_word`, `chapter_word_psalms` | the module's words for "Chapter" and "Psalm" |
@@ -541,17 +563,18 @@ only from the releases of this repository: a `url` that does not start with
 - `moduleFormat` is the file format version of the module. A client hides
   modules with a `moduleFormat` newer than it knows and modules of an unknown
   `type`. Unknown fields are skipped.
-- `type` is `bible` for the translations of eBible.org and the editions of this
-  repository, and `commentaries` for the commentaries converted from CrossWire.
-  A commentaries entry has the same fields; its `id` is
-  `crosswire-<module in lowercase>` (`crosswire-kd`), so it never meets a
-  `translationId` of eBible.org.
+- `type` is `bible` for the translations of eBible.org, the editions of this
+  repository and the translations taken from their authors, and `commentaries`
+  for the commentaries converted from CrossWire. A commentaries entry has the
+  same fields; its `id` is `crosswire-<module in lowercase>` (`crosswire-kd`),
+  so it never meets a `translationId` of eBible.org.
 - `source` says where the module comes from: `ebible` for a translation of
   eBible.org, `crosswire` for commentaries converted from CrossWire, `edition`
   for an edition kept as USFM in this repository (`editions/<id>/`, see
-  `README.md`). The builder always writes it. An entry without it comes from an
-  index written before the field: it is `crosswire` when its `id` starts with
-  `crosswire-` and `ebible` otherwise.
+  `README.md`), `author` for a translation taken from its author's site
+  (`authors/<id>.json`, see `README.md`). The builder always writes it. An entry
+  without it comes from an index written before the field: it is `crosswire`
+  when its `id` starts with `crosswire-` and `ebible` otherwise.
 - `books` counts the books of the Old Testament, the New Testament, and the
   deuterocanon; for commentaries, the books that have comments or articles.
   `size` and `sha256` describe the file at `url`. `sha256` is 64 lowercase hex

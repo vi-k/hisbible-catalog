@@ -34,6 +34,40 @@ void main() {
     expect(parseCliOptions(['--edition', 'editions/russyn']), isNull);
   });
 
+  test('--author takes an id, an archive and an output path', () {
+    expect(parseCliOptions(['--author', 'lxx', 'a.zip', 'out.hb'])?.options, {
+      '--author': 'lxx',
+      authorZipKey: 'a.zip',
+      authorOutKey: 'out.hb',
+    });
+    expect(parseCliOptions(['--author', 'lxx', 'a.zip']), isNull);
+  });
+
+  test('--author that cannot read the archive is not built', () async {
+    final err = StringBuffer();
+    final missing = p.join(Directory.systemTemp.path, 'no-such-archive.zip');
+
+    final code = await runBuildCli([
+      '--author',
+      'lxx',
+      missing,
+      'out.hb',
+    ], err: err);
+
+    expect(code, 1);
+    expect(err.toString(), contains('author module not built'));
+    expect(
+      await runBuildCli([
+        '--author',
+        'lxx',
+        missing,
+        'out.hb',
+        '--dry-run',
+      ], err: err),
+      64,
+    );
+  });
+
   test('--rebuild repeats and takes only translation ids', () {
     final parsed = parseCliOptions([
       '--rebuild',
