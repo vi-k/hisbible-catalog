@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:catalog_builder/catalog_builder.dart';
@@ -143,7 +144,9 @@ CREATE TABLE commentaries (book_number NUMERIC, chapter_number_from NUMERIC, ver
       archive.add(ArchiveFile.bytes(key, value));
     }
 
-    return ZipEncoder().encodeBytes(archive);
+    // Время файлов — одно и то же: иначе два одинаковых архива, созданных
+    // в разные две секунды, получили бы разные отпечатки.
+    return ZipEncoder().encodeBytes(archive, modified: DateTime(2026, 12, 23));
   } finally {
     dir.deleteSync(recursive: true);
   }
@@ -165,6 +168,12 @@ Map<String, Object?> authorJson() => {
   'copyright': '(c) Автор',
   'sourceUrl': 'https://example.org/author/',
   'archiveUrl': authorArchive,
+  'counts': <String, Object?>{
+    'headings': 3,
+    'parts': 2,
+    'footnotes': 2,
+    'strong': 11,
+  },
   'books': <String, Object?>{
     'GEN': <String, Object?>{'scheme': 'rsc', 'letters': 62},
     'H341': <String, Object?>{'scheme': 'eng', 'letters': 10},
@@ -179,3 +188,59 @@ File writeAuthor(
 }) => File(p.join(root.path, authorsDir, '$name.json'))
   ..createSync(recursive: true)
   ..writeAsStringSync(jsonEncode(json));
+
+/// Склеивает архивы [zips] в один, где их файлы идут подряд, а одинаковые
+/// имена повторяются: `ZipEncoder` такого не пишет.
+List<int> joinZips(List<List<int>> zips) {
+  final data = BytesBuilder();
+  final directory = BytesBuilder();
+  var entries = 0;
+  for (final zip in zips) {
+    final view = ByteData.sublistView(Uint8List.fromList(zip));
+    // Конец оглавления без комментария — последние 22 байта.
+    final end = zip.length - 22;
+    final size = view.getUint32(end + 12, Endian.little);
+    final start = view.getUint32(end + 16, Endian.little);
+    var at = start;
+    while (at < start + size) {
+      final length =
+          46 +
+          view.getUint16(at + 28, Endian.little) +
+          view.getUint16(at + 30, Endian.little) +
+          view.getUint16(at + 32, Endian.little);
+      view.setUint32(
+        at + 42,
+        view.getUint32(at + 42, Endian.little) + data.length,
+        Endian.little,
+      );
+      entries++;
+      at += length;
+    }
+    directory.add(Uint8List.sublistView(view, start, start + size));
+    data.add(zip.sublist(0, start));
+  }
+  final end = ByteData(22)
+    ..setUint32(0, 0x06054b50, Endian.little)
+    ..setUint16(8, entries, Endian.little)
+    ..setUint16(10, entries, Endian.little)
+    ..setUint32(12, directory.length, Endian.little)
+    ..setUint32(16, data.length, Endian.little);
+
+  return [
+    ...data.takeBytes(),
+    ...directory.takeBytes(),
+    ...Uint8List.sublistView(end),
+  ];
+}
+
+/// Портит архив [zip]: в оглавлении и в заголовке первого файла стоит чужая
+/// контрольная сумма, а сам файл читается.
+List<int> withWrongChecksum(List<int> zip) {
+  final bytes = Uint8List.fromList(zip);
+  final view = ByteData.sublistView(bytes);
+  final directory = view.getUint32(bytes.length - 6, Endian.little);
+  bytes[14] ^= 0xff;
+  bytes[directory + 16] ^= 0xff;
+
+  return bytes;
+}

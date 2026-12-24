@@ -40,6 +40,12 @@ void main() {
     expect(source.sourceUrl, 'https://example.org/author/');
     expect(source.archiveUrl, Uri.parse(authorArchive));
     expect(source.allowOlder, 'a' * 64);
+    expect(source.counts, {
+      'headings': 3,
+      'parts': 2,
+      'footnotes': 2,
+      'strong': 11,
+    });
     expect(source.books.keys, [10, 341, 230]);
     expect(source.books[10]!.scheme, VerseScheme.rsc);
     expect(source.books[10]!.letters, 62);
@@ -64,6 +70,19 @@ void main() {
     'allowOlder that is not a sha256': (
       (j) => j['allowOlder'] = 'yes',
       'allowOlder',
+    ),
+    'no counts': ((j) => j.remove('counts'), 'counts'),
+    'a missing count': (
+      (j) => (j['counts']! as Map).remove('footnotes'),
+      'counts: footnotes null',
+    ),
+    'a count that is not a number': (
+      (j) => (j['counts']! as Map)['strong'] = '13',
+      'counts: strong 13',
+    ),
+    'an unknown count': (
+      (j) => (j['counts']! as Map)['verses'] = 4,
+      'counts: unknown fields: verses',
     ),
     'no books': ((j) => j['books'] = <String, Object?>{}, 'books'),
     'an unknown book': (
@@ -112,6 +131,27 @@ void main() {
       );
     });
   }
+
+  test('refuses a book written twice', () {
+    final file = writeAuthor(root, authorJson());
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceFirst(
+        '"H341":',
+        '"GEN" : {"scheme":"eng","letters":62},"H341":',
+      ),
+    );
+
+    expect(
+      () => readAuthorSource(file),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          '$authorId.json: books: GEN is there twice',
+        ),
+      ),
+    );
+  });
 
   test('scan keeps a broken file apart from the good ones', () {
     writeAuthor(root, authorJson());

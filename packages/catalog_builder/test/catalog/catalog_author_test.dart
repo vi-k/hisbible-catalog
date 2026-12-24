@@ -100,6 +100,7 @@ void main() {
     DateTime? now,
     List<EbibleTranslation> translations = const [],
     Map<String, String> brokenEditions = const {},
+    Map<String, String> editionDigests = const {},
     int? limit,
     Set<String> rebuild = const {},
     String? rebuildBefore,
@@ -113,6 +114,7 @@ void main() {
       lock: after?.lock ?? const SourcesLock({}),
       pending: after?.deletions ?? const [],
       brokenEditions: brokenEditions,
+      editionDigests: editionDigests,
       authors: scan.authors,
       brokenAuthors: scan.broken,
       authorLocks: after?.authorLocks ?? const {},
@@ -435,6 +437,37 @@ void main() {
       contains('belongs to an edition'),
     );
     expect(second.report.built, isEmpty);
+    expect(second.authorLocks[authorId], same(first.authorLocks[authorId]));
+  });
+
+  test('an id conflict does not let an older archive out', () async {
+    final first = await run();
+    site(changed());
+    final second = await run(after: first, now: later);
+    final third = await run(
+      after: second,
+      now: later,
+      brokenEditions: const {authorId: 'broken'},
+    );
+    site(authorZip());
+
+    final fourth = await run(after: third, now: later);
+
+    expectKept(fourth, second, 'was already replaced');
+  });
+
+  test('the digest of a built edition keeps its place in the lock', () async {
+    final first = await run();
+
+    final second = await run(
+      after: first,
+      now: later,
+      brokenEditions: const {authorId: 'broken'},
+      editionDigests: const {authorId: 'digest'},
+    );
+
+    expect(second.authorLocks, isEmpty);
+    expect(second.editionDigests, {authorId: 'digest'});
   });
 
   test('a module without its settings is withdrawn', () async {

@@ -52,6 +52,7 @@ final class AuthorSource {
     required this.copyright,
     required this.sourceUrl,
     required this.archiveUrl,
+    required this.counts,
     required this.books,
     required this.settingsSha256,
     this.allowOlder,
@@ -99,6 +100,11 @@ final class AuthorSource {
   /// Адрес архива на сайте автора.
   final Uri archiveUrl;
 
+  /// Сколько в переводе было разметки, когда писали настройки, по именам
+  /// [authorCountNames]: перевод, где её стало заметно меньше,
+  /// не выпускается.
+  final Map<String, int> counts;
+
   /// Книги перевода: номер книги справочника → книга.
   final Map<int, AuthorBook> books;
 
@@ -134,20 +140,27 @@ final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 // Номер главы в `chapters`: без нулей впереди и знака.
 final _chapterNumber = RegExp(r'^[1-9][0-9]*$');
 
+/// Поля объекта `counts` настроек: заголовки, части стихов, сноски и номера
+/// Стронга.
+const authorCountNames = {'headings', 'parts', 'footnotes', 'strong'};
+
 /// Читает настройки модуля автора из [file].
 ///
 /// Нужны все поля, кроме `allowOlder`; `id` — по имени файла, `archiveUrl` —
-/// адрес https. `books` — объект: код книги → `scheme`, `letters`
+/// адрес https. `counts` — объект с числами [authorCountNames]. `books` —
+/// объект: код книги → `scheme`, `letters`
 /// и необязательный `chapters` (номер главы → схема). Незнакомое поле,
-/// незнакомая книга или схема — [FormatException].
+/// незнакомая или повторённая книга, незнакомая схема — [FormatException].
 AuthorSource readAuthorSource(File file) {
   final bytes = file.readAsBytesSync();
   Never fail(String problem) =>
       throw FormatException('${p.basename(file.path)}: $problem');
 
+  final String text;
   final Object? decoded;
   try {
-    decoded = jsonDecode(utf8.decode(bytes));
+    text = utf8.decode(bytes);
+    decoded = jsonDecode(text);
   } on FormatException catch (e) {
     fail(e.message);
   }
@@ -157,6 +170,7 @@ AuthorSource readAuthorSource(File file) {
   final json = decoded;
   final unknown = json.keys.toSet().difference({
     ..._textFields,
+    'counts',
     'books',
     'allowOlder',
   });
@@ -210,15 +224,39 @@ AuthorSource readAuthorSource(File file) {
     copyright: field('copyright'),
     sourceUrl: field('sourceUrl'),
     archiveUrl: archiveUrl,
-    books: _readBooks(json['books'], fail),
+    counts: _readCounts(json['counts'], fail),
+    books: _readBooks(json['books'], text, fail),
     settingsSha256: crypto.sha256.convert(bytes).toString(),
     allowOlder: allowOlder as String?,
   );
 }
 
-// Книги из поля `books` ([value]); о непонятном говорит [fail].
+// Числа из поля `counts` ([value]); о непонятном говорит [fail].
+Map<String, int> _readCounts(
+  Object? value,
+  Never Function(String problem) fail,
+) {
+  if (value is! Map<String, Object?>) {
+    fail('counts is not an object');
+  }
+  final unknown = value.keys.toSet().difference(authorCountNames);
+  if (unknown.isNotEmpty) {
+    fail('counts: unknown fields: ${unknown.join(', ')}');
+  }
+
+  return Map.unmodifiable({
+    for (final name in authorCountNames)
+      name: switch (value[name]) {
+        final int count when count >= 0 => count,
+        final other => fail('counts: $name $other is not a number'),
+      },
+  });
+}
+
+// Книги из поля `books` ([value]) файла [text]; о непонятном говорит [fail].
 Map<int, AuthorBook> _readBooks(
   Object? value,
+  String text,
   Never Function(String problem) fail,
 ) {
   if (value is! Map<String, Object?> || value.isEmpty) {
@@ -233,6 +271,10 @@ Map<int, AuthorBook> _readBooks(
     final number = BookCatalog.numberOfCode(code);
     if (number == null || BookCatalog.codeOf(number) != code) {
       fail('books: $code is not a book code');
+    }
+    // Из повторённых ключей `jsonDecode` молча оставляет последний.
+    if (RegExp('"$code"\\s*:').allMatches(text).length > 1) {
+      fail('books: $code is there twice');
     }
     if (json is! Map<String, Object?>) {
       fail('books: $code is not an object');

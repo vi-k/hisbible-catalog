@@ -13,6 +13,7 @@
   "copyright": "(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0",
   "sourceUrl": "https://www.bible.in.ua/underl/",
   "archiveUrl": "https://www.bible.in.ua/underl/modules/mybible/VinLXX%2B.zip",
+  "counts": {"headings": 3100, "parts": 234, "footnotes": 9981, "strong": 490554},
   "books": {
     "GEN": {"scheme": "rsc", "letters": 129146},
     "EXO": {"scheme": "lxx", "chapters": {"7": "rsc", "8": "rsc", "21": "eng", "22": "rsc"}, "letters": 103890},

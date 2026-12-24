@@ -15,6 +15,10 @@ const authorBookLettersPercent = 90;
 /// Меньше такой доли букв всего перевода — перевод потерял текст.
 const authorLettersPercent = 98;
 
+/// Меньше такой доли заголовков, частей стихов, сносок или номеров Стронга,
+/// в процентах от `counts` настроек, — перевод потерял разметку.
+const authorCountsPercent = 95;
+
 // Сколько причин отказа называет сборка.
 const _shownReasons = 20;
 
@@ -538,6 +542,12 @@ AuthorOutcome? _check(
       }
     }
     _checkLetters(source, letters, reasons);
+    _checkCounts(source, {
+      'headings': headings,
+      'parts': parts,
+      'footnotes': footnotes,
+      'strong': strongNumbers,
+    }, reasons);
     var ot = 0;
     var nt = 0;
     var dc = 0;
@@ -622,5 +632,20 @@ void _checkLetters(
   }
   if (total * 100 < expectedTotal * authorLettersPercent) {
     reasons.add('$total letters in the translation, $expectedTotal before');
+  }
+}
+
+// Разметка, которой в переводе заметно меньше, чем в настройках: сверка
+// модуля с архивом этого не видит, потому что пропажа уже в архиве.
+void _checkCounts(
+  AuthorSource source,
+  Map<String, int> counts,
+  _Reasons reasons,
+) {
+  for (final MapEntry(key: name, value: expected) in source.counts.entries) {
+    final actual = counts[name]!;
+    if (actual * 100 < expected * authorCountsPercent) {
+      reasons.add('$actual $name in the translation, $expected before');
+    }
   }
 }

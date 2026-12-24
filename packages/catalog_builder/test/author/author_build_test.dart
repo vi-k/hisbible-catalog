@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:catalog_builder/catalog_builder.dart';
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:path/path.dart' as p;
@@ -150,6 +151,17 @@ void main() {
       ),
       'readme.txt',
     ),
+    'an archive with the same file twice': (
+      () => joinZips([
+        authorZip(),
+        authorZip(without: {'LXX.commentaries.SQLite3'}),
+      ]),
+      'LXX.SQLite3, LXX.SQLite3',
+    ),
+    'an archive with a wrong checksum': (
+      () => withWrongChecksum(authorZip()),
+      'LXX.SQLite3 is damaged',
+    ),
     'a file that is not a database': (
       () => authorZip(
         without: {'LXX.SQLite3'},
@@ -201,6 +213,17 @@ void main() {
       expect(() => AuthorArchive.read(zip()), refuses(contains(reason)));
     });
   }
+
+  // Отпечаток архива держит защиту от прежних версий: тест, который берёт
+  // «тот же» архив дважды, не должен зависеть от часов.
+  test('the archive of the tests is the same whenever it is made', () {
+    final files = ZipDecoder().decodeBytes(authorZip());
+
+    expect(
+      {for (final file in files) file.lastModDateTime},
+      {DateTime.utc(2026, 12, 23)},
+    );
+  });
 
   test('reads the hash of the archive and the last date of its history', () {
     final archive = AuthorArchive.read(authorZip());
@@ -291,6 +314,52 @@ void main() {
     });
   }
 
+  final losses = <String, (List<int> Function(), String)>{
+    'footnotes': (
+      () => authorZip(
+        verses: [
+          for (final (book, chapter, verse, text) in defaultVerses)
+            (book, chapter, verse, text.replaceAll('<f>[1]</f>', '')),
+        ],
+        notes: const [],
+      ),
+      '0 footnotes in the translation, 2 before',
+    ),
+    'strong': (
+      () => authorZip(
+        verses: [
+          for (final (book, chapter, verse, text) in defaultVerses)
+            (book, chapter, verse, text.replaceAll(RegExp('<S>.*?</S>'), '')),
+        ],
+      ),
+      '0 strong in the translation, 11 before',
+    ),
+    'headings': (
+      () => authorZip(stories: const []),
+      '1 headings in the translation, 3 before',
+    ),
+    'parts': (
+      () => authorZip(
+        verses: [
+          for (final (book, chapter, verse, text) in defaultVerses)
+            (
+              book,
+              chapter,
+              verse,
+              text.replaceAll(RegExp(r'<h>.*?</h>|\(2.\) '), ''),
+            ),
+        ],
+      ),
+      '0 parts in the translation, 2 before',
+    ),
+  };
+  for (final MapEntry(key: name, value: (zip, reason)) in losses.entries) {
+    test('refuses a translation that lost its $name', () {
+      expect(() => build(zip()), refuses(contains(reason)));
+      expectNoFiles();
+    });
+  }
+
   test('refuses a translation that lost letters in no single book', () {
     final json = authorJson();
     ((json['books']! as Map)['GEN'] as Map)['letters'] = 64;
@@ -305,6 +374,7 @@ void main() {
   test('refuses schemes under which a chapter opens the previous one', () {
     // Исход 22 у `rsc` начинается стихом, который `lxx` считает 21:37.
     final json = authorJson();
+    json['counts'] = {for (final name in authorCountNames) name: 0};
     json['books'] = {
       'EXO': {'scheme': 'lxx', 'letters': 1},
     };

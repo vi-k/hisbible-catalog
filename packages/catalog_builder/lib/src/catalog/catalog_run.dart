@@ -537,9 +537,12 @@ Future<CatalogRun> runCatalogBuild({
     }
   }
 
+  // Пока издание с тем же id не собрано, запись модуля автора остаётся:
+  // без неё прежний архив снова вышел бы обновлением. Отпечаток собранного
+  // издания лежит в том же файле под тем же id, и место — его.
   final locks = {
     for (final id in authorIds)
-      if (!editionIds.contains(id))
+      if (!digests.containsKey(id))
         if (authorLocks[id] case final locked?) id: locked,
   };
   final authorLines = <String, ({String summary, List<String> warnings})>{};

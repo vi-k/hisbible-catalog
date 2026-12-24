@@ -335,6 +335,8 @@ The settings are `authors/<id>.json`:
   `languageName`, `languageNameEnglish`, `script`, `direction`, `license`,
   `copyright`, `sourceUrl` (the page of the translation) and `archiveUrl` (the
   `https` address of the file) are required. The `id` is the name of the file.
+- `counts` is how much markup the translation has: `headings`, `parts` (pieces
+  of a verse), `footnotes` and `strong` (Strong's numbers).
 - `books` lists every book: a book code of `FORMAT.md` → `scheme`, the
   numbering scheme of the book; `chapters`, optional, the chapters that number
   their verses unlike the book (`{"7": "rsc"}`); and `letters`, the number of
@@ -343,10 +345,12 @@ The settings are `authors/<id>.json`:
 - `allowOlder`, optional, is the sha256 of an archive that may go out although
   it is older than the published one (see below).
 
-An unknown or missing field, book or scheme makes the file unreadable.
+An unknown or missing field, book or scheme, or a book written twice, makes
+the file unreadable.
 
 The archive is a ZIP of two SQLite files, `*.SQLite3` with the text and
-`*.commentaries.SQLite3` with the footnotes. The builder knows their markup:
+`*.commentaries.SQLite3` with the footnotes; a third file, a file written
+twice or a checksum that differs stops the build. The builder knows their markup:
 Strong's numbers after words, footnote marks, headings, and labels of the
 pieces of a verse (`(24a)`), which become `part` of `FORMAT.md`. Nothing is
 guessed: another tag, a number without a word, a footnote mark that differs
@@ -354,8 +358,8 @@ from the list of footnotes, a book that is not in the settings or is missing
 from the archive stops the build. The written module is then read back and
 compared with the archive: the text, the numbers and the marks of every piece,
 every footnote and heading, the books and their schemes. Every place must open
-as itself in the app, a book must keep at least 90% of its `letters`, and the
-whole translation at least 98%.
+as itself in the app, a book must keep at least 90% of its `letters`, the
+whole translation at least 98% of the letters and 95% of each of its `counts`.
 
 To write or check the settings, build the module into a file; the command
 publishes nothing:
@@ -364,8 +368,8 @@ publishes nothing:
 dart run catalog_builder:build --author <id> <archive.zip> <out.hb>
 ```
 
-It prints the number of verses, parts, headings, footnotes, Strong's numbers
-and books, the sha256 and the last change of the archive, and the letters of
+It prints the number of verses, of parts, headings, footnotes and Strong's
+numbers for `counts`, and of books, the sha256 and the last change of the archive, and the letters of
 each book for `letters`. A module that fails a check is not written: the
 command lists the reasons and exits with code 1.
 

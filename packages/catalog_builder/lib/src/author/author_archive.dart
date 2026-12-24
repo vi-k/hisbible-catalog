@@ -34,10 +34,10 @@ final class AuthorArchive {
   /// Читает архив [zip]: ровно два файла — `*.SQLite3` с текстом
   /// и `*.commentaries.SQLite3` со сносками.
   ///
-  /// Лишний файл, нет таблицы, представление вместо таблицы, значение другого
-  /// типа, повтор стиха, нет даты в `history_of_changes` —
-  /// [FormatException]. Файлы распаковываются во временную папку и
-  /// удаляются.
+  /// Лишний или повторённый файл, чужая контрольная сумма, нет таблицы,
+  /// представление вместо таблицы, значение другого типа, повтор стиха, нет
+  /// даты в `history_of_changes` — [FormatException]. Файлы распаковываются
+  /// во временную папку и удаляются.
   factory AuthorArchive.read(List<int> zip) {
     final (:text, :footnotes) = _unpack(zip);
     final dir = Directory.systemTemp.createTempSync('catalog_author');
@@ -80,9 +80,10 @@ final class AuthorArchive {
 }
 
 ({List<int> text, List<int> footnotes}) _unpack(List<int> zip) {
+  final decoder = ZipDecoder();
   final Archive archive;
   try {
-    archive = ZipDecoder().decodeBytes(zip, verify: true);
+    archive = decoder.decodeBytes(zip);
   } on Exception catch (e) {
     throw FormatException('the archive does not unpack: $e');
   }
@@ -90,7 +91,12 @@ final class AuthorArchive {
     for (final file in archive)
       if (file.isFile) file,
   ];
-  final names = [for (final file in files) file.name]..sort();
+  // Имена — по оглавлению: из файлов с одним именем `Archive` держит только
+  // первый.
+  final names = [
+    for (final header in decoder.directory.fileHeaders)
+      if (!header.filename.endsWith('/')) header.filename,
+  ]..sort();
   final footnotes = [
     for (final file in files)
       if (file.name.endsWith('.commentaries.SQLite3')) file,
@@ -99,7 +105,7 @@ final class AuthorArchive {
     for (final file in files)
       if (file.name.endsWith('.SQLite3') && !footnotes.contains(file)) file,
   ];
-  if (files.length != 2 || footnotes.length != 1 || text.length != 1) {
+  if (names.length != 2 || footnotes.length != 1 || text.length != 1) {
     throw FormatException(
       'the archive must have a .SQLite3 and a .commentaries.SQLite3, '
       'it has: ${names.join(', ')}',
@@ -110,7 +116,23 @@ final class AuthorArchive {
     throw FormatException('the archive unpacks to $size bytes');
   }
 
-  return (text: text.single.content, footnotes: footnotes.single.content);
+  return (text: _content(text.single), footnotes: _content(footnotes.single));
+}
+
+// Содержимое файла архива; контрольная сумма не сошлась — [FormatException].
+// `ZipDecoder` её не сверяет и с `verify: true`: проверка там отключена.
+List<int> _content(ArchiveFile file) {
+  final List<int> content;
+  try {
+    content = file.content;
+  } on Exception catch (e) {
+    throw FormatException('${file.name} does not unpack: $e');
+  }
+  if (getCrc32(content) != file.crc32) {
+    throw FormatException('${file.name} is damaged: its checksum differs');
+  }
+
+  return content;
 }
 
 AuthorArchive _read(String sha256, File text, File notes) {
