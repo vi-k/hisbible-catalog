@@ -178,8 +178,8 @@ Notes:
     is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
     of any of these odes stands before the start of its song, the book counts
     from one, and they are `lxx`, except a song whose first verse stands past
-    its last verse counted from one. A verse of spaces (`~` in USFM) or of a
-    footnote alone has no text.
+    its last verse counted from one and not before its first verse in the
+    source. A verse of spaces (`~` in USFM) or of a footnote alone has no text.
 - The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
   that lands in a chapter of `LJE` with a scheme of its own is looked for by the
   schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in

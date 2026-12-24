@@ -443,6 +443,33 @@ void main() {
       });
     });
 
+    test('a verse past the song but before its source has no pair', () {
+      final module = moduleOf(
+        {
+          5: upTo(12),
+          13: [5],
+        },
+        empty: {13: upTo(4)},
+      );
+      final own = standard.toCanonicalIn(
+        const VerseRef(odes, 13, 5),
+        module.schemes,
+      );
+      expect(standard.mainPlaceOf(own), isNull);
+    });
+
+    test('the last verse of a song is still counted from one', () {
+      expect(
+        moduleOf({
+          5: [12],
+          6: upTo(8),
+        }).schemes.chapters,
+        {
+          odes: {5: lxx, 6: lxx},
+        },
+      );
+    });
+
     test('a song without its first verse still counts from one', () {
       expect(moduleOf({5: upTo(12, from: 2)}).schemes.chapters, {
         odes: {5: lxx},

@@ -210,6 +210,19 @@ void main() {
       expect(vs.fromCanonicalIn(r('BAR', 6, 7), both), r('BAR', 6, 7));
     });
 
+    test('a common chapter in a letter of another count is found', () {
+      final schemes = bible(VerseScheme.rso, {
+        'LJE': {1: VerseScheme.eng},
+      });
+      for (var v = 1; v <= 73; v++) {
+        expect(
+          vs.fromCanonicalIn(r('BAR', 6, v), schemes),
+          r('LJE', 1, v),
+          reason: '6:$v',
+        );
+      }
+    });
+
     test('Baruch 5 is not looked for in the letter', () {
       final schemes = bible(VerseScheme.lxx, {
         'LJE': {1: greek},
