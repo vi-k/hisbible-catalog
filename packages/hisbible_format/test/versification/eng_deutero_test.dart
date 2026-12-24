@@ -107,18 +107,26 @@ void main() {
                 for (final place in cells[1].split(' ('))
                   ..._verses(place.replaceAll(')', '')),
               ];
-        expect(
-          [
-            for (final verse in vs.versesIn(
-              r(book, own.$1, own.$2),
-              VerseScheme.eng,
-              VerseScheme.org,
-            ))
-              if (verse.book == book) (verse.chapter, verse.verse),
-          ],
-          unorderedEquals(greek.where((verse) => verse.$2 <= lasts[verse.$1]!)),
-          reason: '$code ${cells[0]}',
-        );
+        // Послание Иеремии стоит и Варухом 6: стихи обоих адресов — те же.
+        for (final english in [
+          r(book, own.$1, own.$2),
+          if (code == 'LJE') r(baruch, 6, own.$2),
+        ]) {
+          expect(
+            [
+              for (final verse in vs.versesIn(
+                english,
+                VerseScheme.eng,
+                VerseScheme.org,
+              ))
+                if (verse.book == book) (verse.chapter, verse.verse),
+            ],
+            unorderedEquals(
+              greek.where((verse) => verse.$2 <= lasts[verse.$1]!),
+            ),
+            reason: '$code ${cells[0]}, книга ${english.book}',
+          );
+        }
         for (final verse in greek) {
           (named[verse] ??= {}).add(own);
         }

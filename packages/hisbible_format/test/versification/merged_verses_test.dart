@@ -81,6 +81,7 @@ ISA 9:20 = ISA 9:20, ISA 9:21
 JER 37:4 = JER 37:4, JER 37:5
 EZK 2:9 = EZK 2:9, EZK 2:10
 MIC 5:11 = MIC 5:11, MIC 5:12
+MAT 17:14 = MAT 17:14, MAT 17:15
 MRK 4:40 = MRK 4:40, MRK 4:41
 ACT 7:55 = ACT 7:55, ACT 7:56
 ACT 14:6 = ACT 14:6, ACT 14:7
@@ -124,12 +125,10 @@ EXO 40:6 = EXO 40:6, EXO 40:8
 ///   Езд 14, 17 и 19 (`2 Ездры` Септуагинты), Иер 25, 32 и 46;
 /// - дополнения Есфири у `vul`: у `eng` они — отдельная книга;
 /// - длины глав SIL, которым у таблицы нет строки: Пс 115, Пс 147
-///   и Иона 2:11 у `vul`, Чис 25:19 у `org` (его текст — начало 26:1).
+///   и Иона 2:11 у `vul`.
 const Map<VerseScheme, String> lonelyVerses = {
   VerseScheme.eng: '',
-  VerseScheme.org: '''
-NUM 25:19
-''',
+  VerseScheme.org: '',
   VerseScheme.rso: '''
 JOS 24:34-36
 PSA 151:1-7
