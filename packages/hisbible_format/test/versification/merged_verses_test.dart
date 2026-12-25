@@ -156,9 +156,11 @@ JOS 9:33 = JOS 8:33, JOS 8:34, JOS 8:35
 PSA 149:8 = PSA 149:8, PSA 149:9
 ISA 9:14 = ISA 9:14, ISA 9:15
 JER 32:16 = JER 25:30, JER 25:31
-DAN 14:1 = BEL 1:1, BEL 1:2
+DAN 14:5 = BEL 1:4, BEL 1:5
+DAN 14:8 = BEL 1:8, BEL 1:9
 HOS 6:3 = HOS 6:2, HOS 6:3
 ''',
+  VerseScheme.dutch: '',
 };
 
 /// Стихи канонических книг, которым в `eng` пары нет, кроме надписаний
@@ -223,7 +225,9 @@ JOS 9:28-29,32
 1KI 8:12-13
 1KI 11:16,39
 JER 25:14-33
+DAN 14:42
 ''',
+  VerseScheme.dutch: '',
 };
 
 String show(VerseRef ref) =>

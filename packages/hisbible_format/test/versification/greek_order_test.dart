@@ -77,11 +77,14 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 }
 
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
-/// из `<code>.alt.tsv`, остальные — те же, что у `greek`. У `vul` и `lxx` —
-/// только главы своей таблицы.
+/// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха их нет.
+/// У `vul`, `dutch` и `lxx` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
     return _rows(code, folder: 'vulgate');
+  }
+  if (scheme == VerseScheme.dutch) {
+    return _rows(code, folder: 'dutch');
   }
   if (scheme == VerseScheme.lxx) {
     return _rows('$code.lxx');
@@ -91,6 +94,9 @@ List<_Row> _table(String code, VerseScheme scheme) {
     return rows;
   }
   final own = _rows('$code.alt');
+  if (code == 'SIR') {
+    return own;
+  }
   final chapters = {for (final row in own) row.verse.chapter};
 
   return [
@@ -115,11 +121,13 @@ void main() {
       else
         (name, VerseScheme.greek),
     for (final name in namesIn('vulgate')) (name, VerseScheme.vul),
+    for (final name in namesIn('dutch')) (name, VerseScheme.dutch),
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(42));
+    expect(names, hasLength(44));
     expect(namesIn('vulgate'), hasLength(10));
+    expect(namesIn('dutch'), hasLength(13));
   });
 
   for (final (code, scheme) in tables) {

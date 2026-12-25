@@ -1,5 +1,6 @@
 """Собирает lib/src/versification/greek_order_vrs.dart из таблиц этой папки
-и lib/src/versification/vulgate_vrs.dart из таблиц tool/vulgate.
+и lib/src/versification/vulgate_vrs.dart из таблиц tool/vulgate,
+а dutch_vrs.dart — из таблиц tool/dutch.
 
 Запуск из packages/hisbible_format:
 
@@ -27,15 +28,25 @@ LIB = HERE.parent.parent / 'lib/src/versification'
 TARGET = LIB / 'greek_order_vrs.dart'
 VULGATE = HERE.parent / 'vulgate'
 VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
+DUTCH = HERE.parent / 'dutch'
+DUTCH_TARGET = LIB / 'dutch_vrs.dart'
 # S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его ищут
 # отдельно (`fromCanonical`, within).
 BOOKS = [
     'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'NEH', 'JOB',
     'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN',
-    'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'JHN', 'ROM',
+    'TOB', 'JDT', 'SIR', 'BAR', '1ES', '2MA', 'LJE', 'JHN', 'ROM',
 ]
 VULGATE_BOOKS = [
     'EXO', 'NUM', 'EST', 'ISA', 'DAN', 'TOB', 'JDT', 'SIR', '1TH', '2TH',
+]
+# Книги, где главы `greek` и `greekalt` — разные издания: главы 30–36
+# Септуагинты делили бы места KJV с главами Crampon, и обратно стих вёл бы
+# в главу, которой у издания в этой схеме нет.
+ALT_ALONE = {'SIR'}
+DUTCH_BOOKS = [
+    'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'S3Y', 'BEL', '1MA', '3MA',
+    '1ES', '2ES', 'MAN',
 ]
 # Последние стихи глав в изданиях: по ним приложение узнаёт конец главы. Глава,
 # которой здесь нет, кончается последним стихом своей таблицы.
@@ -184,7 +195,9 @@ def generate():
         if path.exists():
             own = list(rows(path))
             chapters = {row[0][1] for row in own}
-            rest = [row for row in table if row[0][1] not in chapters]
+            rest = [] if book in ALT_ALONE else [
+                row for row in table if row[0][1] not in chapters
+            ]
             alt += block(book, own + rest, ALT_LENGTHS.get(book, {}))
     return '\n'.join([
         '// Собрано `tool/greek_order/generate.py` из таблиц',
@@ -198,7 +211,8 @@ def generate():
         "''';",
         '',
         '/// Таблица схемы `greekalt`: главы с другим счётом стоят в ней вместо',
-        '/// глав `greek`, остальные главы книги — те же.',
+        '/// глав `greek`, остальные главы книги — те же, кроме Сираха: там только',
+        '/// свои.',
         "const String greekAltOrderVrs = '''",
         *alt,
         "''';",
@@ -230,7 +244,30 @@ def vulgate():
     ])
 
 
-FILES = {TARGET: generate, VULGATE_TARGET: vulgate}
+def dutch():
+    lines = []
+    for book in DUTCH_BOOKS:
+        lines += block(book, list(rows(DUTCH / f'{book}.tsv')), {})
+    return '\n'.join([
+        '// Собрано `tool/greek_order/generate.py` из таблиц',
+        '// `tool/dutch/<КНИГА>.tsv`; руками не править. Слева место',
+        '// нидерландского издания, справа — сразу каноническое (`eng`),',
+        '// а не еврейское, как в файлах SIL.',
+        '',
+        '/// Таблица схемы `dutch`: неканонические главы OpenVertaling',
+        '/// и OpenWoord.',
+        "const String dutchVrs = '''",
+        *lines,
+        "''';",
+        '',
+    ])
+
+
+FILES = {
+    TARGET: generate,
+    VULGATE_TARGET: vulgate,
+    DUTCH_TARGET: dutch,
+}
 
 
 def main(args):

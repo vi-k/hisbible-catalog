@@ -176,6 +176,13 @@ Notes:
     never stand in a file: a writer refuses them, and a reader takes them there
     for a scheme it does not know. Numbers 25 with 18 verses gets `greek` next
     to such a chapter 26: the Hebrew 25:19 is the beginning of 26:1.
+  - A Bible whose Exodus 5 and 6 end at verses 24 and 29 counts as the Dutch
+    Statenvertaling. If its Tobit 5 ends at verse 29, its deuterocanonical
+    chapters get `dutch`, a third scheme that never stands in a file
+    (`dutch_vrs.dart`), or a scheme that counts the chapter the same way.
+  - Some chapters of the Crampon (Sirach 35 and 36 of 26 and 28 verses in a
+    book that is `eng`) and of the Dutch Bible of 1939 (Sirach 16 of 31 verses
+    in a book that is `org`, with Baruch 6 of 73) get `greek` or `greekalt`.
   - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
     is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
     of any of these odes stands before the start of its song, the book counts

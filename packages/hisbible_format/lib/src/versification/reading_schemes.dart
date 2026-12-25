@@ -6,7 +6,6 @@ import 'package:hisbible_format/src/versification/versification.dart';
 final int _psalms = BookCatalog.numberOfCode('PSA')!;
 final int _proverbs = BookCatalog.numberOfCode('PRO')!;
 final int _malachi = BookCatalog.numberOfCode('MAL')!;
-final int _matthew = BookCatalog.numberOfCode('MAT')!;
 final int _firstThessalonians = BookCatalog.numberOfCode('1TH')!;
 final int _secondThessalonians = BookCatalog.numberOfCode('2TH')!;
 final int _esther = BookCatalog.numberOfCode('EST')!;
@@ -23,6 +22,7 @@ final int _daniel = BookCatalog.numberOfCode('DAN')!;
 final int _tobit = BookCatalog.numberOfCode('TOB')!;
 final int _firstEsdras = BookCatalog.numberOfCode('1ES')!;
 final int _secondEsdras = BookCatalog.numberOfCode('2ES')!;
+final int _baruch = BookCatalog.numberOfCode('BAR')!;
 final int _letter = BookCatalog.numberOfCode('LJE')!;
 final int _song = BookCatalog.numberOfCode('S3Y')!;
 final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
@@ -64,7 +64,12 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   записанных иначе, узнают по длине;
 /// - нидерландские переводы со счётом Statenvertaling выдают Исх 5 из 24
 ///   стихов вместе с Исх 6 из 29: у них свои Исх 5 и 6, Неем 7 и 8, Иов 39–41,
-///   Ос 1 и 2, Ин 1 и Рим 7;
+///   Ос 1 и 2, Ин 1 и Рим 7. Неканонические книги OpenVertaling и OpenWoord —
+///   их выдаёт ещё и Товит 5 из 29 стихов — `dutch`;
+/// - Crampon выдают Сир 35 из 26 стихов и Сир 36 из 28 у книги `eng`,
+///   нидерландскую Библию 1939 года — Сир 16 из 31 стиха и Послание Иеремии
+///   из 73: у обоих несколько глав неканонических книг — `greek`
+///   и `greekalt`;
 /// - прочие главы, где перевод считает не так, как его книга, — поимённо
 ///   и по длине ([_byLength]);
 /// - семь од, чьи стихи посчитаны с единицы, а не номерами источника, —
@@ -291,6 +296,8 @@ const _dutch = <(String, int, int, VerseScheme)>[
   ('EXO', 6, 29, VerseScheme.greek),
   // Счёт у неё обычный, но её последний стих кончается в 8:1.
   ('NEH', 7, 73, VerseScheme.greekalt),
+  // NBG 1951 считает эту главу по-еврейски.
+  ('NEH', 7, 72, VerseScheme.org),
   ('NEH', 8, 19, VerseScheme.greekalt),
   ('JOB', 39, 38, VerseScheme.greek),
   ('JOB', 40, 28, VerseScheme.vul),
@@ -301,12 +308,100 @@ const _dutch = <(String, int, int, VerseScheme)>[
   ('ROM', 7, 26, VerseScheme.greek),
 ];
 
+// Неканонические книги, у которых есть главы схемы `dutch`.
+final List<int> _dutchBooks = [
+  for (final code in const [
+    'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'S3Y', 'BEL', //
+    '1MA', '3MA', '1ES', '2ES', 'MAN',
+  ])
+    BookCatalog.numberOfCode(code)!,
+];
+
+// Прочие неканонические главы OpenVertaling и OpenWoord: их счёт — тот же,
+// что у схемы, названной в строке.
+const _dutchDeutero = <(String, int, int, VerseScheme)>[
+  ('WIS', 5, 24, VerseScheme.vul),
+  ('WIS', 6, 25, VerseScheme.eng),
+  ('WIS', 9, 19, VerseScheme.vul),
+  ('SIR', 36, 28, VerseScheme.vul),
+  ('SIR', 48, 28, VerseScheme.vul),
+  ('SIR', 49, 19, VerseScheme.vul),
+  ('BAR', 3, 37, VerseScheme.org),
+  ('1MA', 12, 54, VerseScheme.vul),
+  ('1MA', 13, 54, VerseScheme.vul),
+  ('2MA', 12, 46, VerseScheme.vul),
+  ('2MA', 15, 40, VerseScheme.vul),
+  ('1ES', 4, 63, VerseScheme.eng),
+];
+
+// Главы Crampon: у него в Сирахе свои и те главы, чья длина обычная.
+const _crampon = <(String, int, int, VerseScheme)>[
+  // Глава той же длины, что у KJV, а стихи 14 и 15 — один.
+  ('MAT', 17, 27, VerseScheme.vul),
+  ('DAN', 14, 42, VerseScheme.greekalt),
+  ('TOB', 5, 22, VerseScheme.greekalt),
+  ('TOB', 6, 19, VerseScheme.greekalt),
+  ('TOB', 8, 21, VerseScheme.eng),
+  ('TOB', 14, 15, VerseScheme.greekalt),
+  ('1MA', 12, 54, VerseScheme.vul),
+  ('2MA', 12, 46, VerseScheme.vul),
+  ('SIR', 3, 29, VerseScheme.greek),
+  ('SIR', 10, 30, VerseScheme.greek),
+  ('SIR', 11, 32, VerseScheme.greek),
+  ('SIR', 13, 25, VerseScheme.greek),
+  ('SIR', 16, 28, VerseScheme.greek),
+  ('SIR', 17, 27, VerseScheme.greek),
+  ('SIR', 18, 32, VerseScheme.greek),
+  ('SIR', 19, 27, VerseScheme.greek),
+  ('SIR', 20, 30, VerseScheme.greek),
+  ('SIR', 22, 25, VerseScheme.greek),
+  ('SIR', 24, 32, VerseScheme.greek),
+  ('SIR', 25, 25, VerseScheme.greek),
+  ('SIR', 26, 20, VerseScheme.greek),
+  ('SIR', 29, 28, VerseScheme.greek),
+  ('SIR', 32, 23, VerseScheme.greekalt),
+  ('SIR', 33, 31, VerseScheme.greekalt),
+  ('SIR', 35, 26, VerseScheme.greekalt),
+  ('SIR', 42, 25, VerseScheme.greek),
+];
+
+// Главы нидерландской Библии 1939 года.
+const _dutch1939 = <(String, int, int, VerseScheme)>[
+  ('SIR', 16, 31, VerseScheme.greekalt),
+  ('SIR', 22, 27, VerseScheme.greekalt),
+  ('SIR', 41, 27, VerseScheme.greekalt),
+  ('BAR', 6, 73, VerseScheme.greekalt),
+  ('2MA', 8, 36, VerseScheme.greekalt),
+];
+
 // Главы [_byLength] и те, кому одной своей длины мало.
 void _ownChapters(
   BookSchemes stored,
   int? Function(int book, int chapter) end,
   void Function(int book, int chapter, VerseScheme? scheme) put,
 ) {
+  // Главы издания, которое уже узнали: ставит те, чья длина та же.
+  void all(List<(String, int, int, VerseScheme)> chapters) {
+    for (final (code, chapter, last, scheme) in chapters) {
+      final book = BookCatalog.numberOfCode(code)!;
+      if (end(book, chapter) == last) {
+        put(book, chapter, scheme);
+      }
+    }
+  }
+
+  // Издания — прежде глав, которые узнают по одной длине: счёт у них свой.
+  switch (stored.of(_sirach)) {
+    case VerseScheme.eng:
+      if ((end(_sirach, 35), end(_sirach, 36)) case (26, 28)) {
+        all(_crampon);
+      }
+    case VerseScheme.org:
+      if ((end(_sirach, 16), end(_baruch, 6)) case (31, 73)) {
+        all(_dutch1939);
+      }
+    case _:
+  }
   for (final (code, chapter, last, from, scheme) in _byLength) {
     final book = BookCatalog.numberOfCode(code)!;
     if (end(book, chapter) == last && from.contains(stored.of(book))) {
@@ -317,23 +412,25 @@ void _ownChapters(
   // еврейский 6:1 стоит последним стихом главы 5. Одной длины главы мало:
   // в Ин 1 и у амхарского 52 стиха, а делит он её иначе.
   if ((end(_exodus, 5), end(_exodus, 6)) case (24, 29)) {
-    for (final (code, chapter, last, scheme) in _dutch) {
-      final book = BookCatalog.numberOfCode(code)!;
-      if (end(book, chapter) == last) {
-        put(book, chapter, scheme);
+    all(_dutch);
+    if (end(_tobit, 5) == 29) {
+      all(_dutchDeutero);
+      for (final book in _dutchBooks) {
+        final ends = Versification.standard.lastVerses(VerseScheme.dutch, book);
+        for (final MapEntry(key: chapter, value: last) in ends.entries) {
+          if (end(book, chapter) == last) {
+            put(book, chapter, VerseScheme.dutch);
+          }
+        }
       }
     }
-  }
-  // Crampon: Мф 17 той же длины, что у KJV, а стихи 14 и 15 — один.
-  if (stored.of(_matthew) == VerseScheme.eng &&
-      (end(_sirach, 35), end(_sirach, 36), end(_matthew, 17)) == (26, 28, 27)) {
-    put(_matthew, 17, VerseScheme.vul);
   }
   // Перевод на ши: Тов 11 той же длины, что у Синодального. От него
   // отличает Малахия, у которого три главы.
   if (stored.of(_tobit) == VerseScheme.rso &&
       (end(_tobit, 11), end(_malachi, 3)) == (18, 24)) {
     put(_tobit, 11, VerseScheme.eng);
+    _sirach22(end, put);
   }
   // Перевод на ши: первые два стиха о Виле — один.
   if (stored.of(_daniel) == VerseScheme.org &&
@@ -351,6 +448,18 @@ void _ownChapters(
     if (end(_tobit, 13) == 18) {
       put(_tobit, 13, VerseScheme.greekalt);
     }
+    _sirach22(end, put);
+  }
+}
+
+// Сир 22 по счёту Ральфса: стихи 9 и 10 — KJV 7 и 8, а не наоборот. Одной
+// длины мало: у других переводов с той же длиной и схемой счёт KJV.
+void _sirach22(
+  int? Function(int book, int chapter) end,
+  void Function(int book, int chapter, VerseScheme? scheme) put,
+) {
+  if (end(_sirach, 22) == 27) {
+    put(_sirach, 22, VerseScheme.greekalt);
   }
 }
 
@@ -451,6 +560,7 @@ void _editionChapters(
         'TOB': [4, 13],
       },
     });
+    _sirach22(end, put);
     // Надписание и первый стих Пс 12 у греческого текста и обновлённого
     // Брентона — один стих. У прежнего они порознь; его выдаёт Притч 30
     // из одного стиха.
