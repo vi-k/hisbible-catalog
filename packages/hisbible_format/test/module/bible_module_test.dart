@@ -775,6 +775,30 @@ void main() {
     );
   });
 
+  test('a chapter scheme of the file gives way to the reading', () {
+    // Тов 10 из 14 стихов: `eng`, который назвал файл, их не считает. Схем
+    // глав столько же, сколько в файле, — сменилась одна из них.
+    const tobit = 170;
+    final writer = ModuleWriter.create(path, _meta)
+      ..addBook(
+        number: tobit,
+        shortName: 'Tob',
+        longName: 'Tobit',
+        scheme: VerseScheme.lxx,
+        chapterSchemes: const {10: VerseScheme.eng},
+      );
+    for (var verse = 1; verse <= 14; verse++) {
+      writer.addVerse(tobit, 10, verse, 'a');
+    }
+    writer.finish();
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    final book = module.book(tobit)!;
+    expect(book.chapterSchemes, const {10: VerseScheme.greekalt});
+    expect(book.storedChapterSchemes, const {10: VerseScheme.eng});
+  });
+
   test('chapter schemes skip unknown schemes and chapters without verses', () {
     writeSample(path);
     sqlite3.open(path)

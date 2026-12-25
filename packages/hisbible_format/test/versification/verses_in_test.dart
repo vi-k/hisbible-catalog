@@ -157,19 +157,20 @@ void main() {
     expect(linked('BAR 6:11', eng, org), ['LJE 1:9', 'LJE 1:10']);
   });
 
-  // Связь даёт строка `DAN 3:24-90 = S3Y 1:1-67`: Даниил Вульгаты держит
-  // песнь в главе 3, а у английского она — отдельная книга.
+  // Даниил Вульгаты держит песнь в главе 3, а у английского она — отдельная
+  // книга, где этот стих разделён.
   test('Daniel 3:52 of the Vulgate is the Song of the Three', () {
-    expect(linked('DAN 3:52', vul, eng), ['S3Y 1:29']);
+    expect(linked('DAN 3:52', vul, eng), ['S3Y 1:29', 'S3Y 1:30']);
   });
 
   test('the verse the Greek lacks does not meet another by its number', () {
-    // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores».
-    expect(linked('SIR 23:28', eng, vul), isEmpty);
+    // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores», а «gloria
+    // magna est sequi Dominum» — 23:38.
+    expect(linked('SIR 23:28', eng, vul), ['SIR 23:38']);
     // Файл `rsc` о Сирахе молчит, но места встречи нет и у него.
     expect(linked('SIR 23:28', eng, rsc), isEmpty);
     expect(linked('SIR 23:37', rso, rsc), isEmpty);
-    expect(linked('SIR 23:37', rso, vul), isEmpty);
+    expect(linked('SIR 23:37', rso, vul), ['SIR 23:38']);
     expect(linked('SIR 23:28', vul, eng), isNot(contains('SIR 23:28')));
     expect(linked('SIR 23:37', rso, eng), ['SIR 23:28']);
     expect(linked('SIR 23:28', eng, rso), ['SIR 23:37']);

@@ -841,7 +841,11 @@ final class BibleModule {
     return [
       for (final book in books)
         if (reading[book.number] case final chapters?
-            when chapters.length != book.chapterSchemes.length)
+            when chapters.length != book.chapterSchemes.length ||
+                chapters.entries.any(
+                  (chapter) =>
+                      book.chapterSchemes[chapter.key] != chapter.value,
+                ))
           book._readWith(Map.unmodifiable(chapters))
         else
           book,

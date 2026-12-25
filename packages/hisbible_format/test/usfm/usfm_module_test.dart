@@ -180,6 +180,8 @@ void main() {
       final module = BibleModule.open(path);
       try {
         expect(module.chapter(song, 1).map((v) => v.verse), [1, 67]);
+        // Порядок стихов песни — Даниила Вульгаты, а не отдельной книги.
+        expect(module.schemes.of(song), VerseScheme.vul);
         expect(module.chapter(bel, 1).single.text, 'Bel.');
       } finally {
         module.close();

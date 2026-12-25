@@ -1,9 +1,10 @@
-"""Собирает lib/src/versification/greek_order_vrs.dart из таблиц этой папки.
+"""Собирает lib/src/versification/greek_order_vrs.dart из таблиц этой папки
+и lib/src/versification/vulgate_vrs.dart из таблиц tool/vulgate.
 
 Запуск из packages/hisbible_format:
 
-    python3 tool/greek_order/generate.py           # записать файл
-    python3 tool/greek_order/generate.py --check   # сверить файл с таблицами
+    python3 tool/greek_order/generate.py           # записать файлы
+    python3 tool/greek_order/generate.py --check   # сверить файлы с таблицами
 
     python3 tool/greek_order/generate.py --lines <таблица.tsv> [<код>:<глава>]
 
@@ -22,22 +23,40 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-TARGET = HERE.parent.parent / 'lib/src/versification/greek_order_vrs.dart'
-BOOKS = ['EXO', 'NUM', 'JOS', '1KI', 'EZK', 'TOB', '1ES', 'LJE']
-# Последние стихи глав в изданиях: по ним приложение узнаёт конец главы.
+LIB = HERE.parent.parent / 'lib/src/versification'
+TARGET = LIB / 'greek_order_vrs.dart'
+VULGATE = HERE.parent / 'vulgate'
+VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
+# S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его ищут
+# отдельно (`fromCanonical`, within).
+BOOKS = [
+    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'NEH', 'JOB',
+    'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN',
+    'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'JHN', 'ROM',
+]
+VULGATE_BOOKS = [
+    'EXO', 'NUM', 'EST', 'ISA', 'DAN', 'TOB', 'JDT', 'SIR', '1TH', '2TH',
+]
+# Последние стихи глав в изданиях: по ним приложение узнаёт конец главы. Глава,
+# которой здесь нет, кончается последним стихом своей таблицы.
 LENGTHS = {
     'EXO': {36: 38, 37: 21, 38: 27, 39: 23, 40: 38},
     'NUM': {1: 54, 25: 18, 26: 65},
     'JOS': {24: 34},
     '1KI': {7: 50, 11: 43, 20: 29, 21: 43},
     'EZK': {7: 27},
-    'TOB': {7: 17},
+    'DAN': {3: 97},
+    'TOB': {7: 17, 10: 13, 11: 19},
     '1ES': {2: 26},
+    'S3Y': {1: 67},
     'LJE': {1: 72},
 }
 ALT_LENGTHS = {
     'EXO': {**LENGTHS['EXO'], 36: 40, 40: 32},
     '1KI': {**LENGTHS['1KI'], 11: 44},
+    'DAN': LENGTHS['DAN'],
+    'S3Y': LENGTHS['S3Y'],
+    'TOB': {**LENGTHS['TOB'], 10: 14, 11: 19},
 }
 PLACE = re.compile(r'(?:([A-Z0-9]{3}) )?(\d+):(\d+)(?:-(\d+))?')
 
@@ -145,7 +164,11 @@ def vrs(found):
 
 
 def block(book, table, lengths):
-    ends = ' '.join(f'{c}:{v}' for c, v in lengths.items())
+    ends = {}
+    for (_, chapter, verse), *_ in table:
+        ends[chapter] = max(verse, ends.get(chapter, 0))
+    ends |= lengths
+    ends = ' '.join(f'{c}:{ends[c]}' for c in sorted(ends))
     return [f'{book} {ends}', *vrs(pairs(table))]
 
 
@@ -153,14 +176,16 @@ def generate():
     greek = []
     alt = []
     for book in BOOKS:
-        table = list(rows(HERE / f'{book}.tsv'))
-        greek += block(book, table, LENGTHS[book])
+        path = HERE / f'{book}.tsv'
+        table = list(rows(path)) if path.exists() else []
+        if table:
+            greek += block(book, table, LENGTHS.get(book, {}))
         path = HERE / f'{book}.alt.tsv'
         if path.exists():
             own = list(rows(path))
             chapters = {row[0][1] for row in own}
             rest = [row for row in table if row[0][1] not in chapters]
-            alt += block(book, own + rest, ALT_LENGTHS[book])
+            alt += block(book, own + rest, ALT_LENGTHS.get(book, {}))
     return '\n'.join([
         '// Собрано `tool/greek_order/generate.py` из таблиц',
         '// `tool/greek_order/<КНИГА>.tsv`; руками не править. Слева место',
@@ -178,7 +203,34 @@ def generate():
         *alt,
         "''';",
         '',
+        '/// Нав 9 Септуагинты каталога для схемы `lxx`: третий счёт этой главы,',
+        '/// сразу в канонический.',
+        "const String lxxJoshuaVrs = '''",
+        *block('JOS', list(rows(HERE / 'JOS.lxx.tsv')), {}),
+        "''';",
+        '',
     ])
+
+
+def vulgate():
+    lines = []
+    for book in VULGATE_BOOKS:
+        lines += block(book, list(rows(VULGATE / f'{book}.tsv')), {})
+    return '\n'.join([
+        '// Собрано `tool/greek_order/generate.py` из таблиц',
+        '// `tool/vulgate/<КНИГА>.tsv`; руками не править. Слева место Вульгаты,',
+        '// справа — сразу каноническое (`eng`), а не еврейское, как в файлах SIL.',
+        '',
+        '/// Дополнение к схеме `vul`: главы, которых в `vulVrs` нет или где он',
+        '/// расходится с текстом.',
+        "const String vulgateVrs = '''",
+        *lines,
+        "''';",
+        '',
+    ])
+
+
+FILES = {TARGET: generate, VULGATE_TARGET: vulgate}
 
 
 def main(args):
@@ -191,10 +243,14 @@ def main(args):
             ]
         print('\n'.join(vrs(pairs(table))))
     elif args == ['--check']:
-        if TARGET.read_text() != generate():
-            sys.exit(f'{TARGET.name}: не сходится с таблицами, собери заново')
+        for target, text in FILES.items():
+            if target.read_text() != text():
+                sys.exit(
+                    f'{target.name}: не сходится с таблицами, собери заново'
+                )
     elif not args:
-        TARGET.write_text(generate())
+        for target, text in FILES.items():
+            target.write_text(text())
     else:
         sys.exit(__doc__)
 
