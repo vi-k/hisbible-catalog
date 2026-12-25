@@ -935,8 +935,11 @@ S3Y 1:38-68 = DAG 3:60-90
         ...?schemes.chapters[_ezra]?.values,
       }) {
         final place = fromCanonical(ref, scheme);
+        // Греческая Ездра бывает и из десяти глав: схема у неё та же, а глав
+        // Неемии в ней нет.
         if (place.book == _ezra &&
-            schemes.ofChapter(_ezra, place.chapter) == scheme) {
+            schemes.ofChapter(_ezra, place.chapter) == scheme &&
+            (schemes.lastVerses[_ezra]?.containsKey(place.chapter) ?? true)) {
           return _ezra;
         }
       }
@@ -981,26 +984,36 @@ S3Y 1:38-68 = DAG 3:60-90
     }
     final place = at(scheme);
 
-    return place.book == book
-        ? place
-        : _byChapters(schemes, place.book, scheme, at) ?? place;
+    if (place.book == book) {
+      return place;
+    }
+    if (_byChapters(schemes, place.book, scheme, at) case final there?) {
+      return there;
+    }
+
+    // Неемию ищут в Ездре, а стиха в её главе нет.
+    return book == _ezra && place.book == _nehemiah
+        ? _byChapters(schemes, book, scheme, at, pastEnd: true) ?? place
+        : place;
   }
 
   // Место по первой из схем глав книги [book], которая кладёт его в свою
   // главу и в стих, который в ней есть; [scheme] — схема книги, её среди них
-  // не пробуют.
+  // не пробуют. С [pastEnd] годится и стих за концом главы: так Неем 4:6
+  // у Брентона, где этого стиха нет, — конец Езд 13, и в сборнике тоже.
   static VerseRef? _byChapters(
     BookSchemes schemes,
     int book,
     VerseScheme scheme,
-    VerseRef Function(VerseScheme scheme) by,
-  ) {
+    VerseRef Function(VerseScheme scheme) by, {
+    bool pastEnd = false,
+  }) {
     for (final other in {...?schemes.chapters[book]?.values}..remove(scheme)) {
       final there = by(other);
       final last = schemes.lastVerses[book]?[there.chapter];
       if (there.book == book &&
           schemes.ofChapter(book, there.chapter) == other &&
-          (last == null || there.verse <= last)) {
+          (last == null || pastEnd || there.verse <= last)) {
         return there;
       }
     }
