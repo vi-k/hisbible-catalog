@@ -245,9 +245,10 @@ void main() {
       '(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0',
     );
     expect(source.description.split('\n'), [
-      allOf(
-        contains('Автор запрещает обучать модели ИИ на этом переводе'),
-        endsWith('https://www.bible.in.ua/underl/SUPP/use.htm'),
+      startsWith('Перевод по изданию Ральфса.'),
+      equals(
+        'Автор запрещает обучать модели ИИ на этом переводе: '
+        'https://www.bible.in.ua/underl/SUPP/use.htm',
       ),
       allOf(
         startsWith('В некоторых главах порядок или счёт стихов другой'),
@@ -268,14 +269,31 @@ void main() {
       expect(source.interlinear, isTrue);
       expect(source.license, plain.license);
       expect(source.copyright, plain.copyright);
+      // The ban is a paragraph of its own.
       expect(
-        source.description,
-        allOf(
-          contains('Автор запрещает обучать модели ИИ'),
-          endsWith('Источник: https://www.bible.in.ua/underl/'),
+        source.description.split('\n'),
+        contains(
+          'Автор запрещает обучать модели ИИ на этом переводе и оценивать '
+          'их по нему: https://www.bible.in.ua/underl/SUPP/use.htm',
         ),
       );
+      expect(
+        source.description,
+        endsWith('Источник: https://www.bible.in.ua/underl/'),
+      );
     }
+    // The Ethiopic text of Enoch may be copied only with this notice.
+    expect(
+      greek.description.split('\n'),
+      contains(
+        '1995 Library of Ethiopian Texts, created and maintained by Michal '
+        'Jerabek, Prague. Permission to use, copy, and distribute this text, '
+        'for any NONCOMMERCIAL purpose is hereby granted without fee, '
+        'provided that the copyright notice and this permission notice appear '
+        'in all copies of this text. This text cannot be sold under any '
+        'circumstances.',
+      ),
+    );
     expect((greek.script, greek.direction), ('Grek', WritingDirection.ltr));
     expect(greek.extraScripts, ['Ethi']);
     expect(greek.strongBooks, AuthorStrongBooks.all);
