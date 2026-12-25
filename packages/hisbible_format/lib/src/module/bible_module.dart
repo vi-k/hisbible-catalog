@@ -402,7 +402,13 @@ final class BibleModule {
         db,
         version,
         meta,
-        _readBooks(db, codes, lastVerses, _readChapterSchemes(db)),
+        _readBooks(
+          db,
+          codes,
+          lastVerses,
+          _readChapterSchemes(db),
+          russian: meta.language.toLowerCase().startsWith('ru'),
+        ),
         {for (final MapEntry(:key, :value) in codes.entries) value: key},
         lastVerses,
         readMetaValues(db)['paragraphs'] == '1',
@@ -807,14 +813,15 @@ final class BibleModule {
     Database db,
     Map<String, int> codes,
     Map<int, Map<int, int>> lastVerses,
-    Map<String, Map<int, VerseScheme>> chapterSchemes,
-  ) {
+    Map<String, Map<int, VerseScheme>> chapterSchemes, {
+    required bool russian,
+  }) {
     final books = [
       for (final row in db.select(
         'SELECT code, short_name, long_name, title, scheme FROM books '
         'ORDER BY position',
       ))
-        if (_book(row, codes, lastVerses, chapterSchemes)
+        if (_book(row, codes, lastVerses, chapterSchemes, russian: russian)
             case final ModuleBook book)
           book,
     ];
@@ -864,13 +871,16 @@ final class BibleModule {
   }
 
   // Книга из строки `books` со схемами файла; схемы глав — только у глав
-  // со стихами и не те же, что у книги.
+  // со стихами и не те же, что у книги. Вместо названия — номер книги:
+  // модуль записан, когда справочник её не знал, — название берётся
+  // из справочника.
   static ModuleBook? _book(
     Row row,
     Map<String, int> codes,
     Map<int, Map<int, int>> lastVerses,
-    Map<String, Map<int, VerseScheme>> chapterSchemes,
-  ) {
+    Map<String, Map<int, VerseScheme>> chapterSchemes, {
+    required bool russian,
+  }) {
     final code = row.columnAt(0);
     final number = codes[code];
     final chapters = number == null ? null : lastVerses[number];
@@ -878,7 +888,14 @@ final class BibleModule {
       return null;
     }
     final info = BookCatalog.byNumber(number);
-    final shortName = _text(row.columnAt(1)) ?? code;
+    String? named(Object? value, String? catalogName) {
+      final text = _text(value);
+
+      return text == '$number' ? catalogName ?? text : text;
+    }
+
+    final shortName =
+        named(row.columnAt(1), russian ? info?.ruShort : info?.enShort) ?? code;
     final scheme = schemeOfValue(row.columnAt(4)) ?? VerseScheme.eng;
     final ownChapters = <int, VerseScheme>{
       for (final MapEntry(key: chapter, value: own)
@@ -890,7 +907,9 @@ final class BibleModule {
       number: number,
       code: code,
       shortName: shortName,
-      longName: _text(row.columnAt(2)) ?? shortName,
+      longName:
+          named(row.columnAt(2), russian ? info?.ruLong : info?.enLong) ??
+          shortName,
       title: _text(row.columnAt(3)),
       chapters: chapters.keys.toList()..sort(),
       kind: info == null

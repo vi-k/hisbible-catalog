@@ -29,6 +29,7 @@ const Map<int, List<String>> _base = {
   50: ['Deuteronomy', 'Deu', 'Deut', 'Dt'],
   60: ['Joshua', 'Josh', 'Jos'],
   70: ['Judges', 'Judg', 'Jdg', 'Jg'],
+  71: ['Judg B', 'Judges (Vaticanus)'],
   80: ['Ruth', 'Rut'],
   90: ['1 Samuel', '1Sam', '1 Sam', '1 Sa', '1 Sm'],
   100: ['2 Samuel', '2Sam', '2 Sam', '2 Sa', '2 Sm'],
