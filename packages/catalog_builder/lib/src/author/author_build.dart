@@ -329,12 +329,12 @@ void _write(
   }
 }
 
-// Перевод слов и где они в тексте; место — число знаков без пробелов от начала
-// куска.
-typedef _Gloss = (String gloss, int start, int end);
+// Перевод или номер Стронга и слова, у которых он стоит: место — число знаков
+// без пробелов от начала куска.
+typedef _Span = (String value, int start, int end);
 
-// Номер Стронга или знак сноски и конец его слова; место — как у [_Gloss].
-typedef _Mark = (String mark, int end);
+// Знак сноски и его место, как у [_Span].
+typedef _Mark = (String caller, int at);
 
 // Что должно быть в куске стиха: видимый текст, переводы слов, номера
 // Стронга, знаки сносок. Считается из текста автора заново, а не из итога
@@ -342,8 +342,8 @@ typedef _Mark = (String mark, int end);
 typedef _Expected = ({
   String part,
   String text,
-  List<_Gloss> glosses,
-  List<_Mark> strong,
+  List<_Span> glosses,
+  List<_Span> strong,
   List<_Mark> callers,
   String? heading,
 });
@@ -356,17 +356,40 @@ final _headingTag = RegExp('<h>(.*?)</h>');
 // Метка части; в переводе слова и в заголовке то же самое — текст.
 final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)');
 
-// Знаки препинания в конце.
-final _tail = RegExp(r'[^\p{L}\p{M}0-9]*$', unicode: true);
+// Последнее слово и знаки препинания за ним.
+final _lastWord = RegExp(
+  r'([\p{L}\p{M}0-9]+(?:-[\p{L}\p{M}0-9]+)*)[^\p{L}\p{M}0-9\s]*$',
+  unicode: true,
+);
+
+// Слово или то, что стоит вместо него: число, тире, пропуск рукописи.
+final _word = RegExp(r'[\p{L}\p{N}—]|\.\.', unicode: true);
 final _letter = RegExp(r'\p{L}', unicode: true);
 
 // Число знаков [text] без пробелов.
 int _length(String text) => text.replaceAll(_spaces, '').length;
 
-// Конец последнего слова [text], число знаков без пробелов; тире в самом конце
-// несёт номер Стронга само.
-int _wordEnd(String text) =>
-    _length(text.endsWith('—') ? text : text.replaceFirst(_tail, ''));
+// Место слова, которому достаётся номер Стронга после текстов [runs] — между
+// ними стояла разметка: последнее слово или тире в самом конце; тексты из одних
+// знаков препинания пропускаются.
+(int, int) _numbered(List<String> runs) {
+  var start = _length(runs.join());
+  for (final run in runs.reversed) {
+    start -= _length(run);
+    if (run.endsWith('—')) {
+      final end = start + _length(run);
+
+      return (end - 1, end);
+    }
+    if (_lastWord.firstMatch(run) case final match?) {
+      final word = start + _length(run.substring(0, match.start));
+
+      return (word, word + match[1]!.length);
+    }
+  }
+
+  return (0, 0);
+}
 
 // Куски стиха [text] книги, у номеров Стронга которой приставка [prefix];
 // `null` — номеров в модуле нет.
@@ -382,31 +405,43 @@ List<_Expected> _expected(
   void add(int end) {
     final piece = text.substring(start, end);
     final visible = piece.replaceAll(_hidden, '').trim();
-    final glosses = <_Gloss>[];
-    final strong = <_Mark>[];
+    final glosses = <_Span>[];
+    final strong = <_Span>[];
     final callers = <_Mark>[];
-    // Начало слов без перевода и знаки сносок у них: с переводом они встают
-    // за последнее слово.
+    // Тексты между разметкой и сколько в них знаков.
+    final runs = <String>[];
+    var at = 0;
+    var last = 0;
+    // Слова после прошлого перевода: их начало, есть ли они уже и первый знак
+    // сноски у них; с переводом такие знаки встают за последнее слово.
     var group = 0;
-    var waiting = 0;
+    var hasWord = false;
+    var first = 0;
     for (final match in _mark.allMatches(piece)) {
-      final before = piece.substring(0, match.start).replaceAll(_hidden, '');
-      final at = _length(before);
+      final run = piece.substring(last, match.start).replaceAll(_hidden, '');
+      last = match.end;
+      runs.add(run);
+      at += _length(run);
+      hasWord = hasWord || _word.hasMatch(run);
       if (match[1] case final number?) {
         if (prefix != null) {
-          strong.add(('$prefix$number', _wordEnd(before)));
+          final (from, to) = _numbered(runs);
+          strong.add(('$prefix$number', from, to));
         }
       } else if (match[2] case final caller?) {
-        callers.add((caller, at));
-        if (at == group) {
-          waiting = callers.length;
+        // Знак до первого слова остаётся у прошлого перевода.
+        final previous = glosses.isNotEmpty && !hasWord;
+        callers.add((caller, previous ? group : at));
+        if (previous) {
+          first = callers.length;
         }
       } else {
         glosses.add((match[3]!.trim(), group, at));
-        for (; waiting < callers.length; waiting++) {
-          callers[waiting] = (callers[waiting].$1, at);
+        for (; first < callers.length; first++) {
+          callers[first] = (callers[first].$1, at);
         }
         group = at;
+        hasWord = false;
       }
     }
     result.add((
@@ -438,17 +473,18 @@ List<_Expected> _expected(
 // со своим местом; [start] — место начала [nodes]. Отдаёт место их конца.
 int _collect(
   List<MarkupNode> nodes,
-  List<_Mark> strong,
+  List<_Span> strong,
   List<(FootnoteRef, int)> footnotes,
-  List<_Gloss> glosses, [
+  List<_Span> glosses, [
   int start = 0,
 ]) {
   var at = start;
   for (final node in nodes) {
     switch (node) {
       case TaggedWord(:final children, strong: final numbers):
-        at = _collect(children, strong, footnotes, glosses, at);
-        strong.addAll([for (final number in numbers) (number, at)]);
+        final end = _collect(children, strong, footnotes, glosses, at);
+        strong.addAll([for (final number in numbers) (number, at, end)]);
+        at = end;
       case GlossedText(:final children, :final gloss):
         final end = _collect(children, strong, footnotes, glosses, at);
         glosses.add((gloss, at, end));
@@ -583,9 +619,9 @@ AuthorOutcome? _check(
           }
           letters[book] =
               (letters[book] ?? 0) + _letter.allMatches(text).length;
-          final strong = <_Mark>[];
+          final strong = <_Span>[];
           final refs = <(FootnoteRef, int)>[];
-          final glosses = <_Gloss>[];
+          final glosses = <_Span>[];
           _collect(nodes, strong, refs, glosses);
           strongNumbers += strong.length;
           glossCount += glosses.length;

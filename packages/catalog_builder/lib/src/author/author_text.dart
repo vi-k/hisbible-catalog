@@ -201,18 +201,24 @@ final class _PieceBuilder {
     _nodes.add(TextRun(text));
   }
 
-  void note(FootnoteRef note) => _nodes.add(note);
+  // Знак сноски, перед которым после перевода ещё нет слова, стоит прямо
+  // за этим переводом, хоть бы между ними были пробел или запятая.
+  void note(FootnoteRef note) {
+    if (_group > 0 && !_wordSign.hasMatch(plainText(_nodes.sublist(_group)))) {
+      _nodes.insert(_group++, note);
+    } else {
+      _nodes.add(note);
+    }
+  }
 
   // Даёт перевод [gloss] словам после прошлого перевода. Пробелы по краям
-  // и знаки сносок остаются снаружи; сноски до первого слова принадлежат
-  // прошлому переводу и встают прямо за ним.
+  // и знаки сносок остаются снаружи.
   void gloss(String gloss) {
-    final previous = <FootnoteRef>[];
     final words = <MarkupNode>[];
     final notes = <FootnoteRef>[];
     for (final node in _nodes.skip(_group)) {
       if (node is FootnoteRef) {
-        (plainText(words).trim().isEmpty ? previous : notes).add(node);
+        notes.add(node);
       } else {
         words.add(node);
       }
@@ -235,7 +241,6 @@ final class _PieceBuilder {
     }
     words.removeWhere((node) => node == const TextRun(''));
     _nodes.replaceRange(_group, _nodes.length, [
-      ...previous,
       if (before) const TextRun(' '),
       GlossedText(List.unmodifiable(words), gloss: gloss),
       ...notes,

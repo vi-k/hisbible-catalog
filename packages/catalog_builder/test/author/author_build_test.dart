@@ -479,6 +479,35 @@ void main() {
     );
   });
 
+  test('a dash takes the numbers over a comma and a footnote', () {
+    for (final (text, markup) in const [
+      ('Это —<S>1510</S>,<S>1511</S> конец', '<w s="G1510 G1511">—</w>,'),
+      (
+        'Это —<f>[1]</f>,<S>1510</S><S>1511</S> конец',
+        '<w s="G1510 G1511">—</w><f id="3" c="1"/>,',
+      ),
+    ]) {
+      final note = text.contains('<f>');
+      final json = authorJson();
+      (json['counts']! as Map)['footnotes'] = note ? 3 : 2;
+      ((json['books']! as Map)['GEN'] as Map)['letters'] = 50;
+      build(
+        authorZip(
+          verses: [
+            for (final verse in defaultVerses)
+              if (verse.$2 == 2) (10, 2, 1, text) else verse,
+          ],
+          notes: [...defaultNotes, if (note) (10, 2, 1, '[1]', 'есть')],
+        ),
+        json: json,
+      );
+
+      final bible = BibleModule.open(out());
+      expect(bible.chapter(10, 2).single.text, 'Это $markup конец');
+      bible.close();
+    }
+  });
+
   // Порча записанного модуля: команда SQL и причина отказа.
   const damages = {
     'a lost word': (
@@ -496,6 +525,19 @@ void main() {
     'a lost footnote mark': (
       '''UPDATE verses SET text = replace(text, '<f id="2" c="1"/>', '')''',
       'GEN 1:2a: footnote marks differ',
+    ),
+    'a footnote mark at another word': (
+      "UPDATE verses SET text = replace(replace(text, '<f id=\"1\" c=\"1\"/>', "
+          "''), 'зажгли</w>', 'зажгли</w><f id=\"1\" c=\"1\"/>')",
+      'GEN 1:1: footnote marks differ',
+    ),
+    'a Strong number of two words': (
+      '''UPDATE verses SET text = replace(text, 'а <w s="G4215">река', '<w s="G4215">а река')''',
+      'GEN 1:2c: Strong numbers differ',
+    ),
+    'a Strong number of a part of a word': (
+      '''UPDATE verses SET text = replace(text, '<w s="G4215">река', 'ре<w s="G4215">ка')''',
+      'GEN 1:2c: Strong numbers differ',
     ),
     'a cut footnote': (
       "UPDATE footnotes SET text = '«свет»' WHERE id = 1",
@@ -739,7 +781,7 @@ void main() {
       expect(
         bible.chapter(10, 1).first.text,
         '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/><f id="2" c="2"/> '
-        '<g t="велик">μέγας,</g> <f id="3" c="3"/>',
+        '<g t="велик">μέγας,</g><f id="3" c="3"/>',
       );
     });
 
