@@ -118,7 +118,7 @@ void main() {
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(36));
+    expect(names, hasLength(42));
     expect(namesIn('vulgate'), hasLength(10));
   });
 
@@ -260,7 +260,18 @@ void main() {
           final start = VerseRef(book, chapter, 0);
           final first = vs.toCanonical(VerseRef(book, chapter, 1), scheme);
           final place = vs.toCanonical(start, scheme);
-          expect(place.chapter, first.chapter, reason: '$start');
+          // Первый стих — хвост стиха из другой главы (Неем 8:1
+          // у нидерландских — конец 7:73): таблица сама ведёт начало главы
+          // в начало.
+          final named = [
+            for (final row in rows)
+              if (row.verse == start) ...row.own,
+          ];
+          expect(
+            place.chapter,
+            (named.firstOrNull ?? first).chapter,
+            reason: '$start',
+          );
           expect(
             vs.fromCanonical(place, scheme).chapter,
             chapter,

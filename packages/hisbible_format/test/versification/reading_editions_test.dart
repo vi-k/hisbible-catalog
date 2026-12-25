@@ -53,6 +53,7 @@ EXO 22:31 lxx eng
 EXO 40:36 eng vul
 LEV 14:57 rsc eng
 NUM 17:28 rsc org
+DEU 5:30 org greek
 DEU 29:29 org,lxx eng
 JOS 21:43 eng vul
 1SA 21:15 org,lxx eng
@@ -62,6 +63,7 @@ NEH 3:37 eng org
 NEH 4:17 eng org
 JOB 16:23 rsc vul
 JOB 41:25 rsc vul
+PSA 101:9 org greek
 SNG 6:12 eng vul
 JER 9:26 lxx eng
 JER 37:20 eng vul
@@ -189,6 +191,25 @@ void main() {
         greek: 'DAN 14',
       });
       expect(read('DAN 13:63, DAN 14:41', other: org), isEmpty);
+    });
+
+    test('Dutch: the count of the Statenvertaling goes by Exodus 5 and 6', () {
+      const ends =
+          'NEH 7:73, NEH 8:19, JOB 38:38, JOB 39:38, JOB 40:28, JOB 41:25, '
+          'HOS 1:12, HOS 2:22, JHN 1:52, ROM 7:26';
+      const stored = {'HOS': org};
+      expect(read('EXO 5:24, EXO 6:29, $ends', stored: stored), {
+        greek: 'EXO 5, EXO 6, JOB 39, HOS 1, HOS 2, JHN 1, ROM 7',
+        greekalt: 'NEH 7, NEH 8',
+        vul: 'JOB 40, JOB 41',
+      });
+      // Глава обычной длины читается по схеме книги.
+      expect(read('EXO 5:24, EXO 6:29, NEH 8:18, JHN 1:51'), {
+        greek: 'EXO 5, EXO 6',
+      });
+      // У амхарского в Ин 1 тоже 52 стиха, а Исход обычный.
+      expect(read('EXO 5:23, EXO 6:30, $ends', stored: stored), isEmpty);
+      expect(read('JHN 1:52'), isEmpty);
     });
 
     test('Croatian: the title of a psalm in one verse', () {
@@ -411,6 +432,101 @@ void main() {
       expect(vs.fromCanonical(common, scheme), own, reason: '$common');
     }
   });
+
+  test(
+    'the chapters of the Dutch count and of Crampon open on the same text',
+    () {
+      final vs = Versification.standard;
+      final dutch = BookSchemes(
+        schemes: {
+          for (final code in const ['EXO', 'NEH', 'JOB', 'JHN', 'ROM'])
+            n(code): eng,
+          n('HOS'): org,
+        },
+        chapters: {
+          n('EXO'): {5: greek, 6: greek},
+          n('NEH'): {7: greekalt, 8: greekalt},
+          n('JOB'): {39: greek, 40: vul, 41: vul},
+          n('HOS'): {1: greek, 2: greek},
+          n('JHN'): {1: greek},
+          n('ROM'): {7: greek},
+        },
+      );
+      final crampon = BookSchemes(
+        schemes: {n('DEU'): org, n('PSA'): org},
+        chapters: {
+          n('DEU'): {5: greek},
+          n('PSA'): {101: greek},
+        },
+      );
+      VerseRef at(String place) {
+        final [code, numbers] = place.split(' ');
+        final [chapter, verse] = numbers.split(':').map(int.parse).toList();
+
+        return VerseRef(n(code), chapter, verse);
+      }
+
+      // Стих издания и стих KJV с тем же текстом.
+      for (final (schemes, own, common) in [
+        (dutch, 'EXO 5:23', 'EXO 5:23'),
+        (dutch, 'EXO 5:24', 'EXO 6:1'),
+        (dutch, 'EXO 6:1', 'EXO 6:2'),
+        (dutch, 'EXO 6:29', 'EXO 6:30'),
+        (dutch, 'NEH 7:73', 'NEH 7:73'),
+        (dutch, 'NEH 8:2', 'NEH 8:1'),
+        (dutch, 'NEH 8:19', 'NEH 8:18'),
+        (dutch, 'JOB 38:38', 'JOB 38:38'),
+        (dutch, 'JOB 39:1', 'JOB 38:39'),
+        (dutch, 'JOB 39:4', 'JOB 39:1'),
+        (dutch, 'JOB 39:33', 'JOB 39:30'),
+        (dutch, 'JOB 39:38', 'JOB 40:5'),
+        (dutch, 'JOB 40:1', 'JOB 40:6'),
+        (dutch, 'JOB 40:20', 'JOB 41:1'),
+        (dutch, 'JOB 40:28', 'JOB 41:9'),
+        (dutch, 'JOB 41:1', 'JOB 41:10'),
+        (dutch, 'JOB 41:25', 'JOB 41:34'),
+        (dutch, 'HOS 1:11', 'HOS 1:11'),
+        (dutch, 'HOS 1:12', 'HOS 2:1'),
+        (dutch, 'HOS 2:22', 'HOS 2:23'),
+        (dutch, 'JHN 1:38', 'JHN 1:38'),
+        (dutch, 'JHN 1:40', 'JHN 1:39'),
+        (dutch, 'JHN 1:52', 'JHN 1:51'),
+        (dutch, 'ROM 7:25', 'ROM 7:25'),
+        (crampon, 'DEU 5:16', 'DEU 5:16'),
+        (crampon, 'DEU 5:17', 'DEU 5:17'),
+        (crampon, 'DEU 5:18', 'DEU 5:21'),
+        (crampon, 'DEU 5:30', 'DEU 5:33'),
+        (crampon, 'PSA 101:1', 'PSA 101:0'),
+        (crampon, 'PSA 101:2', 'PSA 101:1'),
+        (crampon, 'PSA 101:9', 'PSA 101:8'),
+      ]) {
+        expect(vs.toCanonicalIn(at(own), schemes), at(common), reason: own);
+        expect(
+          vs.fromCanonicalIn(at(common), schemes),
+          at(own),
+          reason: common,
+        );
+        expect(
+          Versification.isRenumbered(at(own)),
+          own != 'JOB 38:38',
+          reason: own,
+        );
+      }
+
+      // Стих, разделённый надвое, и четыре заповеди одним стихом.
+      for (final (scheme, own, common) in const [
+        (greek, 'JHN 1:39', 'JHN 1:38'),
+        (greek, 'ROM 7:26', 'ROM 7:25'),
+        (greekalt, 'NEH 8:1', 'NEH 7:73'),
+        (greek, 'DEU 5:17', 'DEU 5:18'),
+        (greek, 'DEU 5:17', 'DEU 5:19'),
+        (greek, 'DEU 5:17', 'DEU 5:20'),
+      ]) {
+        expect(vs.versesIn(at(own), scheme, eng), contains(at(common)));
+        expect(vs.versesIn(at(common), eng, scheme), contains(at(own)));
+      }
+    },
+  );
 
   test('Croatian psalms open on the same verse', () {
     final vs = Versification.standard;

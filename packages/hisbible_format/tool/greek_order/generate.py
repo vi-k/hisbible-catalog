@@ -30,9 +30,9 @@ VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
 # S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его ищут
 # отдельно (`fromCanonical`, within).
 BOOKS = [
-    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'PSA', 'PRO',
-    'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN', 'TOB', 'JDT',
-    'SIR', '1ES', 'LJE',
+    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'NEH', 'JOB',
+    'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN',
+    'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'JHN', 'ROM',
 ]
 VULGATE_BOOKS = [
     'EXO', 'NUM', 'EST', 'ISA', 'DAN', 'TOB', 'JDT', 'SIR', '1TH', '2TH',

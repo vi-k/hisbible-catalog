@@ -62,6 +62,9 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   с Нав 9 из 33, Винокурова — Исх 36 из 38 вместе с Нав 24 из 34;
 /// - Вульгату выдаёт Сир 24 из 47 стихов; главы её счёта у переводов,
 ///   записанных иначе, узнают по длине;
+/// - нидерландские переводы со счётом Statenvertaling выдают Исх 5 из 24
+///   стихов вместе с Исх 6 из 29: у них свои Исх 5 и 6, Неем 7 и 8, Иов 39–41,
+///   Ос 1 и 2, Ин 1 и Рим 7;
 /// - прочие главы, где перевод считает не так, как его книга, — поимённо
 ///   и по длине ([_byLength]);
 /// - семь од, чьи стихи посчитаны с единицы, а не номерами источника, —
@@ -249,6 +252,7 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('EXO', 40, 36, {VerseScheme.eng}, VerseScheme.vul),
   ('LEV', 14, 57, {VerseScheme.rsc}, VerseScheme.eng),
   ('NUM', 17, 28, {VerseScheme.rsc}, VerseScheme.org),
+  ('DEU', 5, 30, {VerseScheme.org}, VerseScheme.greek),
   ('DEU', 29, 29, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
   ('JOS', 21, 43, {VerseScheme.eng}, VerseScheme.vul),
   ('1SA', 21, 15, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
@@ -258,6 +262,7 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('NEH', 4, 17, {VerseScheme.eng}, VerseScheme.org),
   ('JOB', 16, 23, {VerseScheme.rsc}, VerseScheme.vul),
   ('JOB', 41, 25, {VerseScheme.rsc}, VerseScheme.vul),
+  ('PSA', 101, 9, {VerseScheme.org}, VerseScheme.greek),
   ('SNG', 6, 12, {VerseScheme.eng}, VerseScheme.vul),
   ('JER', 9, 26, {VerseScheme.lxx}, VerseScheme.eng),
   ('JER', 37, 20, {VerseScheme.eng}, VerseScheme.vul),
@@ -280,6 +285,22 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('JHN', 6, 72, {VerseScheme.eng}, VerseScheme.vul),
 ];
 
+// Главы счёта Statenvertaling: книга, глава, последний стих, схема.
+const _dutch = <(String, int, int, VerseScheme)>[
+  ('EXO', 5, 24, VerseScheme.greek),
+  ('EXO', 6, 29, VerseScheme.greek),
+  // Счёт у неё обычный, но её последний стих кончается в 8:1.
+  ('NEH', 7, 73, VerseScheme.greekalt),
+  ('NEH', 8, 19, VerseScheme.greekalt),
+  ('JOB', 39, 38, VerseScheme.greek),
+  ('JOB', 40, 28, VerseScheme.vul),
+  ('JOB', 41, 25, VerseScheme.vul),
+  ('HOS', 1, 12, VerseScheme.greek),
+  ('HOS', 2, 22, VerseScheme.greek),
+  ('JHN', 1, 52, VerseScheme.greek),
+  ('ROM', 7, 26, VerseScheme.greek),
+];
+
 // Главы [_byLength] и те, кому одной своей длины мало.
 void _ownChapters(
   BookSchemes stored,
@@ -290,6 +311,17 @@ void _ownChapters(
     final book = BookCatalog.numberOfCode(code)!;
     if (end(book, chapter) == last && from.contains(stored.of(book))) {
       put(book, chapter, scheme);
+    }
+  }
+  // Нидерландские переводы со счётом Statenvertaling. Их выдаёт Исход:
+  // еврейский 6:1 стоит последним стихом главы 5. Одной длины главы мало:
+  // в Ин 1 и у амхарского 52 стиха, а делит он её иначе.
+  if ((end(_exodus, 5), end(_exodus, 6)) case (24, 29)) {
+    for (final (code, chapter, last, scheme) in _dutch) {
+      final book = BookCatalog.numberOfCode(code)!;
+      if (end(book, chapter) == last) {
+        put(book, chapter, scheme);
+      }
     }
   }
   // Crampon: Мф 17 той же длины, что у KJV, а стихи 14 и 15 — один.
