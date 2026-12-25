@@ -29,8 +29,8 @@ final _interlinearMarkup = RegExp('${_markup.pattern}|<n>([^<>&]*)</n>');
 final _spaces = RegExp(r'\s+');
 
 // Знак, которого в тексте между разметкой быть не должно: остаток тега или
-// сущности, управляющий знак.
-final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
+// сущности, управляющий знак, разделитель строк.
+final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f-\u009f\u2028\u2029]');
 
 // Начало метки части, которую [_markup] не узнал: `(24 a)`, `(24ab)`.
 final _strayLabel = RegExp(r'\(\s*[0-9]');

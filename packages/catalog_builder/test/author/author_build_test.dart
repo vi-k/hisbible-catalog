@@ -349,6 +349,16 @@ void main() {
       ),
       'GEN 1:2a: heading: unknown markup',
     ),
+    'a line separator inside a heading of a part': (
+      () => authorZip(
+        verses: verses((
+          10,
+          1,
+          2,
+        ), 'Дом. <h>О\u2028саде</h>(2a) Сад<f>[1]</f>.'),
+      ),
+      'GEN 1:2a: heading: unknown markup',
+    ),
     'a heading over an empty verse': (
       () => authorZip(stories: const [(10, 1, 3, 'Пусто')]),
       'GEN 1:3: a heading over no text',
@@ -567,6 +577,10 @@ void main() {
     ),
     'a line break after a verse': (
       'UPDATE verses SET text = text || char(13) WHERE chapter = 2',
+      'GEN 2:1: the text differs',
+    ),
+    'a line separator after a verse': (
+      'UPDATE verses SET text = text || char(8232) WHERE chapter = 2',
       'GEN 2:1: the text differs',
     ),
     'another Strong number': (
@@ -792,6 +806,17 @@ void main() {
         );
       });
     }
+
+    test('line breaks around a translation go away', () {
+      build(verses: first('ὁ οἶκος <n>\nдом (1а)\r</n> μέγας, <n>велик</n>\r'));
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).first.text,
+        '<g t="дом (1а)">ὁ οἶκος</g> <g t="велик">μέγας,</g>',
+      );
+    });
 
     test('a label inside a translation is text', () {
       build(verses: first('ὁ οἶκος <n>дом (1а)</n> μέγας, <n>велик</n>'));

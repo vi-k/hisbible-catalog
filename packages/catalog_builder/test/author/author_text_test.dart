@@ -207,6 +207,8 @@ void main() {
       'a tag inside a translation': 'οἶκος <n>до<i>м</i></n>',
       'an unclosed translation': 'οἶκος <n>дом',
       'a line break inside a translation': 'οἶκος <n>до\rм</n>',
+      'a line separator inside a translation': 'οἶκος <n>до\u2028м</n>',
+      'a paragraph separator inside a translation': 'οἶκος <n>до\u2029м</n>',
       'an unknown tag': '<i>οἶκος</i> <n>дом</n>',
     };
     for (final MapEntry(key: name, value: text) in refusals.entries) {
@@ -227,6 +229,8 @@ void main() {
     'a note without a mark': 'дом<f>1</f>',
     'an entity': 'дом &amp; сад',
     'a line break': 'дом\nсад',
+    'a line separator': 'дом\u2028сад',
+    'a next line': 'дом\u0085сад',
     'a line break before a part': 'дом\r (24a) сад',
     'a number without a word': '<S>12</S> дом',
     'a number after a space': 'дом <S>12</S>',
