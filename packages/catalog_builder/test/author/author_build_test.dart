@@ -371,25 +371,78 @@ void main() {
     expectNoFiles();
   });
 
-  test('refuses schemes under which a chapter opens the previous one', () {
-    // Исход 22 у `rsc` начинается стихом, который `lxx` считает 21:37.
+  test('takes two verses of one place of the common count', () {
+    // Исход 22 у `rsc` начинается стихом, который `lxx` считает 21:37:
+    // приложение открывает тот из двух, который выбрали.
     final json = authorJson();
     json['counts'] = {for (final name in authorCountNames) name: 0};
     json['books'] = {
-      'EXO': {'scheme': 'lxx', 'letters': 1},
+      'EXO': {
+        'scheme': 'lxx',
+        'chapters': {'22': 'rsc'},
+        'letters': 1,
+      },
     };
-    List<int> zip() => authorZip(
+    final zip = authorZip(
       verses: const [(20, 21, 37, 'Конец.'), (20, 22, 1, 'Начало.')],
       notes: const [],
       stories: const [],
       books: const [(20, 'Исх', 'Исход', 20)],
     );
-    expect(build(zip(), json: json).verses, 2);
-    File(out()).deleteSync();
 
-    ((json['books']! as Map)['EXO'] as Map)['chapters'] = {'22': 'rsc'};
+    expect(build(zip, json: json).verses, 2);
+  });
+
+  test('takes both verses of a chapter in the Greek order', () {
+    // Исх 36:8 и 39:12 — Исх 39:1 общего счёта. Счёт выдают последние стихи
+    // Исх 36 и 39 и Нав 24.
+    final json = authorJson();
+    json['counts'] = {for (final name in authorCountNames) name: 0};
+    json['books'] = {
+      'EXO': {'scheme': 'lxx', 'letters': 1},
+      'JOS': {'scheme': 'lxx', 'letters': 1},
+    };
+    final zip = authorZip(
+      verses: [
+        for (final (book, chapter, last) in const [
+          (20, 36, 38),
+          (20, 39, 23),
+          (60, 24, 34),
+        ])
+          for (var verse = 1; verse <= last; verse++)
+            (book, chapter, verse, 'Стих.'),
+      ],
+      notes: const [],
+      stories: const [],
+      books: const [(20, 'Исх', 'Исход', 20), (60, 'Нав', 'Навин', 60)],
+    );
+
+    expect(build(zip, json: json).verses, 95);
+  });
+
+  test('refuses schemes under which a verse opens elsewhere', () {
+    // Глава 13 у `rso` — Сусанна, а Даниил `org` её не держит: приложение
+    // искало бы книгу Сусанны, которой нет.
+    final json = authorJson();
+    json['counts'] = {for (final name in authorCountNames) name: 0};
+    json['books'] = {
+      'DAN': {
+        'scheme': 'org',
+        'chapters': {'13': 'rso'},
+        'letters': 1,
+      },
+    };
+
     expect(
-      () => build(zip(), json: json),
+      () => build(
+        authorZip(
+          verses: const [(340, 12, 1, 'Конец.'), (340, 13, 1, 'Начало.')],
+          notes: const [],
+          stories: const [],
+          books: const [(340, 'Дан', 'Даниил', 340)],
+        ),
+        json: json,
+      ),
       refuses(contains('the app would open')),
     );
     expectNoFiles();

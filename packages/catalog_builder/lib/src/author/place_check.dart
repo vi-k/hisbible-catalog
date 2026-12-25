@@ -13,9 +13,12 @@ const _danielAdditions = {323, 325, 345};
 ///
 /// Приложение хранит место в канонической нумерации с якорем — местом
 /// модуля и его схемой — и открывает его по схеме книги, а главы со своей
-/// схемой пробует потом (`anchorIn` и `resolveIn` HisBible). Если схема
-/// книги кладёт первый стих главы в предыдущую, выбор главы откроет
-/// предыдущую. У годного перевода ответ — само [place].
+/// схемой пробует потом (`anchorIn` и `resolveIn` HisBible). Стих, который
+/// стоит в тексте под тем же номером, оно открывает сразу: в книге с главами
+/// своих схем и в главе, которой схему сменило чтение
+/// (`BookSchemes.replaced`), на одно место канона приходятся и два стиха
+/// (Исх 36:8 и 39:12 греческого счёта). У годного перевода ответ — само
+/// [place].
 ///
 /// Книг сборников приложения — Молитвы Манассии и дополнений к Даниилу
 /// со схемой Синодального — функция не знает: у модуля их не бывает.
@@ -41,6 +44,11 @@ VerseRef reopenedPlace(VerseRef place, BookSchemes schemes) {
     }
   }
 
+  if (own != VerseScheme.eng &&
+      schemes.replaced[place.book]?[place.chapter] != null) {
+    return place;
+  }
+
   VerseRef by(VerseScheme scheme) => scheme == own
       ? place
       : versification.fromCanonical(canonical, scheme, manasseh: manasseh);
@@ -56,20 +64,12 @@ VerseRef reopenedPlace(VerseRef place, BookSchemes schemes) {
       }
     }
   }
-  final scheme = schemes.of(book);
-  final found = by(scheme);
-  final chapters = schemes.chapters[book];
-  if (chapters == null ||
-      found.book != book ||
-      schemes.ofChapter(book, found.chapter) == scheme) {
-    return found;
-  }
-  for (final other in {...chapters.values}..remove(scheme)) {
-    final there = by(other);
-    if (there.book == book && schemes.ofChapter(book, there.chapter) == other) {
-      return there;
-    }
+  final home = versification.bookOf(canonical, schemes);
+  final others = {...?schemes.chapters[home]?.values}..remove(schemes.of(home));
+  final last = schemes.lastVerses[home]?[place.chapter] ?? 0;
+  if (others.isNotEmpty && place.book == home && place.verse <= last) {
+    return place;
   }
 
-  return found;
+  return versification.placeIn(schemes, home, by);
 }
