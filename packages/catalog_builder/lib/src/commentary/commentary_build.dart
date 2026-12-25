@@ -345,12 +345,24 @@ final class _About {
         StyledSpan(MarkupStyle.bold, [TextRun(text)]),
       {'text': final String text, 'ref': final String ref}
           when value.length == 2 && text.trim().isNotEmpty =>
-        CrossrefLink(RefRange.parse(ref) ?? wrong(), [TextRun(text)]),
+        CrossrefLink(
+          RefRange.parse(ref) ??
+              (throw FormatException(
+                '$commentaryAboutFile: preface: link $ref is not a place',
+              )),
+          [TextRun(text)],
+        ),
       _ => wrong(),
     };
-    String body(Object? value) => value is List<Object?> && value.isNotEmpty
-        ? writeMarkup([for (final one in value) piece(one)])
-        : text(value);
+    String body(Object? value) {
+      if (value is! List<Object?>) {
+        return text(value);
+      }
+      final pieces = [for (final one in value) piece(one)];
+
+      return plainText(pieces).trim().isEmpty ? wrong() : writeMarkup(pieces);
+    }
+
     if (value == null) {
       return const [];
     }
