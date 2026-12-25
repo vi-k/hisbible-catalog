@@ -315,6 +315,10 @@ void _ownChapters(
     for (final psalm in const [51, 52, 54, 60]) {
       put(_psalms, psalm, VerseScheme.greek);
     }
+    // И Товит 13 у него по счёту Ральфса.
+    if (end(_tobit, 13) == 18) {
+      put(_tobit, 13, VerseScheme.greekalt);
+    }
   }
 }
 
@@ -378,7 +382,6 @@ void _editionChapters(
   }
 
   const common = {
-    'NUM': [27],
     'JOS': [19],
     '1KI': [8],
   };
@@ -386,6 +389,7 @@ void _editionChapters(
     // LXX2012.
     all(greek, {
       'LEV': [8],
+      'NUM': [27],
     });
     all(VerseScheme.greekalt, {
       ...common,
@@ -405,6 +409,7 @@ void _editionChapters(
     all(greek, {
       ...common,
       'LEV': [8],
+      'NUM': [27],
       'JOS': [9, 19],
       'EZR': [17],
       'PRO': [24],
@@ -414,12 +419,19 @@ void _editionChapters(
         'TOB': [4, 13],
       },
     });
+    // Надписание и первый стих Пс 12 у греческого текста и обновлённого
+    // Брентона — один стих. У прежнего они порознь; его выдаёт Притч 30
+    // из одного стиха.
+    if (end(_proverbs, 30) != 1) {
+      put(_psalms, 12, VerseScheme.greekalt);
+    }
   } else if ((end(_joshua, 8), end(_joshua, 9)) case (29, 33)) {
     // Греческая Септуагинта каталога.
     all(greek, {
       ...common,
       'GEN': [43],
       'EXO': [25, 28, 35],
+      'NUM': [27],
       'ISA': [9],
       'JER': [25, 29, 30, 32],
     });
@@ -427,6 +439,9 @@ void _editionChapters(
   } else if ((end(_exodus, 36), end(_joshua, 24)) case (38, 34)) {
     // Винокуров.
     put(_joshua, 9, greek);
+    if (end(_sirach, 43) == 35) {
+      put(_sirach, 43, greek);
+    }
   }
 }
 

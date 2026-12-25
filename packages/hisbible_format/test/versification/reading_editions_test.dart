@@ -196,7 +196,11 @@ void main() {
       expect(read('$ends, PSA 60:13', other: org), {
         greek: 'PSA 51, PSA 52, PSA 54, PSA 60',
       });
-      expect(read('$ends, PSA 60:14', other: org), isEmpty);
+      expect(read('$ends, PSA 60:13, TOB 13:18', other: org), {
+        greek: 'PSA 51, PSA 52, PSA 54, PSA 60',
+        greekalt: 'TOB 13',
+      });
+      expect(read('$ends, PSA 60:14, TOB 13:18', other: org), isEmpty);
       expect(read('$ends, PSA 60:13'), isEmpty);
     });
   });
@@ -209,7 +213,8 @@ void main() {
         'LEV 6:23, LEV 7:38, LEV 8:36, NUM 27:23, DEU 24:22, JOS 19:51, '
         'JOS 20:9, 1KI 8:66, EZR 17:73, PSA 1:6, PSA 150:6, PRO 24:62, '
         'ISA 3:26, ISA 9:21, JER 25:19, JER 29:7, JER 30:11, JER 32:24, '
-        'LAM 3:66, HOS 6:11, ZEC 3:10, TOB 4:21, TOB 13:18, SIR 31:26, '
+        'LAM 3:66, HOS 6:11, ZEC 3:10, TOB 4:21, PSA 12:6, TOB 13:18, '
+        'SIR 31:26, '
         'SIR 32:20, SIR 33:12, SIR 34:31, SIR 35:24, SIR 36:31';
 
     Map<VerseScheme, String> edition(String own) {
@@ -226,10 +231,11 @@ void main() {
 
     test('LXX2012', () {
       expect(edition('1KI 7:51, JOS 9:33'), {
-        greek: 'LEV 8',
+        greek: 'LEV 8, NUM 27',
         greekalt:
-            'GEN 22, GEN 37, EXO 28, EXO 35, LEV 6, LEV 7, NUM 27, DEU 24, '
-            'JOS 9, JOS 19, JOS 20, 1KI 8, PSA 1, PSA 150, ISA 3, JER 25, '
+            'GEN 22, GEN 37, EXO 28, EXO 35, LEV 6, LEV 7, DEU 24, '
+            'JOS 9, JOS 19, JOS 20, 1KI 8, PSA 1, PSA 12, PSA 150, ISA 3, '
+            'JER 25, '
             'JER 29, JER 30, HOS 6, ZEC 3',
       });
     });
@@ -260,10 +266,38 @@ void main() {
       );
     });
 
-    test('Vinokurov: only Joshua 9', () {
-      expect(edition('EXO 36:38, JOS 9:27, JOS 24:34'), {
-        greek: 'EXO 36, JOS 9',
-      });
+    test('Psalm 12 with the title in its first verse', () {
+      const own = 'SIR 30:40, JOS 9:27';
+      for (final proverbs in const ['', ', PRO 30:33']) {
+        expect(edition('$own$proverbs')[greekalt], 'PSA 12');
+      }
+      expect(edition('$own, PRO 30:1')[greekalt], isNull);
+    });
+
+    test('Vinokurov: only Joshua 9 and Sirach 43', () {
+      const ends = 'EXO 36:38, JOS 9:27, JOS 24:34';
+      expect(edition('$ends, SIR 43:35'), {greek: 'EXO 36, JOS 9, SIR 43'});
+      expect(edition('$ends, SIR 43:36'), {greek: 'EXO 36, JOS 9'});
+    });
+
+    test('its chapters stand in the tables they are given', () {
+      for (final own in const [
+        '1KI 7:51, JOS 9:33',
+        'SIR 30:40, JOS 9:27',
+        'JOS 8:29, JOS 9:33',
+        'EXO 36:38, JOS 9:27, JOS 24:34, SIR 43:35',
+      ]) {
+        for (final MapEntry(key: scheme, :value) in edition(own).entries) {
+          for (final place in value.split(', ')) {
+            final [code, chapter] = place.split(' ');
+            expect(
+              Versification.standard.lastVerses(scheme, n(code)),
+              contains(int.parse(chapter)),
+              reason: '$own: $place, $scheme',
+            );
+          }
+        }
+      }
     });
 
     test('an unknown one keeps its chapters', () {
@@ -273,6 +307,24 @@ void main() {
     test('no sign of the Septuagint — no edition', () {
       expect(read('$chapters, SIR 30:40, JOS 9:27'), isEmpty);
     });
+  });
+
+  test('verses open on the same text', () {
+    final vs = Versification.standard;
+    for (final (code, scheme, chapter, verse, toChapter, to) in const [
+      ('NUM', greek, 27, 4, 27, 5),
+      ('PSA', greekalt, 12, 1, 13, 1),
+      ('PSA', greekalt, 12, 6, 13, 6),
+      ('SIR', greek, 43, 33, 43, 31),
+      ('SIR', greek, 43, 35, 43, 33),
+      ('TOB', greekalt, 13, 9, 13, 7),
+      ('TOB', greekalt, 13, 13, 13, 11),
+    ]) {
+      final own = VerseRef(n(code), chapter, verse);
+      final common = VerseRef(n(code), toChapter, to);
+      expect(vs.toCanonical(own, scheme), common, reason: '$own');
+      expect(vs.fromCanonical(common, scheme), own, reason: '$common');
+    }
   });
 
   test('Croatian psalms open on the same verse', () {
