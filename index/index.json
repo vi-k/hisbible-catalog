@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "modules": [
     {
       "id": "aai",
@@ -8025,16 +8025,16 @@
       "script": "Latn",
       "direction": "ltr",
       "license": "PD",
-      "copyright": "public domain",
+      "copyright": "Public domain, except in the United Kingdom, where rights are vested in the Crown.",
       "books": {
         "ot": 39,
         "nt": 27,
         "dc": 14
       },
       "size": 13889536,
-      "sha256": "2a2aa98aa9d12bfecc4724e133a45ba007f5dc523d2ec1491fe6b3296515c9c9",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-kjv-2026-11-15.14.hb",
-      "version": "2026-11-15.14",
+      "sha256": "b969b7e78f85787b1cbd59c553caa859691545886ddbfe0db6959cf185dc6c5e",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-25/eng-kjv-2026-11-15.15.hb",
+      "version": "2026-11-15.15",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8051,16 +8051,16 @@
       "script": "Latn",
       "direction": "ltr",
       "license": "PD",
-      "copyright": "public domain",
+      "copyright": "Public domain, except in the United Kingdom, where rights are vested in the Crown.",
       "books": {
         "ot": 39,
         "nt": 27,
         "dc": 0
       },
       "size": 12767232,
-      "sha256": "1810fb2039d4d556a24f581f8f56c83497d380b7829e2a103f0317b418bdf18d",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/eng-kjv2006-2026-11-15.13.hb",
-      "version": "2026-11-15.13",
+      "sha256": "f02b60dc476d25edc4468c591bacd4ce3e4bef1e3486cd78b92b9f5c07895549",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-25/eng-kjv2006-2026-11-15.14.hb",
+      "version": "2026-11-15.14",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -8675,16 +8675,16 @@
       "script": "Latn",
       "direction": "ltr",
       "license": "PD",
-      "copyright": "public domain",
+      "copyright": "Public domain, except in the United Kingdom, where rights are vested in the Crown.",
       "books": {
         "ot": 39,
         "nt": 27,
         "dc": 14
       },
       "size": 7184384,
-      "sha256": "8c87a4177f3541284630dfec1efebb2134d3bd3a0768327b20b1553af1053947",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/engkjvcpb-2026-11-09.15.hb",
-      "version": "2026-11-09.15",
+      "sha256": "c13c991d3dba3fbae8c896ec3c86bf7d176c620c64ea50cc8cd4bbf2ed0c871a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-25/engkjvcpb-2026-11-09.16.hb",
+      "version": "2026-11-09.16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -21164,32 +21164,6 @@
       "size": 21549056,
       "sha256": "41ae63664ab94fc3e71e0e8fddb2384ed5d19ff1404fdeaa1a36c18dfbc68d4a",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nldov-2026-12-16.hb",
-      "version": "2026-12-16",
-      "moduleFormat": 2,
-      "generator": "catalog_builder 0.4.0"
-    },
-    {
-      "id": "nldovp",
-      "type": "bible",
-      "source": "ebible",
-      "abbreviation": "nldovp",
-      "name": "OpenWoord (een parafrase van de Statenvertaling)",
-      "description": "The Holy Bible in Dutch, OpenWoord translation (a paraphrase of the Statenvertaling)",
-      "language": "nl",
-      "languageName": "Nederlandse taal",
-      "languageNameEnglish": "Dutch",
-      "script": "Latn",
-      "direction": "ltr",
-      "license": "PD",
-      "copyright": "public domain",
-      "books": {
-        "ot": 39,
-        "nt": 27,
-        "dc": 15
-      },
-      "size": 6504448,
-      "sha256": "43e14553a661659df7e20cc7d7f5bc718abb0305b458aa8c650dfb081de3bad4",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-23/nldovp-2026-12-16.hb",
       "version": "2026-12-16",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
@@ -33991,6 +33965,12 @@
     }
   },
   "withdrawn": [
+    {
+      "id": "nldovp",
+      "abbreviation": "nldovp",
+      "name": "OpenWoord (een parafrase van de Statenvertaling)",
+      "since": "2026-12-25"
+    },
     {
       "id": "ronBayash",
       "abbreviation": "ronBayash",
