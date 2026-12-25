@@ -265,59 +265,139 @@ void main() {
   test('the interlinear texts carry the terms and the schemes', () {
     final (:authors, broken: _) = scanAuthors(Directory('../..'));
     AuthorSource of(String id) => authors.singleWhere((a) => a.id == id);
-    final greek = of('vinokurov-grc');
-    final hebrew = of('vinokurov-hbo');
     final plain = of('vinokurov-lxx');
 
-    for (final source in [greek, hebrew]) {
-      expect(source.interlinear, isTrue);
-      expect(source.license, plain.license);
-      expect(source.copyright, plain.copyright);
-      // The ban is a paragraph of its own.
-      expect(
-        source.description.split('\n'),
-        contains(
-          'Автор запрещает обучать модели ИИ на этом переводе и оценивать '
-          'их по нему: https://www.bible.in.ua/underl/SUPP/use.htm',
-        ),
-      );
-      expect(
-        source.description,
-        endsWith('Источник: https://www.bible.in.ua/underl/'),
-      );
-    }
-    // The Ethiopic text of Enoch may be copied only with this notice.
-    expect(
-      greek.description.split('\n'),
-      contains(
-        '1995 Library of Ethiopian Texts, created and maintained by Michal '
-        'Jerabek, Prague. Permission to use, copy, and distribute this text, '
-        'for any NONCOMMERCIAL purpose is hereby granted without fee, '
-        'provided that the copyright notice and this permission notice appear '
-        'in all copies of this text. This text cannot be sold under any '
-        'circumstances.',
+    // What the author asked for, in the language of the translation.
+    const terms = {
+      'ru': (
+        copyright: 'Алексей Вячеславович Винокуров',
+        ban:
+            'Автор запрещает обучать модели ИИ на этом переводе и оценивать '
+            'их по нему: https://www.bible.in.ua/underl/SUPP/use.htm',
+        source: 'Источник: https://www.bible.in.ua/underl/',
       ),
-    );
-    expect((greek.script, greek.direction), ('Grek', WritingDirection.ltr));
-    expect(greek.extraScripts, ['Ethi']);
-    expect(greek.strongBooks, AuthorStrongBooks.all);
-    // Источники номеров Стронга, как их называет автор.
-    expect(
-      greek.description,
-      allOf(contains('STEPBible.org'), contains('OpenScriptorium')),
-    );
-    expect(greek.description, contains('CATSS'));
-    expect(greek.books, hasLength(83));
-    expect((hebrew.script, hebrew.direction), ('Hebr', WritingDirection.rtl));
-    expect(hebrew.strongPrefix, 'H');
-    expect(hebrew.strongBooks, AuthorStrongBooks.all);
-    expect(hebrew.books, hasLength(39));
-    // Общие книги считаются, как в литературном переводе того же автора.
-    for (final AuthorBook(:number, :scheme, :chapterSchemes)
-        in greek.books.values) {
-      if (plain.books[number] case final same?) {
-        expect(scheme, same.scheme, reason: BookCatalog.codeOf(number));
-        expect(chapterSchemes, same.chapterSchemes);
+      'uk': (
+        copyright: 'Олексій В’ячеславович Винокуров',
+        ban:
+            'Автор забороняє навчати моделі ШІ на цьому перекладі й '
+            'оцінювати їх за ним: '
+            'https://www.bible.in.ua/underl/SUPP/use.htm',
+        source: 'Джерело: https://www.bible.in.ua/underl/',
+      ),
+      'en': (
+        copyright: 'Oleksii Vynokurov',
+        ban:
+            'The author forbids training AI models on this translation and '
+            'evaluating them on it: '
+            'https://www.bible.in.ua/underl/SUPP/use.htm',
+        source: 'Source: https://www.bible.in.ua/underl/',
+      ),
+    };
+    final greek = <AuthorSource>[];
+    final hebrew = <AuthorSource>[];
+    for (final MapEntry(key: language, value: (:copyright, :ban, :source))
+        in terms.entries) {
+      final suffix = language == 'ru' ? '' : '-$language';
+      for (final (list, text, archive) in [
+        (greek, 'grc', 'VinG'),
+        (hebrew, 'hbo', 'VinH'),
+      ]) {
+        final author = of('vinokurov-$text$suffix');
+        list.add(author);
+        final reason = author.id;
+        expect(author.language, language, reason: reason);
+        expect(
+          author.archiveUrl.toString(),
+          endsWith('/$archive-$language%2B.zip'),
+          reason: reason,
+        );
+        expect(author.interlinear, isTrue, reason: reason);
+        expect(author.license, plain.license, reason: reason);
+        expect(
+          author.copyright,
+          '(c) $copyright, www.bible.in.ua. CC BY-NC 4.0',
+          reason: reason,
+        );
+        // The ban is a paragraph of its own.
+        final paragraphs = author.description.split('\n');
+        expect(paragraphs, contains(ban), reason: reason);
+        expect(paragraphs.last, source, reason: reason);
+        expect(author.strongBooks, AuthorStrongBooks.all, reason: reason);
+      }
+    }
+
+    // The app tells the modules on a phone apart by the abbreviation.
+    final abbreviations = [for (final author in authors) author.abbreviation];
+    expect(abbreviations.toSet(), hasLength(abbreviations.length));
+
+    for (final author in greek) {
+      final reason = author.id;
+      // The Ethiopic text of Enoch may be copied only with this notice.
+      expect(
+        author.description.split('\n'),
+        contains(
+          '1995 Library of Ethiopian Texts, created and maintained by Michal '
+          'Jerabek, Prague. Permission to use, copy, and distribute this '
+          'text, for any NONCOMMERCIAL purpose is hereby granted without '
+          'fee, provided that the copyright notice and this permission '
+          'notice appear in all copies of this text. This text cannot be '
+          'sold under any circumstances.',
+        ),
+        reason: reason,
+      );
+      expect(author.script, 'Grek', reason: reason);
+      expect(author.direction, WritingDirection.ltr, reason: reason);
+      expect(author.extraScripts, ['Ethi'], reason: reason);
+      expect(author.strongPrefix, 'G', reason: reason);
+      // Источники номеров Стронга, как их называет автор, и таблица Еноха.
+      expect(
+        author.description,
+        allOf([
+          contains('STEPBible.org, CC BY 4.0'),
+          contains('OpenScriptorium, CC BY 4.0'),
+          contains('CATSS'),
+          contains('https://www.bible.in.ua/underl/OT/Eno0.htm'),
+        ]),
+        reason: reason,
+      );
+      expect(author.books, hasLength(83), reason: reason);
+      // Общие книги считаются, как в литературном переводе того же автора.
+      for (final AuthorBook(:number, :scheme, :chapterSchemes)
+          in author.books.values) {
+        if (plain.books[number] case final same?) {
+          final book = '$reason ${BookCatalog.codeOf(number)}';
+          expect(scheme, same.scheme, reason: book);
+          expect(chapterSchemes, same.chapterSchemes, reason: book);
+        }
+      }
+    }
+    for (final author in hebrew) {
+      final reason = author.id;
+      expect(author.script, 'Hebr', reason: reason);
+      expect(author.direction, WritingDirection.rtl, reason: reason);
+      expect(author.strongPrefix, 'H', reason: reason);
+      expect(
+        author.description,
+        contains('TAHOT (STEPBible.org, CC BY 4.0)'),
+        reason: reason,
+      );
+      expect(author.books, hasLength(39), reason: reason);
+    }
+
+    // The original is one: the languages count its books and verses alike.
+    for (final [first, ...others] in [greek, hebrew]) {
+      for (final other in others) {
+        expect(other.books.keys, first.books.keys, reason: other.id);
+        for (final AuthorBook(:number, :scheme, :chapterSchemes)
+            in other.books.values) {
+          final book = '${other.id} ${BookCatalog.codeOf(number)}';
+          expect(scheme, first.books[number]!.scheme, reason: book);
+          expect(
+            chapterSchemes,
+            first.books[number]!.chapterSchemes,
+            reason: book,
+          );
+        }
       }
     }
   });

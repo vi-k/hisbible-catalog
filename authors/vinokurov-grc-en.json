@@ -1,0 +1,401 @@
+{
+  "id": "vinokurov-grc-en",
+  "abbreviation": "Vynokurov Gr.",
+  "name": "Interlinear Bible from the Greek (Septuagint and New Testament)",
+  "citation": "interlinear transl. from the Greek by O. Vynokurov",
+  "description": "Under every word of the Greek text stands its translation. The Old Testament follows the edition of Rahlfs (Stuttgart, 1952), the New Testament UBS5 and NA28. Strong’s numbers: New Testament from TAGNT (STEPBible.org, CC BY 4.0), Old Testament from lxx-morph (OpenScriptorium, CC BY 4.0) and CATSS. Daniel, Tobit and Judges are given in two forms.\nEnoch is divided into 20 sections, as in the Ethiopic manuscripts, not into 108 chapters: a reference such as “1 Enoch 48:2” does not match the numbers here. Table of chapters: https://www.bible.in.ua/underl/OT/Eno0.htm. The Greek text of Enoch survives only in parts: the Akhmim codex, Codex Vaticanus gr. 1809, the Chester Beatty–Michigan papyrus, and the excerpts of George Syncellus. The rest is given in Ge’ez (Ethiopic) from the edition of A. Dillmann (Liber Henoch aethiopice, Leipzig, 1851) in the digital form of M. Jerabek, with his notice:\n1995 Library of Ethiopian Texts, created and maintained by Michal Jerabek, Prague. Permission to use, copy, and distribute this text, for any NONCOMMERCIAL purpose is hereby granted without fee, provided that the copyright notice and this permission notice appear in all copies of this text. This text cannot be sold under any circumstances.\nThe author forbids training AI models on this translation and evaluating them on it: https://www.bible.in.ua/underl/SUPP/use.htm\nIn some chapters the verses are ordered or numbered differently (Exod 36–39, 3 Kingdoms 7, Dan 4 and 6, and a few more), so a parallel translation, links and commentaries may open another verse there.\nSource: https://www.bible.in.ua/underl/",
+  "language": "en",
+  "languageName": "English",
+  "languageNameEnglish": "English",
+  "script": "Grek",
+  "direction": "ltr",
+  "license": "CC-BY-NC-4.0",
+  "copyright": "(c) Oleksii Vynokurov, www.bible.in.ua. CC BY-NC 4.0",
+  "sourceUrl": "https://www.bible.in.ua/underl/",
+  "archiveUrl": "https://www.bible.in.ua/underl/modules/mybible/VinG-en%2B.zip",
+  "interlinear": true,
+  "strongPrefix": "G",
+  "extraScripts": [
+    "Ethi"
+  ],
+  "counts": {
+    "headings": 4126,
+    "parts": 235,
+    "footnotes": 0,
+    "strong": 724811,
+    "glosses": 767729
+  },
+  "books": {
+    "GEN": {
+      "scheme": "rsc",
+      "letters": 150801
+    },
+    "EXO": {
+      "scheme": "lxx",
+      "chapters": {
+        "7": "rsc",
+        "8": "rsc",
+        "21": "eng",
+        "22": "rsc"
+      },
+      "letters": 120421
+    },
+    "LEV": {
+      "scheme": "rsc",
+      "letters": 91277
+    },
+    "NUM": {
+      "scheme": "rsc",
+      "chapters": {
+        "13": "lxx"
+      },
+      "letters": 124087
+    },
+    "DEU": {
+      "scheme": "rsc",
+      "letters": 108558
+    },
+    "JOS": {
+      "scheme": "lxx",
+      "letters": 72453
+    },
+    "JDG": {
+      "scheme": "rsc",
+      "letters": 77028
+    },
+    "H71": {
+      "scheme": "eng",
+      "letters": 75072
+    },
+    "RUT": {
+      "scheme": "rsc",
+      "letters": 9726
+    },
+    "1SA": {
+      "scheme": "lxx",
+      "letters": 95732
+    },
+    "2SA": {
+      "scheme": "lxx",
+      "letters": 85020
+    },
+    "1KI": {
+      "scheme": "lxx",
+      "letters": 102871
+    },
+    "2KI": {
+      "scheme": "lxx",
+      "letters": 91602
+    },
+    "1CH": {
+      "scheme": "lxx",
+      "letters": 78341
+    },
+    "2CH": {
+      "scheme": "lxx",
+      "letters": 106089
+    },
+    "EZR": {
+      "scheme": "rsc",
+      "letters": 27920
+    },
+    "NEH": {
+      "scheme": "org",
+      "chapters": {
+        "7": "rsc"
+      },
+      "letters": 37955
+    },
+    "1ES": {
+      "scheme": "lxx",
+      "chapters": {
+        "3": "rso"
+      },
+      "letters": 46426
+    },
+    "TOB": {
+      "scheme": "lxx",
+      "chapters": {
+        "10": "eng",
+        "11": "eng"
+      },
+      "letters": 26871
+    },
+    "H171": {
+      "scheme": "eng",
+      "letters": 35212
+    },
+    "JDT": {
+      "scheme": "lxx",
+      "letters": 45552
+    },
+    "EST": {
+      "scheme": "rsc",
+      "letters": 29982
+    },
+    "JOB": {
+      "scheme": "lxx",
+      "letters": 66251
+    },
+    "PSA": {
+      "scheme": "lxx",
+      "chapters": {
+        "115": "rso"
+      },
+      "letters": 171947
+    },
+    "H235": {
+      "scheme": "eng",
+      "letters": 24380
+    },
+    "PRO": {
+      "scheme": "rsc",
+      "letters": 59887
+    },
+    "H245": {
+      "scheme": "eng",
+      "letters": 20816
+    },
+    "ECC": {
+      "scheme": "lxx",
+      "letters": 21570
+    },
+    "SNG": {
+      "scheme": "rsc",
+      "letters": 10130
+    },
+    "WIS": {
+      "scheme": "lxx",
+      "letters": 37527
+    },
+    "SIR": {
+      "scheme": "rso",
+      "letters": 98506
+    },
+    "ISA": {
+      "scheme": "rsc",
+      "letters": 133268
+    },
+    "JER": {
+      "scheme": "lxx",
+      "letters": 143762
+    },
+    "LAM": {
+      "scheme": "rsc",
+      "letters": 13000
+    },
+    "LJE": {
+      "scheme": "lxx",
+      "letters": 6686
+    },
+    "BAR": {
+      "scheme": "lxx",
+      "letters": 12774
+    },
+    "EZK": {
+      "scheme": "lxx",
+      "letters": 142524
+    },
+    "DAN": {
+      "scheme": "rso",
+      "chapters": {
+        "1": "eng",
+        "2": "eng",
+        "4": "lxx",
+        "5": "org",
+        "6": "org",
+        "7": "eng",
+        "8": "eng",
+        "9": "eng",
+        "10": "eng",
+        "11": "eng",
+        "12": "eng"
+      },
+      "letters": 51381
+    },
+    "H341": {
+      "scheme": "eng",
+      "letters": 60714
+    },
+    "HOS": {
+      "scheme": "rsc",
+      "chapters": {
+        "11": "lxx",
+        "12": "lxx"
+      },
+      "letters": 19884
+    },
+    "JOL": {
+      "scheme": "rsc",
+      "letters": 7986
+    },
+    "AMO": {
+      "scheme": "rsc",
+      "letters": 16132
+    },
+    "OBA": {
+      "scheme": "rsc",
+      "letters": 2332
+    },
+    "JON": {
+      "scheme": "rsc",
+      "letters": 5097
+    },
+    "MIC": {
+      "scheme": "rsc",
+      "letters": 11806
+    },
+    "NAM": {
+      "scheme": "rsc",
+      "letters": 4904
+    },
+    "HAB": {
+      "scheme": "rsc",
+      "letters": 5557
+    },
+    "ZEP": {
+      "scheme": "rsc",
+      "letters": 6192
+    },
+    "HAG": {
+      "scheme": "rsc",
+      "letters": 4518
+    },
+    "ZEC": {
+      "scheme": "rsc",
+      "letters": 24831
+    },
+    "MAL": {
+      "scheme": "rsc",
+      "letters": 7250
+    },
+    "1MA": {
+      "scheme": "lxx",
+      "letters": 94088
+    },
+    "2MA": {
+      "scheme": "lxx",
+      "letters": 66857
+    },
+    "3MA": {
+      "scheme": "rso",
+      "letters": 29409
+    },
+    "4MA": {
+      "scheme": "lxx",
+      "letters": 42821
+    },
+    "MAT": {
+      "scheme": "org",
+      "letters": 90057
+    },
+    "MRK": {
+      "scheme": "org",
+      "letters": 56465
+    },
+    "LUK": {
+      "scheme": "org",
+      "letters": 95966
+    },
+    "JHN": {
+      "scheme": "org",
+      "letters": 71348
+    },
+    "ACT": {
+      "scheme": "org",
+      "letters": 95753
+    },
+    "ROM": {
+      "scheme": "org",
+      "letters": 34433
+    },
+    "1CO": {
+      "scheme": "org",
+      "letters": 32759
+    },
+    "2CO": {
+      "scheme": "org",
+      "letters": 22277
+    },
+    "GAL": {
+      "scheme": "org",
+      "letters": 11085
+    },
+    "EPH": {
+      "scheme": "org",
+      "letters": 12001
+    },
+    "PHP": {
+      "scheme": "org",
+      "letters": 7998
+    },
+    "COL": {
+      "scheme": "org",
+      "letters": 7884
+    },
+    "1TH": {
+      "scheme": "org",
+      "letters": 7419
+    },
+    "2TH": {
+      "scheme": "org",
+      "letters": 4048
+    },
+    "1TI": {
+      "scheme": "org",
+      "letters": 8854
+    },
+    "2TI": {
+      "scheme": "org",
+      "letters": 6525
+    },
+    "TIT": {
+      "scheme": "org",
+      "letters": 3723
+    },
+    "PHM": {
+      "scheme": "org",
+      "letters": 1563
+    },
+    "HEB": {
+      "scheme": "org",
+      "letters": 26381
+    },
+    "JAS": {
+      "scheme": "org",
+      "letters": 8839
+    },
+    "1PE": {
+      "scheme": "org",
+      "letters": 9045
+    },
+    "2PE": {
+      "scheme": "org",
+      "letters": 6076
+    },
+    "1JN": {
+      "scheme": "org",
+      "letters": 9457
+    },
+    "2JN": {
+      "scheme": "org",
+      "letters": 1130
+    },
+    "3JN": {
+      "scheme": "org",
+      "letters": 1105
+    },
+    "JUD": {
+      "scheme": "org",
+      "letters": 2570
+    },
+    "REV": {
+      "scheme": "org",
+      "letters": 45928
+    },
+    "H810": {
+      "scheme": "eng",
+      "letters": 89321
+    }
+  }
+}
