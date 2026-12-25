@@ -1,9 +1,9 @@
 {
   "id": "vinokurov-grc",
-  "abbreviation": "VinG-ru+",
-  "name": "Подстрочный перевод Библии с греческого",
-  "citation": "пер. А. В. Винокурова",
-  "description": "Под каждым словом греческого текста — его перевод. Ветхий Завет — по изданию Ральфса (Штутгарт, 1952), Новый — по UBS5 и NA28. Номера Стронга: Новый Завет — TAGNT (STEPBible.org, CC BY 4.0), Ветхий — lxx-morph (OpenScriptorium, CC BY 4.0) и CATSS. Даниил, Товит и Судьи даны в двух редакциях. Автор запрещает обучать модели ИИ на этом переводе и оценивать их по нему: https://www.bible.in.ua/underl/SUPP/use.htm\nВ некоторых главах порядок или счёт стихов другой (Исх 36–39, 3 Цар 7, Дан 4 и 6 и ещё в нескольких), поэтому параллельный перевод, ссылки и толкования могут там попасть в другой стих.\nИсточник: https://www.bible.in.ua/underl/",
+  "abbreviation": "Винокуров греч.",
+  "name": "Подстрочный перевод Библии с греческого (Септуагинта и Новый Завет)",
+  "citation": "подстрочный пер. А. В. Винокурова с греческого",
+  "description": "Под каждым словом греческого текста — его перевод. Ветхий Завет — по изданию Ральфса (Штутгарт, 1952), Новый — по UBS5 и NA28. Номера Стронга: Новый Завет — TAGNT (STEPBible.org, CC BY 4.0), Ветхий — lxx-morph (OpenScriptorium, CC BY 4.0) и CATSS. Даниил, Товит и Судьи даны в двух редакциях.\nЕнох разделён на 20 разделов, как в эфиопских рукописях, а не на 108 глав: ссылка «1 Енох 48:2» с номерами здесь не совпадёт. Соответствие глав: https://www.bible.in.ua/underl/OT/Eno0.htm. Греческий текст Еноха сохранился частями: Ахмимский кодекс, Ватиканский кодекс gr. 1809, папирус Честер-Битти — Мичиган, выписки Георгия Синкелла. Остальное дано на геэзе (эфиопском) по изданию А. Дилльмана (Liber Henoch aethiopice, Лейпциг, 1851) в цифровой форме М. Ерабека, с его пометкой:\n1995 Library of Ethiopian Texts, created and maintained by Michal Jerabek, Prague. Permission to use, copy, and distribute this text, for any NONCOMMERCIAL purpose is hereby granted without fee, provided that the copyright notice and this permission notice appear in all copies of this text. This text cannot be sold under any circumstances.\nАвтор запрещает обучать модели ИИ на этом переводе и оценивать их по нему: https://www.bible.in.ua/underl/SUPP/use.htm\nВ некоторых главах порядок или счёт стихов другой (Исх 36–39, 3 Цар 7, Дан 4 и 6 и ещё в нескольких), поэтому параллельный перевод, ссылки и толкования могут там попасть в другой стих.\nИсточник: https://www.bible.in.ua/underl/",
   "language": "ru",
   "languageName": "Русский",
   "languageNameEnglish": "Russian",
