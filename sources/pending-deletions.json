@@ -1,3 +1,24 @@
 {
-  "deletions": []
+  "deletions": [
+    {
+      "release": "build-2026-12-04",
+      "asset": "eng-kjv-2026-11-15.14.hb"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "eng-kjv2006-2026-11-15.13.hb"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "engkjvcpb-2026-11-09.15.hb"
+    },
+    {
+      "release": "build-2026-12-23",
+      "asset": "nldovp-2026-12-16.hb"
+    },
+    {
+      "release": "sources-2026-12-23",
+      "asset": "nldovp-2026-12-16_usfm.zip"
+    }
+  ]
 }
