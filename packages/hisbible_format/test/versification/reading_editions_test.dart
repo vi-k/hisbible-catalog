@@ -496,6 +496,63 @@ void main() {
     expect(vs.fromCanonicalIn(verse, both), verse);
   });
 
+  test('Nehemiah opens in an Ezra whose chapters 11-23 are lent', () {
+    // Сборник: Ездра 1–10 из KJV, 11–23 — из Брентона. Неемия в нём там же,
+    // где у самого Брентона.
+    final vs = Versification.standard;
+    final brenton = BookSchemes(
+      schemes: {n('EZR'): lxx},
+      chapters: {
+        n('EZR'): {17: greek},
+      },
+    );
+    final stack = BookSchemes(
+      schemes: {n('EZR'): eng},
+      chapters: {
+        n('EZR'): {
+          for (var chapter = 11; chapter <= 23; chapter++)
+            chapter: chapter == 17 ? greek : lxx,
+        },
+      },
+    );
+    for (var chapter = 1; chapter <= 13; chapter++) {
+      final last = vs.lastVerses(eng, n('NEH'))[chapter]!;
+      for (var verse = 1; verse <= last; verse++) {
+        final nehemiah = VerseRef(n('NEH'), chapter, verse);
+        final place = vs.fromCanonicalIn(nehemiah, stack);
+        expect(place.book, n('EZR'), reason: '$nehemiah');
+        expect(place, vs.fromCanonicalIn(nehemiah, brenton));
+        expect(
+          vs.toCanonicalIn(place, stack),
+          vs.toCanonicalIn(place, brenton),
+        );
+      }
+    }
+    final ezra = VerseRef(n('EZR'), 10, 44);
+    expect(vs.fromCanonicalIn(ezra, stack), ezra);
+    // Глав Неемии не дал никто, кроме семнадцатой: прочих в книге нет.
+    final one = BookSchemes(
+      schemes: {n('EZR'): eng},
+      chapters: {
+        n('EZR'): {17: greek},
+      },
+    );
+    final first = VerseRef(n('NEH'), 1, 1);
+    expect(vs.fromCanonicalIn(first, one), first);
+  });
+
+  test('version 0.31 did not look for a book inside another', () {
+    final brenton = BookSchemes(schemes: {n('EZR'): lxx});
+    final douay = BookSchemes(schemes: {n('EST'): vul});
+    for (final (place, schemes) in [
+      (VerseRef(n('NEH'), 7, 73), brenton),
+      (VerseRef(n('ESG'), 15, 1), douay),
+    ]) {
+      expect(Versification.former.bookOf(place, schemes), place.book);
+      expect(Versification.standard.bookOf(place, schemes), isNot(place.book));
+    }
+  });
+
   test('the chapter of Esther a verse leads to says where it opens', () {
     // Сборник: десять глав из одного перевода, 11–16 — из Douay-Rheims.
     final vs = Versification.standard;
