@@ -362,6 +362,9 @@ final class _Content {
   // Текст сейчас выбрасывается: открыт выбрасываемый маркер.
   bool get dropping => _top.kind == _FrameKind.drop;
 
+  // Текст сейчас — место сноски: открыт `\fr` или `\xo`.
+  bool get inOrigin => _top.name == 'fr' || _top.name == 'xo';
+
   // Дописывает очищенный текст: пробелы в нём уже схлопнуты.
   void write(String text) {
     if (dropping) {
@@ -916,6 +919,7 @@ final class _NoteBuilder {
     required this.caller,
     required this.auto,
     required this.nodes,
+    required this.origin,
   });
 
   int id;
@@ -927,6 +931,9 @@ final class _NoteBuilder {
   // Знак дан по порядку в главе (`+`).
   final bool auto;
   final List<MarkupNode> nodes;
+
+  // Место сноски, как его печатает издание (`\fr`, `\xo`).
+  final String origin;
 }
 
 // Открытая сноска: `\f`, `\fe`, `\ef`, `\x` или `\ex`.
@@ -941,6 +948,9 @@ final class _OpenNote {
 
   // Знак сноски как в тексте; `null` — ещё не прочитан.
   String? caller;
+
+  // Текст `\fr` или `\xo`: в сноску он не идёт.
+  final StringBuffer origin = StringBuffer();
 
   bool get _crossref => name.endsWith('x');
 
@@ -963,6 +973,12 @@ final _lowercase = RegExp(r'^[a-z]+$');
 // строчной: `\v 1A` — `1a`.
 final _verseNumber = RegExp(
   r'(\d+)([a-zA-Zа-яА-Я])?(?:[-–](\d+)([a-zA-Zа-яА-Я])?)?',
+);
+// Отрывок в `\fr` и `\xo`: `3:3-4`, `3.3–4:`, `3:3–4:2`, `3-4`. Буква части
+// стиха не важна: отрывок хранит целые стихи.
+final _originRange = RegExp(
+  r'^(?:(\d+)\s*[:.]\s*)?(\d+)[a-zа-я]?\s*[-–—]\s*'
+  r'(?:(\d+)\s*[:.]\s*)?(\d+)[a-zа-я]?\s*[:.]?$',
 );
 final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
@@ -1113,12 +1129,50 @@ final class _Parser {
             kind: note.kind,
             caller: note.caller,
             nodes: note.nodes,
+            range: _rangeOf(note),
           ),
       ],
       droppedFragments: _dropped,
       unknownMarkers: _unknown,
       droppedControls: _controls,
     );
+  }
+
+  // Отрывок сноски [note] по её `\fr` или `\xo`. `null` — места нет, оно
+  // не разобрано или к одному стиху, глава сноски в отрывок не входит, весь
+  // отрывок лежит в одном куске стихов.
+  FootnoteRange? _rangeOf(_NoteBuilder note) {
+    final match = _originRange.firstMatch(note.origin.trim());
+    if (match == null || note.verse == null) {
+      return null;
+    }
+    int? number(int group) => switch (match[group]) {
+      final digits? => int.tryParse(digits),
+      null => null,
+    };
+    final chapter = number(1) ?? note.chapter;
+    final range = FootnoteRange(
+      chapter,
+      number(2) ?? 0,
+      number(3) ?? chapter,
+      number(4) ?? 0,
+    );
+    if (!range.isValid ||
+        note.chapter < range.chapter ||
+        note.chapter > range.chapterEnd ||
+        range.chapterEnd > maxChapterNumber ||
+        range.verseEnd > maxVerseNumber) {
+      return null;
+    }
+    final inOnePiece = _verses.any(
+      (verse) =>
+          verse.chapter == range.chapter &&
+          range.chapterEnd == range.chapter &&
+          verse.verse <= range.verse &&
+          (verse.verseEnd ?? verse.verse) >= range.verseEnd,
+    );
+
+    return inOnePiece ? null : range;
   }
 
   void _text(String raw) {
@@ -1143,6 +1197,9 @@ final class _Parser {
     final cleaned = _clean(text);
     if (cleaned.isEmpty) {
       return;
+    }
+    if (note != null && note.content.inOrigin) {
+      note.origin.write(cleaned);
     }
     if (_label case (_, _, final buffer)?) {
       buffer.write(cleaned);
@@ -1843,6 +1900,7 @@ final class _Parser {
       caller: caller,
       auto: raw == '+',
       nodes: note.content.finish(),
+      origin: '${note.origin}',
     );
     if (_targetKind == _Target.heading) {
       _heading?.notes.add(builder);

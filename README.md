@@ -151,6 +151,12 @@ another version are rebuilt first, like a forced rebuild. The report says how
 many were rebuilt and how many are left ("Rebuild for catalog_builder 0.4.0: N
 rebuilt, M left"); run again to continue.
 
+The version stays when the change leaves most modules the same byte for byte:
+growing it would offer everyone an update with nothing new in it. The table
+`footnote_ranges` is such a change: only the editions with footnotes to several
+verses get it. Rebuild those by id with `--rebuild`; the others write the table,
+if they ever need it, at their next build.
+
 A rebuilt module is published as the next revision of its version: `2025-03-04`
 becomes `2025-03-04.1`, then `2025-03-04.2` (see "Versions" in `FORMAT.md`).
 The app offers it as an update to everyone who installed the module. The run

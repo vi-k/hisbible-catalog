@@ -565,6 +565,36 @@ UsfmBook _slice(
   VerseScheme? scheme,
 }) {
   bool inside(int c, int v) => c == chapter && v >= from && v <= to;
+  // Последний стих, который в кусок попал: [to] бывает с запасом.
+  var last = 0;
+  for (final verse in book.verses) {
+    final end = verse.verseEnd ?? verse.verse;
+    if (inside(verse.chapter, verse.verse) && end > last) {
+      last = end;
+    }
+  }
+  // Отрывок сноски в новой книге: то, что осталось от него в куске.
+  FootnoteRange? movedRange(FootnoteRange? range) {
+    if (range == null ||
+        range.chapter > chapter ||
+        range.chapterEnd < chapter) {
+      return null;
+    }
+    final start = range.chapter < chapter || range.verse < from
+        ? from
+        : range.verse;
+    final end = range.chapterEnd > chapter || range.verseEnd > last
+        ? last
+        : range.verseEnd;
+    final moved = FootnoteRange(
+      newChapter,
+      start - shift,
+      newChapter,
+      end - shift,
+    );
+
+    return moved.isValid ? moved : null;
+  }
 
   return UsfmBook(
     code: code,
@@ -606,6 +636,7 @@ UsfmBook _slice(
             kind: note.kind,
             caller: note.caller,
             nodes: _shiftNotes(note.nodes, noteShift),
+            range: movedRange(note.range),
           ),
     ],
     droppedFragments: 0,
@@ -1055,6 +1086,7 @@ void _writeText(
           offset,
         ),
       ),
+      range: note.range,
     );
   }
 }

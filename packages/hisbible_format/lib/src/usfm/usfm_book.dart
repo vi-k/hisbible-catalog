@@ -170,6 +170,7 @@ final class UsfmNote {
     required this.kind,
     required this.caller,
     required this.nodes,
+    this.range,
   });
 
   /// Номер сноски в книге, с 1; его несёт `FootnoteRef.id`.
@@ -189,4 +190,8 @@ final class UsfmNote {
 
   /// Разметка текста сноски.
   final List<MarkupNode> nodes;
+
+  /// Отрывок, к которому дана сноска, из её `\fr` или `\xo`; `null` — она
+  /// к одному стиху или к куску, в котором стоит.
+  final FootnoteRange? range;
 }

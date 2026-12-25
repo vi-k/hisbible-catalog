@@ -126,6 +126,7 @@ void writeBibleFixture(
         footnote.kind,
         footnote.caller,
         footnote.text,
+        range: footnote.range,
       );
     }
     for (final (book, chapter, verse, label) in verseLabels) {

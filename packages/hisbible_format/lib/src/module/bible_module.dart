@@ -307,6 +307,46 @@ final class PrefaceArticle {
   String toString() => 'PrefaceArticle($title, $parts, author: $author)';
 }
 
+/// Отрывок, к которому дана сноска: от [chapter]:[verse] до
+/// [chapterEnd]:[verseEnd] в нумерации самого модуля.
+final class FootnoteRange {
+  /// Создаёт отрывок.
+  const FootnoteRange(this.chapter, this.verse, this.chapterEnd, this.verseEnd);
+
+  /// Глава первого стиха.
+  final int chapter;
+
+  /// Первый стих.
+  final int verse;
+
+  /// Глава последнего стиха.
+  final int chapterEnd;
+
+  /// Последний стих.
+  final int verseEnd;
+
+  /// В отрывке больше одного стиха: места настоящие, конец позже начала.
+  bool get isValid =>
+      chapter >= 1 &&
+      verse >= 1 &&
+      verseEnd >= 1 &&
+      (chapterEnd > chapter || (chapterEnd == chapter && verseEnd > verse));
+
+  @override
+  bool operator ==(Object other) =>
+      other is FootnoteRange &&
+      other.chapter == chapter &&
+      other.verse == verse &&
+      other.chapterEnd == chapterEnd &&
+      other.verseEnd == verseEnd;
+
+  @override
+  int get hashCode => Object.hash(chapter, verse, chapterEnd, verseEnd);
+
+  @override
+  String toString() => '$chapter:$verse–$chapterEnd:$verseEnd';
+}
+
 /// Сноска к стиху или к предисловию модуля.
 final class Footnote {
   /// Создаёт сноску.
@@ -317,8 +357,9 @@ final class Footnote {
     this.verse,
     this.kind,
     this.caller,
-    this.text,
-  );
+    this.text, {
+    this.range,
+  });
 
   /// Номер сноски, на который ссылается `<f id>`.
   final int id;
@@ -341,6 +382,11 @@ final class Footnote {
   /// Текст сноски в разметке формата.
   final String text;
 
+  /// Стихи, к которым дана сноска, если их больше одного. Место знака
+  /// ([chapter], [verse]) — первый стих куска, и у слитых стихов он бывает
+  /// раньше отрывка.
+  final FootnoteRange? range;
+
   @override
   bool operator ==(Object other) =>
       other is Footnote &&
@@ -350,14 +396,17 @@ final class Footnote {
       other.verse == verse &&
       other.kind == kind &&
       other.caller == caller &&
-      other.text == text;
+      other.text == text &&
+      other.range == range;
 
   @override
-  int get hashCode => Object.hash(id, book, chapter, verse, kind, caller, text);
+  int get hashCode =>
+      Object.hash(id, book, chapter, verse, kind, caller, text, range);
 
   @override
   String toString() =>
-      'Footnote($id, $book $chapter:$verse, ${kind.name}, $caller, $text)';
+      'Footnote($id, $book $chapter:$verse, ${kind.name}, $caller, $text'
+      '${range == null ? '' : ', $range'})';
 }
 
 // Номера книг справочника: 2 Паралипоменон и Молитва Манассии.
@@ -377,6 +426,7 @@ final class BibleModule {
     this._hasIntros,
     this._hasVerseLabels,
     this._hasVerseNumbers,
+    this._hasFootnoteRanges,
   ) : _byNumber = {for (final book in books) book.number: book};
 
   /// Открывает Библию; негодный файл — [ModuleOpenException] с причиной.
@@ -415,6 +465,7 @@ final class BibleModule {
         hasModuleTable(db, introsTable.name),
         hasModuleTable(db, verseLabelsTable.name),
         hasModuleTable(db, verseNumbersTable.name),
+        hasModuleTable(db, footnoteRangesTable.name),
       );
       done = true;
 
@@ -441,6 +492,8 @@ final class BibleModule {
   final bool _hasVerseLabels;
   // Есть ли в файле необязательная таблица `verse_numbers`.
   final bool _hasVerseNumbers;
+  // Есть ли в файле необязательная таблица `footnote_ranges`.
+  final bool _hasFootnoteRanges;
   bool _closed = false;
 
   /// Описание модуля из `meta`.
@@ -658,35 +711,103 @@ final class BibleModule {
   // Порядок кусков по номерам в запросах.
   String get _byNumbers => _byNumbersOf(_version);
 
-  /// Сноски главы по стихам и номерам; незнакомый вид пропускается.
+  /// Сноски главы по стихам и номерам; незнакомый вид пропускается. Негодный
+  /// отрывок сноски — не отрывок, сноска остаётся.
   List<Footnote> footnotes(int book, int chapter) {
     final code = _codes[book];
     if (code == null) {
       return const [];
     }
 
+    final (range, join) = _hasFootnoteRanges
+        ? (
+            'r.chapter, r.verse, r.chapter_end, r.verse_end',
+            'LEFT JOIN footnote_ranges r ON r.id = f.id AND r.text = f.text',
+          )
+        : ('NULL, NULL, NULL, NULL', '');
+
     return [
       for (final row in _db.select(
-        'SELECT id, verse, kind, caller, text FROM footnotes '
-        'WHERE book = ? AND chapter = ? ORDER BY verse, id',
+        'SELECT f.id, f.chapter, f.verse, f.kind, f.caller, f.text, $range '
+        'FROM footnotes f $join '
+        'WHERE f.book = ? AND f.chapter = ? ORDER BY f.verse, f.id',
         [code, chapter],
       ))
-        if ((
-              row.columnAt(0),
-              row.columnAt(1),
-              footnoteKindOfValue(row.columnAt(2)),
-              row.columnAt(3),
-              row.columnAt(4),
-            )
-            case (
-              final int id,
-              final int verse,
-              final FootnoteKind kind,
-              final String caller,
-              final String text,
-            ))
-          Footnote(id, book, chapter, verse, kind, caller, text),
+        ?_footnoteOf(row, book),
     ];
+  }
+
+  /// Сноски других глав книги, чей отрывок доходит до этой главы, по местам.
+  List<Footnote> footnotesReaching(int book, int chapter) {
+    final code = _codes[book];
+    if (code == null || !_hasFootnoteRanges) {
+      return const [];
+    }
+
+    return [
+      for (final row in _db.select(
+        'SELECT f.id, f.chapter, f.verse, f.kind, f.caller, f.text, '
+        'r.chapter, r.verse, r.chapter_end, r.verse_end '
+        'FROM footnote_ranges r '
+        'JOIN footnotes f ON f.id = r.id AND f.text = r.text '
+        'WHERE f.book = ? AND f.chapter <> ? '
+        'AND r.chapter <= ? AND r.chapter_end >= ? '
+        'ORDER BY f.chapter, f.verse, f.id',
+        [code, chapter, chapter, chapter],
+      ))
+        if (_footnoteOf(row, book) case final note? when note.range != null)
+          note,
+    ];
+  }
+
+  // Сноска книги [book] из строки: номер, глава, стих, вид, знак, текст
+  // и отрывок; незнакомый вид — `null`.
+  static Footnote? _footnoteOf(Row row, int book) {
+    if ((
+          row.columnAt(0),
+          row.columnAt(1),
+          row.columnAt(2),
+          footnoteKindOfValue(row.columnAt(3)),
+          row.columnAt(4),
+          row.columnAt(5),
+        )
+        case (
+          final int id,
+          final int chapter,
+          final int verse,
+          final FootnoteKind kind,
+          final String caller,
+          final String text,
+        )) {
+      final range = switch ((
+        row.columnAt(6),
+        row.columnAt(7),
+        row.columnAt(8),
+        row.columnAt(9),
+      )) {
+        (
+          final int start,
+          final int startVerse,
+          final int end,
+          final int endVerse,
+        ) =>
+          FootnoteRange(start, startVerse, end, endVerse),
+        _ => null,
+      };
+
+      return Footnote(
+        id,
+        book,
+        chapter,
+        verse,
+        kind,
+        caller,
+        text,
+        range: range != null && range.isValid ? range : null,
+      );
+    }
+
+    return null;
   }
 
   /// Сноски предисловия модуля (строки `footnotes` с книгой
