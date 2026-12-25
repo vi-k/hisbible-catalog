@@ -406,6 +406,55 @@ void main() {
     ]);
   });
 
+  test('a range keeps its order in a book whose verses stand otherwise', () {
+    List<String> pieces(String from, String to, VerseScheme scheme) => [
+      for (final (:first, :last) in vs.segmentsIn(
+        at(from),
+        at(to),
+        BookSchemes(schemes: {at(from).book: scheme}),
+      ))
+        '${first.chapter}:${first.verse}-${last.chapter}:${last.verse}',
+    ];
+    // Конец Послания к Римлянам Синодальный ставит в главу 14.
+    expect(pieces('ROM 16:24', 'ROM 16:27', rso), [
+      '16:24-16:24',
+      '14:24-14:26',
+    ]);
+    expect(pieces('SIR 12:6', 'SIR 12:7', vul), ['12:7-12:7', '12:5-12:5']);
+    // Книга, где порядок тот же, — два конца.
+    expect(pieces('ROM 16:20', 'ROM 16:27', eng), ['16:20-16:27']);
+    expect(pieces('GEN 1:1', 'GEN 50:26', rso), ['1:1-50:26']);
+  });
+
+  test('no range of a chapter runs backwards', () {
+    for (final scheme in VerseScheme.values.where((s) => s.inFiles)) {
+      for (final book in [for (final info in BookCatalog.all) info.number]) {
+        final schemes = BookSchemes(schemes: {book: scheme});
+        for (final MapEntry(key: chapter, value: last)
+            in vs.lastVerses(eng, book).entries) {
+          for (var verse = 1; verse < last; verse++) {
+            for (final piece in vs.segmentsIn(
+              VerseRef(book, chapter, verse),
+              VerseRef(book, chapter, verse + 1),
+              schemes,
+            )) {
+              expect(
+                piece.first.book == piece.last.book &&
+                    (piece.first.chapter, piece.first.verse) !=
+                        (piece.last.chapter, piece.last.verse) &&
+                    (piece.last.chapter < piece.first.chapter ||
+                        piece.last.chapter == piece.first.chapter &&
+                            piece.last.verse < piece.first.verse),
+                isFalse,
+                reason: '$scheme $book $chapter:$verse $piece',
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('a chapter scheme does not lead past the end of the text', () {
     // Дан 3 Винокурова кончается стихом 97, а общий 4:1 у Вульгаты — 3:98.
     final daniel = at('DAN 4:1').book;

@@ -108,12 +108,21 @@ void main() {
     expect(vs.fromCanonical(r(matthew, 17, 16), vul), r(matthew, 17, 15));
   });
 
+  test('the English 1 Kings 22:43 opens the first of the Hebrew two', () {
+    const org = VerseScheme.org;
+    final kings = BookCatalog.numberOfCode('1KI')!;
+    final verse = r(kings, 22, 43);
+    expect(between(verse, VerseScheme.eng, org), verse);
+    expect(between(verse, org, VerseScheme.eng), verse);
+    expect(between(r(kings, 22, 44), org, VerseScheme.eng), verse);
+    expect(vs.versesIn(verse, VerseScheme.eng, org), {verse, r(kings, 22, 44)});
+  });
+
   // Строки `engSameVerseVrs` только добавляют связь: места — по строкам SIL.
   test('a verse that shares its text with its own number stays in place', () {
     const org = VerseScheme.org;
     for (final (code, chapter, verse, (toChapter, toVerse), back) in const [
       ('1SA', 20, 42, (21, 1), 42),
-      ('1KI', 22, 43, (22, 44), 43),
       ('1CH', 12, 4, (12, 5), 4),
       ('PSA', 13, 6, (13, 6), 5),
     ]) {

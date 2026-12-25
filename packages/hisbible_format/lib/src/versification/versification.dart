@@ -110,8 +110,8 @@ final class Versification {
 
   static final Map<VerseScheme, String> _standardFiles = {
     VerseScheme.eng:
-        '$engDeuteroVrs\n$engNumbers26Vrs\n$engSplitVrs\n$engActsVrs\n'
-        '$engCorinthiansVrs\n'
+        '$engDeuteroVrs\n$engNumbers26Vrs\n$engKings22Vrs\n$engSplitVrs\n'
+        '$engActsVrs\n$engCorinthiansVrs\n'
         '$_engFixed\n'
         '$engSameVerseVrs\n$engDeuteroLengths',
     VerseScheme.org: _orgFixed,
@@ -1040,15 +1040,49 @@ S3Y 1:38-68 = DAG 3:60-90
   static const _letterChapter = 6;
 
   /// Держит ли Библия со схемами [schemes] в книге канонического места
-  /// [canonical] главы в греческом порядке: диапазон в ней может лечь
+  /// [canonical] стихи или главы в другом порядке: диапазон в ней может лечь
   /// кусками ([segmentsIn]). Порядок стихов Песни трёх отроков свой у каждого
   /// счёта, и о ней ответ всегда — да.
-  bool isReordered(VerseRef canonical, BookSchemes schemes) =>
-      canonical.book == _song ||
-      [
-        ...?schemes.chapters[bookOf(canonical, schemes)]?.values,
-        if (canonical.book == _baruch) ...?schemes.chapters[_letter]?.values,
-      ].any((scheme) => !scheme.inFiles);
+  bool isReordered(VerseRef canonical, BookSchemes schemes) {
+    final book = bookOf(canonical, schemes);
+
+    return canonical.book == _song ||
+        <VerseScheme?>{
+          schemes.schemes[book],
+          ...?schemes.chapters[book]?.values,
+          if (canonical.book == _baruch) ...?schemes.chapters[_letter]?.values,
+        }.any((scheme) => scheme != null && _shuffles(scheme, canonical.book));
+  }
+
+  // Ставит ли схема [scheme] стихи канонической книги [book] в другом порядке:
+  // у Синодального Рим 16:25–27 — это 14:24–26, у Вульгаты Сир 12:6–7 — это
+  // 12:7 и 12:5. О схемах греческого порядка ответ всегда — да.
+  bool _shuffles(VerseScheme scheme, int book) =>
+      !scheme.inFiles ||
+      scheme != VerseScheme.eng &&
+          (_shuffled[(scheme, book)] ??= _isShuffled(scheme, book));
+
+  final Map<(VerseScheme, int), bool> _shuffled = {};
+
+  bool _isShuffled(VerseScheme scheme, int book) {
+    VerseRef? previous;
+    for (final MapEntry(key: chapter, value: last) in lastVerses(
+      VerseScheme.eng,
+      book,
+    ).entries) {
+      for (var verse = 1; verse <= last; verse++) {
+        final place = fromCanonical(VerseRef(book, chapter, verse), scheme);
+        if (previous != null &&
+            place.book == previous.book &&
+            _before(place, previous)) {
+          return true;
+        }
+        previous = place;
+      }
+    }
+
+    return false;
+  }
 
   /// Диапазон от [from] до [to] счёта [numbering] в Библии со схемами
   /// [schemes]: куски — первый и последний стих — по порядку этого счёта.
@@ -1079,8 +1113,10 @@ S3Y 1:38-68 = DAG 3:60-90
         placeOf?.call(ref) ??
         fromCanonicalIn(toCanonical(ref, numbering), schemes);
     final whole = [(first: there(from), last: there(to))];
-    if (!isReordered(toCanonical(from, numbering), schemes) ||
-        from.book != to.book) {
+    final canonical = toCanonical(from, numbering);
+    if (from.book != to.book ||
+        !_shuffles(numbering, canonical.book) &&
+            !isReordered(canonical, schemes)) {
       return whole;
     }
     bool fills(VerseRef gap) {
