@@ -1,0 +1,288 @@
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:test/test.dart';
+
+const eng = VerseScheme.eng;
+const org = VerseScheme.org;
+const rso = VerseScheme.rso;
+const vul = VerseScheme.vul;
+const lxx = VerseScheme.lxx;
+const greek = VerseScheme.greek;
+const greekalt = VerseScheme.greekalt;
+
+int n(String code) => BookCatalog.numberOfCode(code)!;
+
+/// Схемы глав чтения строкой на схему: `greek: LEV 8, NUM 27`. [ends] — главы
+/// `EXO 37:21`, [stored] — схемы книг файла, прочие книги — [other].
+Map<VerseScheme, String> read(
+  String ends, {
+  Map<String, VerseScheme> stored = const {},
+  VerseScheme other = eng,
+}) {
+  final lasts = <int, Map<int, int>>{};
+  for (final place in ends.split(', ')) {
+    final [code, numbers] = place.split(' ');
+    final [chapter, last] = numbers.split(':').map(int.parse).toList();
+    (lasts[n(code)] ??= {})[chapter] = last;
+  }
+  final chapters = readingChapterSchemes(
+    BookSchemes(
+      schemes: {
+        for (final book in lasts.keys)
+          book: stored[BookCatalog.codeOf(book)] ?? other,
+      },
+    ),
+    lasts,
+  );
+  final found = <VerseScheme, List<String>>{};
+  for (final book in chapters.keys.toList()..sort()) {
+    final value = chapters[book]!;
+    for (final MapEntry(key: chapter, value: scheme) in value.entries) {
+      (found[scheme] ??= []).add('${BookCatalog.codeOf(book)} $chapter');
+    }
+  }
+
+  return {
+    for (final MapEntry(:key, :value) in found.entries) key: value.join(', '),
+  };
+}
+
+/// Главы, которые узнают по длине: глава и последний стих, схемы книги, схема
+/// главы.
+const byLength = '''
+EXO 22:31 lxx eng
+EXO 40:36 eng vul
+LEV 14:57 rsc eng
+NUM 17:28 rsc org
+DEU 29:29 org,lxx eng
+JOS 21:43 eng vul
+1SA 21:15 org,lxx eng
+1KI 22:54 eng org
+1CH 12:40 org eng
+NEH 3:37 eng org
+NEH 4:17 eng org
+JOB 16:23 rsc vul
+JOB 41:25 rsc vul
+SNG 6:12 eng vul
+JER 9:26 lxx eng
+JER 37:20 eng vul
+EZK 21:37 eng org
+DAN 4:37 org,rso eng
+DAN 13:64 org rso
+DAN 14:42 org rso
+AMO 6:15 eng vul
+JON 2:11 vul org
+MIC 5:14 eng vul
+HAG 2:24 eng vul
+MAL 3:24 eng org
+2ES 7:70 eng rso
+SIR 33:33 eng org
+SIR 35:26 eng vul
+SIR 36:28 eng vul
+SIR 41:24 org eng
+BAR 6:72 org vul
+MAT 17:26 eng vul
+JHN 6:72 eng vul
+''';
+
+/// Приметы Септуагинты: главы об устройстве скинии.
+const sign = 'EXO 37:21, EXO 38:27, EXO 39:23';
+
+void main() {
+  group('a chapter known by its last verse', () {
+    for (final line in byLength.trim().split('\n')) {
+      final [code, numbers, from, to] = line.split(' ');
+      final [chapter, last] = numbers.split(':').map(int.parse).toList();
+      final schemes = [for (final name in from.split(',')) schemeOf(name)];
+      final scheme = schemeOf(to);
+
+      test('$code $chapter', () {
+        for (final stored in VerseScheme.values.where((s) => s.inFiles)) {
+          expect(
+            read('$code $numbers', other: stored)[scheme],
+            schemes.contains(stored) ? '$code $chapter' : isNull,
+            reason: stored.name,
+          );
+        }
+        for (final stored in schemes) {
+          expect(
+            read('$code $chapter:${last - 1}', other: stored),
+            isEmpty,
+            reason: 'обрезанная глава',
+          );
+        }
+      });
+
+      test('$code $chapter: the scheme has all its verses', () {
+        expect(
+          Versification.standard.lastVerses(scheme, n(code))[chapter],
+          greaterThanOrEqualTo(last),
+        );
+      });
+    }
+  });
+
+  group('Vulgate', () {
+    test('Douay-Rheims: Exodus 39 and Daniel 3 go by Sirach 24', () {
+      const chapters = 'EXO 39:43, DAN 3:100';
+      expect(
+        read('$chapters, SIR 24:47', stored: const {'DAN': rso, 'SIR': vul}),
+        {vul: 'EXO 39, DAN 3'},
+      );
+      expect(
+        read('$chapters, SIR 24:34', stored: const {'DAN': rso, 'SIR': vul}),
+        isEmpty,
+      );
+    });
+
+    test('Isaiah 45 and 46, 1 Thessalonians 4, 2 Thessalonians 2', () {
+      const own = 'ISA 45:26, ISA 46:12, 1TH 4:17, 2TH 2:16';
+      const common = 'ISA 45:25, ISA 46:13, 1TH 4:18, 2TH 2:17';
+      const chapters = 'ISA 45, ISA 46, 1TH 4, 2TH 2';
+      expect(read(own), {vul: chapters});
+      expect(read(own, other: vul), isEmpty);
+      expect(read(common, other: vul), {eng: chapters});
+      expect(read(common), isEmpty);
+    });
+
+    test('Bel after Susanna of 65 verses', () {
+      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13, DAN 14'});
+      expect(read('DAN 13:64, DAN 14:42', other: rso), isEmpty);
+    });
+
+    test('the additions of Esther', () {
+      const ends =
+          'EST 10:13, EST 11:12, EST 12:6, EST 13:18, EST 14:19, EST 16:24';
+      expect(read('$ends, EST 15:19'), {
+        vul: [for (var c = 10; c <= 16; c++) 'EST $c'].join(', '),
+      });
+      expect(read('$ends, EST 15:16'), isEmpty);
+    });
+
+    test('Sirach 29 and Judith 4 of Douay-Rheims', () {
+      expect(read('SIR 29:34, JDT 4:16', other: vul), {
+        greekalt: 'JDT 4, SIR 29',
+      });
+      expect(read('SIR 29:35, JDT 4:17', other: vul), isEmpty);
+      expect(read('SIR 29:34, JDT 4:16'), isEmpty);
+    });
+  });
+
+  group('one translation', () {
+    test('Crampon: Matthew 17 goes by Sirach 35 and 36', () {
+      expect(read('MAT 17:27, SIR 35:26, SIR 36:28'), {
+        vul: 'SIR 35, SIR 36, MAT 17',
+      });
+      expect(read('MAT 17:27, SIR 35:20, SIR 36:27'), isEmpty);
+    });
+
+    test('Shi: Tobit 11 and Bel', () {
+      expect(
+        read('TOB 11:18, MAL 3:24', stored: const {'TOB': rso, 'MAL': org}),
+        {eng: 'TOB 11'},
+      );
+      expect(
+        read('TOB 11:18, MAL 3:18', stored: const {'TOB': rso, 'MAL': eng}),
+        isEmpty,
+      );
+      expect(read('DAN 13:64, DAN 14:41', other: org), {
+        rso: 'DAN 13',
+        greek: 'DAN 14',
+      });
+      expect(read('DAN 13:63, DAN 14:41', other: org), isEmpty);
+    });
+
+    test('Croatian: the title of a psalm in one verse', () {
+      const ends = 'PSA 51:20, PSA 52:10, PSA 54:8';
+      expect(read('$ends, PSA 60:13', other: org), {
+        greek: 'PSA 51, PSA 52, PSA 54, PSA 60',
+      });
+      expect(read('$ends, PSA 60:14', other: org), isEmpty);
+      expect(read('$ends, PSA 60:13'), isEmpty);
+    });
+  });
+
+  // Все главы, о которых говорят правила изданий; длины у изданий разные, но
+  // правило смотрит не на них.
+  group('an edition of the Septuagint', () {
+    const chapters =
+        'GEN 22:24, GEN 37:36, GEN 43:34, EXO 25:40, EXO 28:39, EXO 35:35, '
+        'LEV 6:23, LEV 7:38, LEV 8:36, NUM 27:23, DEU 24:22, JOS 19:51, '
+        'JOS 20:9, 1KI 8:66, EZR 17:73, PSA 1:6, PSA 150:6, PRO 24:62, '
+        'ISA 3:26, ISA 9:21, JER 25:19, JER 29:7, JER 30:11, JER 32:24, '
+        'LAM 3:66, HOS 6:11, ZEC 3:10, TOB 4:21, TOB 13:18, SIR 31:26, '
+        'SIR 32:20, SIR 33:12, SIR 34:31, SIR 35:24, SIR 36:31';
+
+    Map<VerseScheme, String> edition(String own) {
+      final found = read('$chapters, $sign, $own', other: org);
+
+      return {
+        for (final MapEntry(:key, :value) in found.entries)
+          // Исход 37–39 — примета, их схемы проверяет другой тест.
+          if (value.split(', ').where((c) => !sign.contains('$c:')).toList()
+              case final rest when rest.isNotEmpty)
+            key: rest.join(', '),
+      };
+    }
+
+    test('LXX2012', () {
+      expect(edition('1KI 7:51, JOS 9:33'), {
+        greek: 'LEV 8',
+        greekalt:
+            'GEN 22, GEN 37, EXO 28, EXO 35, LEV 6, LEV 7, NUM 27, DEU 24, '
+            'JOS 9, JOS 19, JOS 20, 1KI 8, PSA 1, PSA 150, ISA 3, JER 25, '
+            'JER 29, JER 30, HOS 6, ZEC 3',
+      });
+    });
+
+    test('Brenton', () {
+      const all =
+          'LEV 8, NUM 27, JOS 9, JOS 19, 1KI 8, EZR 17, PRO 24, SIR 30, '
+          'SIR 31, SIR 32, SIR 33, SIR 34, SIR 35, SIR 36';
+      expect(
+        sorted(edition('SIR 30:40, JOS 9:27')[greek]!),
+        sorted('$all, LAM 3, TOB 4, TOB 13'),
+      );
+      expect(
+        sorted(edition('SIR 30:40, JOS 9:27, PRO 30:33')[greek]!),
+        sorted(all),
+      );
+    });
+
+    test('the Greek one of the catalog', () {
+      final found = edition('JOS 8:29, JOS 9:33');
+      expect(found[lxx], 'JOS 9');
+      expect(
+        sorted(found[greek]!),
+        sorted(
+          'GEN 43, EXO 25, EXO 28, EXO 35, NUM 27, JOS 19, 1KI 8, ISA 9, '
+          'JER 25, JER 29, JER 30, JER 32',
+        ),
+      );
+    });
+
+    test('Vinokurov: only Joshua 9', () {
+      expect(edition('EXO 36:38, JOS 9:27, JOS 24:34'), {
+        greek: 'EXO 36, JOS 9',
+      });
+    });
+
+    test('an unknown one keeps its chapters', () {
+      expect(edition('JOS 9:27'), isEmpty);
+    });
+
+    test('no sign of the Septuagint — no edition', () {
+      expect(read('$chapters, SIR 30:40, JOS 9:27'), isEmpty);
+    });
+  });
+
+  test('Croatian psalms open on the same verse', () {
+    final vs = Versification.standard;
+    final psalm = VerseRef(n('PSA'), 51, 2);
+    expect(vs.toCanonical(psalm, greek), VerseRef(n('PSA'), 51, 1));
+    expect(vs.fromCanonical(VerseRef(n('PSA'), 51, 1), greek), psalm);
+  });
+}
+
+List<String> sorted(String chapters) => chapters.split(', ')..sort();
+
+VerseScheme schemeOf(String name) => VerseScheme.values.byName(name);

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
@@ -35,12 +36,16 @@ typedef _Row = ({
   List<VerseRef> absent,
 });
 
-/// Строки таблицы `tool/greek_order/<name>.tsv`: места без скобок, в круглых
-/// и в квадратных.
-List<_Row> _rows(String name) {
+/// Строки таблицы `tool/<folder>/<name>.tsv`: места без скобок, в круглых
+/// и в квадратных; нет файла — пусто.
+List<_Row> _rows(String name, {String folder = 'greek_order'}) {
   final code = name.split('.').first;
   final found = <_Row>[];
-  for (final line in File('tool/greek_order/$name.tsv').readAsLinesSync()) {
+  final file = File('tool/$folder/$name.tsv');
+  if (!file.existsSync()) {
+    return found;
+  }
+  for (final line in file.readAsLinesSync()) {
     if (line.isEmpty || line.startsWith('#')) {
       continue;
     }
@@ -72,8 +77,15 @@ List<_Row> _rows(String name) {
 }
 
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
-/// из `<code>.alt.tsv`, остальные — те же, что у `greek`.
+/// из `<code>.alt.tsv`, остальные — те же, что у `greek`. У `vul` и `lxx` —
+/// только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
+  if (scheme == VerseScheme.vul) {
+    return _rows(code, folder: 'vulgate');
+  }
+  if (scheme == VerseScheme.lxx) {
+    return _rows('$code.lxx');
+  }
   final rows = _rows(code);
   if (scheme == VerseScheme.greek) {
     return rows;
@@ -88,21 +100,26 @@ List<_Row> _table(String code, VerseScheme scheme) {
 }
 
 void main() {
-  final names = [
-    for (final file in Directory('tool/greek_order').listSync())
+  List<String> namesIn(String folder) => [
+    for (final file in Directory('tool/$folder').listSync())
       if (file.path.endsWith('.tsv'))
         file.uri.pathSegments.last.replaceAll('.tsv', ''),
   ];
+  final names = namesIn('greek_order');
   final tables = [
     for (final name in names)
       if (name.endsWith('.alt'))
         (name.replaceAll('.alt', ''), VerseScheme.greekalt)
+      else if (name.endsWith('.lxx'))
+        (name.replaceAll('.lxx', ''), VerseScheme.lxx)
       else
         (name, VerseScheme.greek),
+    for (final name in namesIn('vulgate')) (name, VerseScheme.vul),
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(15));
+    expect(names, hasLength(36));
+    expect(namesIn('vulgate'), hasLength(10));
   });
 
   for (final (code, scheme) in tables) {
@@ -156,7 +173,10 @@ void main() {
           }
           // Чис 25:19 есть только у еврейского счёта, у общего такого стиха
           // нет, и в ответ он не входит.
-          final places = {...own, ...part}..remove(const VerseRef(40, 25, 19));
+          // Надписание псалма — тоже начало главы.
+          final places = {...own, ...part}
+            ..remove(const VerseRef(40, 25, 19))
+            ..removeWhere((place) => place.verse == 0);
           expect(
             vs.versesIn(verse, scheme, VerseScheme.eng).toSet(),
             containsAll(places),
@@ -190,7 +210,8 @@ void main() {
       });
 
       // Глава набора ведёт только в главы набора, и обратно; каждый стих
-      // этих глав общего счёта назван в таблице.
+      // этих глав общего счёта назван в таблице. Не назван он, только если
+      // остался в главе без таблицы, как Нав 8:1–29, и возвращается в неё.
       test('the set of chapters is closed', () {
         final named = {
           for (final (verse: _, :own, :part, :absent) in rows) ...[
@@ -200,23 +221,35 @@ void main() {
           ],
         };
         final verses = {for (final row in rows) row.verse};
+        final chapters = {for (final verse in verses) verse.chapter};
         final home = rows.first.verse.book;
         final lasts = <(int, int), int>{};
         for (final place in named) {
-          lasts[(place.book, place.chapter)] = vs.lastVerses(
-            VerseScheme.eng,
-            place.book,
-          )[place.chapter]!;
+          // Дополнений Есфири в длинах `eng` нет: до последнего названного.
+          lasts[(place.book, place.chapter)] =
+              vs.lastVerses(VerseScheme.eng, place.book)[place.chapter] ??
+              [
+                for (final other in named)
+                  if ((other.book, other.chapter) ==
+                      (place.book, place.chapter))
+                    other.verse,
+              ].reduce(max);
         }
         for (final MapEntry(key: (book, chapter), value: last)
             in lasts.entries) {
           for (var v = 1; v <= last; v++) {
             final place = VerseRef(book, chapter, v);
-            expect(named, contains(place));
-            expect(
-              verses,
-              contains(vs.fromCanonical(place, scheme, within: home)),
-            );
+            final own = vs.fromCanonical(place, scheme, within: home);
+            if (named.contains(place)) {
+              expect(verses, contains(own), reason: '$place');
+            } else {
+              expect(
+                own.book == home && chapters.contains(own.chapter),
+                isFalse,
+                reason: '$place',
+              );
+              expect(vs.toCanonical(own, scheme), place);
+            }
           }
         }
       });
@@ -244,7 +277,11 @@ void main() {
             lasts[verse.chapter] = verse.verse;
           }
         }
-        expect(vs.lastVerses(scheme, book), lasts);
+        // У схем файлов длины SIL: по ним узнают схему издания, и у нескольких
+        // глав они не те, что в тексте.
+        if (!scheme.inFiles) {
+          expect(vs.lastVerses(scheme, book), lasts);
+        }
       });
     });
   }

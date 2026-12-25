@@ -316,7 +316,7 @@ void main() {
     expect(Versification.isRenumbered(r('BAR', 6, 4)), isTrue);
     expect(Versification.isRenumbered(r('2ES', 8, 4)), isTrue);
     expect(Versification.isRenumbered(r('NUM', 25, 4)), isFalse);
-    expect(Versification.isRenumbered(r('DAN', 4, 4)), isFalse);
+    expect(Versification.isRenumbered(r('DAN', 2, 4)), isFalse);
     expect(Versification.isRenumbered(r('GEN', 1, 1)), isFalse);
   });
 }

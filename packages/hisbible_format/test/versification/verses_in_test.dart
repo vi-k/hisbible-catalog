@@ -164,12 +164,13 @@ void main() {
   });
 
   test('the verse the Greek lacks does not meet another by its number', () {
-    // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores».
-    expect(linked('SIR 23:28', eng, vul), isEmpty);
+    // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores», а «gloria
+    // magna est sequi Dominum» — 23:38.
+    expect(linked('SIR 23:28', eng, vul), ['SIR 23:38']);
     // Файл `rsc` о Сирахе молчит, но места встречи нет и у него.
     expect(linked('SIR 23:28', eng, rsc), isEmpty);
     expect(linked('SIR 23:37', rso, rsc), isEmpty);
-    expect(linked('SIR 23:37', rso, vul), isEmpty);
+    expect(linked('SIR 23:37', rso, vul), ['SIR 23:38']);
     expect(linked('SIR 23:28', vul, eng), isNot(contains('SIR 23:28')));
     expect(linked('SIR 23:37', rso, eng), ['SIR 23:28']);
     expect(linked('SIR 23:28', eng, rso), ['SIR 23:37']);
