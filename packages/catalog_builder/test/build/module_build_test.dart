@@ -215,6 +215,53 @@ void main() {
     });
   });
 
+  test('a copyright line from overrides leaves the license alone', () {
+    ModuleMeta meta(Overrides overrides) {
+      final outcome = build(
+        _translation(ot: 3, copyright: 'public domain'),
+        zip({
+          '02-GENtest.usfm': _usfm('GEN', [3]),
+          'copr.htm': '<p>Public Domain</p>',
+        }),
+        overrides: overrides,
+      );
+
+      return built(outcome).meta;
+    }
+
+    // Лицензию решает строка eBible.org, а не эта.
+    const line = 'Crown rights in the United Kingdom.';
+    final plain = meta(const Overrides());
+    final noted = meta(
+      Overrides.parse(
+        '{"copyrights": {"eng-test": "$line", "other": "All rights reserved"}}',
+      ),
+    );
+    expect(plain.copyright, 'public domain');
+    expect(noted.copyright, line);
+    expect(plain.license, 'PD');
+    expect(noted.license, 'PD');
+  });
+
+  test('overrides with a copyright that is not a line do not parse', () {
+    for (final json in [
+      '{"copyrights": []}',
+      '{"copyrights": {"eng-test": 1}}',
+      '{"copyrights": {"eng-test": " "}}',
+    ]) {
+      expect(() => Overrides.parse(json), throwsFormatException, reason: json);
+    }
+  });
+
+  test('the King James modules tell of the Crown rights', () {
+    final overrides = Overrides.parse(
+      File('../../overrides.json').readAsStringSync(),
+    );
+    for (final id in ['eng-kjv', 'eng-kjv2006', 'engkjvcpb']) {
+      expect(overrides.copyrights[id], contains('United Kingdom'), reason: id);
+    }
+  });
+
   test('other languages go by book number', () {
     final outcome = build(
       _translation(nt: 32 + 26 + 27),
