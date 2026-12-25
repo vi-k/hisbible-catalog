@@ -96,6 +96,10 @@ void main() {
       );
     });
 
+    test('line breaks around a verse and a translation go away', () {
+      expect(markup('\nοἶκος <n>дом\r</n>\r'), '<g t="дом">οἶκος</g>');
+    });
+
     test('words without a translation stay text', () {
       expect(
         markup('οἶκος <n>дом</n> ὧδε<S>5</S>'),
@@ -202,6 +206,7 @@ void main() {
       'a number after a translation': 'οἶκος <n>дом</n><S>1</S>',
       'a tag inside a translation': 'οἶκος <n>до<i>м</i></n>',
       'an unclosed translation': 'οἶκος <n>дом',
+      'a line break inside a translation': 'οἶκος <n>до\rм</n>',
       'an unknown tag': '<i>οἶκος</i> <n>дом</n>',
     };
     for (final MapEntry(key: name, value: text) in refusals.entries) {

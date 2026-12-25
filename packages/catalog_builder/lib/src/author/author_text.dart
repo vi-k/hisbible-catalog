@@ -70,9 +70,9 @@ final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 /// остаётся у него, а не уходит за следующий. Приставка номеров Стронга —
 /// [strongPrefix]; `null` — номера сверяются, но в узлы не идут.
 ///
-/// Пробелы и переводы строк по краям стиха отбрасываются: у автора в конце
-/// правленого стиха бывает `\r`. Внутри стиха перевод строки — незнакомый
-/// знак.
+/// Пробелы, табуляции и переводы строк по краям стиха, заголовка и перевода
+/// слова отбрасываются: у автора в конце правленого стиха бывает `\r`. Посреди
+/// текста перевод строки — незнакомый знак.
 ///
 /// Всё незнакомое — [FormatException]: другой тег, сущность, номер без слова,
 /// перевод без слова или пустой, заголовок не перед частью, чужая метка, кусок
@@ -153,7 +153,11 @@ List<AuthorPiece> parseAuthorVerse(
         throw const FormatException('an empty heading');
       }
     } else {
-      builder.gloss(match[6]!.trim());
+      final gloss = match[6]!.trim();
+      if (_foreign.hasMatch(gloss)) {
+        throw FormatException('unknown markup in "$gloss"');
+      }
+      builder.gloss(gloss);
     }
   }
   addText(trimmed.substring(end));

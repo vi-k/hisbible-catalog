@@ -214,8 +214,8 @@ void _checkContents(
 final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
 
 // Простой текст [text] сноски или заголовка как разметка формата; пустой
-// или с разметкой автора — причина о месте [where]. Пробелы и переводы строк
-// по краям отбрасываются.
+// или с разметкой автора — причина о месте [where]. Пробелы, табуляции
+// и переводы строк по краям отбрасываются.
 String _plain(String text, String where, _Reasons reasons) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) {
@@ -350,13 +350,17 @@ typedef _Expected = ({
   String? heading,
 });
 
-final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>');
+// `dotAll`: на краю заголовка и перевода слова бывает перевод строки.
+final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>', dotAll: true);
 final _spaces = RegExp(r'\s+');
-final _mark = RegExp(r'<S>(.*?)</S>|<f>\[(.*?)\]</f>|<n>(.*?)</n>');
-final _headingTag = RegExp('<h>(.*?)</h>');
+final _mark = RegExp(
+  r'<S>(.*?)</S>|<f>\[(.*?)\]</f>|<n>(.*?)</n>',
+  dotAll: true,
+);
+final _headingTag = RegExp('<h>(.*?)</h>', dotAll: true);
 
 // Метка части; в переводе слова и в заголовке то же самое — текст.
-final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)');
+final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)', dotAll: true);
 
 // Последнее слово и знаки препинания за ним.
 final _lastWord = RegExp(
@@ -615,8 +619,9 @@ AuthorOutcome? _check(
             continue;
           }
           final nodes = parseMarkup(own.text);
-          final text = plainText(nodes).trim();
-          if (text != piece.text || text.isEmpty) {
+          final plain = plainText(nodes);
+          final text = plain.trim();
+          if (text != piece.text || text.isEmpty || _foreign.hasMatch(plain)) {
             reasons.add('$name: the text differs');
           }
           letters[book] =

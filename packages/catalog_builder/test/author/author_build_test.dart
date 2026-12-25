@@ -156,6 +156,23 @@ void main() {
     expect(bible.headings(10, 1).first.text, 'Начало');
   });
 
+  test('line breaks around a heading inside a verse go away', () {
+    final text = defaultVerses[1].$4;
+    build(
+      authorZip(
+        verses: verses((
+          10,
+          1,
+          2,
+        ), text.replaceFirst('<h>О саде</h>', '<h>\nО саде\r</h>')),
+      ),
+    );
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(bible.headings(10, 1).last.text, 'О саде');
+  });
+
   final archives = <String, (List<int> Function(), String)>{
     'an archive that is not a zip': (() => [1, 2, 3], 'archive'),
     'an archive without footnotes': (
@@ -321,6 +338,16 @@ void main() {
     'an empty heading': (
       () => authorZip(stories: const [(10, 1, 1, '')]),
       'GEN 1:1: heading: no text',
+    ),
+    'a line break inside a heading': (
+      () => authorZip(stories: const [(10, 1, 1, 'На\rчало')]),
+      'GEN 1:1: heading: unknown markup',
+    ),
+    'a line break inside a heading of a part': (
+      () => authorZip(
+        verses: verses((10, 1, 2), 'Дом. <h>О\rсаде</h>(2a) Сад<f>[1]</f>.'),
+      ),
+      'GEN 1:2a: heading: unknown markup',
     ),
     'a heading over an empty verse': (
       () => authorZip(stories: const [(10, 1, 3, 'Пусто')]),
@@ -536,6 +563,10 @@ void main() {
   const damages = {
     'a lost word': (
       "UPDATE verses SET text = replace(text, ' глава', '')",
+      'GEN 2:1: the text differs',
+    ),
+    'a line break after a verse': (
+      'UPDATE verses SET text = text || char(13) WHERE chapter = 2',
       'GEN 2:1: the text differs',
     ),
     'another Strong number': (

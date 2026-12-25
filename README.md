@@ -467,14 +467,15 @@ marks, headings, and labels of the pieces of a verse (`(24a)`), which become
 `part` of `FORMAT.md`. Nothing is guessed: another tag, a translation without a
 word before it, a number without a word, a footnote mark that differs from the
 list of footnotes, a book that is not in the settings or is missing from the
-archive stops the build. Only spaces and line breaks at the ends of a verse, a
-footnote or a heading are dropped. The written module is then read back and
-compared with the archive: the text, the translations of words, the numbers and
-the marks of every piece, every footnote and heading, the books and their
-schemes. Every place must open as itself in the app, a book must keep at least
-90% of its `letters`, the whole translation at least 98% of the letters and 95%
-of each of its `counts`. When the author has removed markup on purpose (the
-site shows the same), write the new number into `counts`.
+archive stops the build. Only whitespace (spaces, tabs, line breaks) at the
+ends of a verse, a footnote, a heading or a translation of a word is dropped.
+The written module is then read back and compared with the archive: the text,
+the translations of words, the numbers and the marks of every piece, every
+footnote and heading, the books and their schemes. Every place must open as
+itself in the app, a book must keep at least 90% of its `letters`, the whole
+translation at least 98% of the letters and 95% of each of its `counts`. When
+the author has removed markup on purpose, or has put it back (the site shows
+the same), write the new number into `counts`.
 
 To write or check the settings, build the module into a file; the command
 publishes nothing:
