@@ -532,18 +532,58 @@ S3Y 1:38-68 = DAG 3:60-90
   /// Английский Тов 5:8 вмещает общие 5:8 и 5:9, и место из канона
   /// возвращается первым из них: греческий 5:9 открылся бы в Синодальном
   /// на 5:8. Молитву Манассии ведут её дома, а не эта карта.
+  ///
+  /// Если [from] или [to] — счёт, который ставит чтение, место отвечает там,
+  /// где канон привёл бы в стих без общего текста с [ref] ([versesIn]).
   VerseRef? between(VerseRef ref, VerseScheme from, VerseScheme to) {
     final code = _VrsTable._mappedCode(ref.book);
-    if (code == null || ref.verse == 0 || from == to || !_isDirect(from)) {
+    if (code == null || ref.verse == 0 || from == to) {
       return null;
     }
     final verse = (code, ref.chapter, ref.verse);
+    if (_canonOnly ? null : placesByText[(from, to)]?[verse]
+        case final place?) {
+      return _refOf(place);
+    }
+    if (!from.inFiles || !to.inFiles) {
+      return _linked(ref, from, to);
+    }
+    if (!_isDirect(from)) {
+      return null;
+    }
     if (_directOf(from)?.forward[verse] != null ||
         _prayerToCanonical(verse, from, ManassehHome.book) != null) {
       return null;
     }
 
     return _fromCommon(_tables[from]!.forward[verse] ?? verse, to);
+  }
+
+  // То же, когда [from] или [to] — счёт, который ставит чтение: его таблица
+  // ведёт прямо в канон, и через канон место приходит в соседний стих, если
+  // канон свёл два стиха другой стороны: 2 Ездр 2:21 OpenVertaling —
+  // в Синодальный 2:19. Тогда место — стих, который делит с [ref] текст
+  // ([versesIn]): с тем же номером, а нет такого — первый.
+  //
+  // Место канона с общим текстом отвечает само, только если стих с тем же
+  // номером текста не делит: иначе вызывающий взял бы его за тот же стих.
+  VerseRef? _linked(VerseRef ref, VerseScheme from, VerseScheme to) {
+    final verse = (_VrsTable._mappedCode(ref.book)!, ref.chapter, ref.verse);
+    if (_canonOnly ||
+        verse.$1 == 'MAN' ||
+        _prayerToCanonical(verse, from, ManassehHome.book) != null) {
+      return null;
+    }
+    final place = fromCanonical(toCanonical(ref, from), to);
+    final linked = [
+      for (final verse in versesIn(ref, from, to))
+        if (verse.book == place.book) verse,
+    ];
+    if (linked.contains(place.whole)) {
+      return linked.contains(ref.whole) ? null : place.whole;
+    }
+
+    return linked.contains(ref.whole) ? ref.whole : linked.firstOrNull;
   }
 
   /// Общий стих места [ref] схемы [from], когда канон его теряет: стих канона

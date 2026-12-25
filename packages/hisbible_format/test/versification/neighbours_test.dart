@@ -1,4 +1,5 @@
 import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/src/versification/corrections_vrs.dart';
 import 'package:test/test.dart';
 
 const eng = VerseScheme.eng;
@@ -215,13 +216,18 @@ void main() {
       expect(vs.between(at('TOB 5:9'), org, eng), isNull);
       expect(vs.between(at('TOB 5:8'), eng, rso), isNull);
       expect(vs.between(at('TOB 5:0'), org, rso), isNull);
-      expect(vs.between(at('EXO 36:9'), greek, rso), isNull);
       expect(vs.between(at('2CH 36:25'), rsc, org), isNull);
     });
 
-    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже.
+    // Исх 36:9 Синодального — другой текст, и приложение не возьмёт его
+    // за тот же стих.
+    test('names the common place of a count that reading sets', () {
+      expect(vs.between(at('EXO 36:9'), greek, rso), at('EXO 39:2'));
+    });
+
+    // Каждый ответ делит текст с вопросом.
     test('answers with a verse of the same text', () {
-      const schemes = [org, rso, rsc, lxx, vul];
+      const schemes = VerseScheme.values;
       for (final from in schemes) {
         for (final to in schemes.where((to) => to != from)) {
           for (final info in BookCatalog.all) {
@@ -230,7 +236,15 @@ void main() {
               for (var verse = 1; verse <= last; verse++) {
                 final ref = VerseRef(info.number, chapter, verse);
                 final there = vs.between(ref, from, to);
-                if (there == null || there.verse == 0) {
+                final code = BookCatalog.byNumber(info.number)?.silCode;
+                if (there == null ||
+                    there.verse == 0 ||
+                    (placesByText[(from, to)]?.containsKey((
+                          code,
+                          chapter,
+                          verse,
+                        )) ??
+                        false)) {
                   continue;
                 }
                 expect(

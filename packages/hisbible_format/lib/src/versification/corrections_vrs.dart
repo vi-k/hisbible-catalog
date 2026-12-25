@@ -2,6 +2,8 @@
 // остаётся их дословной копией. Тест —
 // `test/versification/corrections_test.dart`.
 
+import 'package:hisbible_format/src/versification/book_schemes.dart';
+
 /// Чис 26:1 для `rso`, `rsc` и `vul`; ставится перед их строками.
 ///
 /// У SIL первой стоит `NUM 26:1 = NUM 25:19`: в еврейском тексте начало
@@ -178,4 +180,92 @@ const (String, int, int) meetingVerse = ('SIR', 23, 99);
 const Set<({(String, int, int) eng, (String, int, int) rso})> apartVerses = {
   (rso: ('SIR', 23, 22), eng: ('SIR', 23, 17)),
   (rso: ('SIR', 41, 6), eng: ('SIR', 41, 3)),
+};
+
+/// Место стиха в другой схеме, названное по тексту: схемы, стих и место.
+///
+/// Таблицы ведут стихи через общий стих и канон, а он вмещает несколько
+/// стихов: стихи сторон делят его поровну (`Versification.versesIn`), а по
+/// тексту — нет. Так бывает больше всего у Вульгаты: Сир 1:18 OpenVertaling —
+/// венец премудрости, он в 1:22 Вульгаты, а поровну пришёлся бы на 1:23. Здесь
+/// только стихи, которые иначе открылись бы не на своём тексте; каждый прочтён
+/// у OpenVertaling, néo-Crampon, Библии 1939 года, Синодального, Дуэ-Реймса
+/// и Брентона.
+const Map<
+  (VerseScheme, VerseScheme),
+  Map<(String, int, int), (String, int, int)>
+>
+placesByText = {
+  (VerseScheme.dutch, VerseScheme.vul): {
+    ('SIR', 1, 18): ('SIR', 1, 22),
+    ('SIR', 3, 16): ('SIR', 3, 16),
+    ('SIR', 13, 10): ('SIR', 13, 10),
+    ('SIR', 31, 22): ('SIR', 31, 23),
+    ('SIR', 31, 31): ('SIR', 31, 33),
+    ('SIR', 34, 17): ('SIR', 34, 19),
+    ('SIR', 41, 26): ('SIR', 41, 26),
+    ('SIR', 44, 12): ('SIR', 44, 12),
+    ('SIR', 50, 7): ('SIR', 50, 7),
+    ('TOB', 1, 6): ('TOB', 1, 6),
+    ('TOB', 1, 16): ('TOB', 1, 16),
+    ('TOB', 5, 24): ('TOB', 5, 21),
+    ('TOB', 6, 20): ('TOB', 6, 19),
+  },
+  (VerseScheme.vul, VerseScheme.dutch): {
+    ('JDT', 7, 6): ('JDT', 7, 7),
+    ('JDT', 11, 11): ('JDT', 11, 10),
+    ('SIR', 1, 23): ('SIR', 1, 17),
+    ('SIR', 31, 24): ('SIR', 31, 21),
+    ('SIR', 34, 19): ('SIR', 34, 17),
+    ('SIR', 44, 12): ('SIR', 44, 12),
+    ('SIR', 47, 28): ('SIR', 47, 26),
+    ('SIR', 50, 7): ('SIR', 50, 7),
+    ('SIR', 51, 8): ('SIR', 51, 8),
+    ('TOB', 1, 6): ('TOB', 1, 6),
+    ('TOB', 1, 16): ('TOB', 1, 16),
+    ('TOB', 10, 13): ('TOB', 10, 12),
+    ('TOB', 13, 21): ('TOB', 13, 18),
+  },
+  (VerseScheme.dutch, VerseScheme.rso): {('2ES', 9, 16): ('2ES', 9, 16)},
+  (VerseScheme.rso, VerseScheme.dutch): {
+    ('2CH', 36, 29): ('MAN', 1, 7),
+    ('1ES', 1, 11): ('1ES', 1, 11),
+    ('2ES', 9, 16): ('2ES', 9, 16),
+    ('SIR', 17, 8): ('SIR', 17, 8),
+    ('SIR', 28, 25): ('SIR', 28, 25),
+    ('SIR', 37, 13): ('SIR', 37, 12),
+    ('SIR', 39, 19): ('SIR', 39, 19),
+    ('SIR', 45, 13): ('SIR', 45, 13),
+    ('SIR', 47, 28): ('SIR', 47, 26),
+  },
+  (VerseScheme.rsc, VerseScheme.dutch): {('2CH', 36, 29): ('MAN', 1, 7)},
+  (VerseScheme.dutch, VerseScheme.greek): {
+    ('SIR', 22, 22): ('SIR', 22, 16),
+    ('TOB', 10, 9): ('TOB', 10, 7),
+  },
+  (VerseScheme.dutch, VerseScheme.greekalt): {('TOB', 10, 9): ('TOB', 10, 7)},
+  (VerseScheme.greek, VerseScheme.dutch): {
+    ('SIR', 13, 22): ('SIR', 13, 27),
+    ('SIR', 36, 16): ('SIR', 36, 13),
+  },
+  (VerseScheme.greek, VerseScheme.greekalt): {('SIR', 36, 16): ('SIR', 36, 13)},
+  (VerseScheme.greek, VerseScheme.rso): {
+    ('SIR', 13, 22): ('SIR', 13, 28),
+    ('SIR', 16, 3): ('SIR', 16, 2),
+    ('SIR', 20, 2): ('SIR', 20, 1),
+  },
+  (VerseScheme.greek, VerseScheme.vul): {
+    ('SIR', 13, 22): ('SIR', 13, 28),
+    ('LJE', 1, 56): ('BAR', 6, 55),
+  },
+  (VerseScheme.rso, VerseScheme.greek): {('SIR', 22, 20): ('SIR', 22, 16)},
+  (VerseScheme.vul, VerseScheme.greek): {('SIR', 22, 23): ('SIR', 22, 16)},
+  (VerseScheme.greekalt, VerseScheme.rso): {('SIR', 41, 20): ('SIR', 41, 24)},
+  (VerseScheme.greekalt, VerseScheme.vul): {('TOB', 10, 12): ('TOB', 10, 12)},
+  (VerseScheme.rso, VerseScheme.eng): {
+    ('1ES', 4, 14): ('1ES', 4, 14),
+    ('TOB', 8, 10): ('TOB', 8, 10),
+  },
+  (VerseScheme.rso, VerseScheme.vul): {('SIR', 36, 2): ('SIR', 36, 2)},
+  (VerseScheme.vul, VerseScheme.rso): {('SIR', 36, 2): ('SIR', 36, 2)},
 };
