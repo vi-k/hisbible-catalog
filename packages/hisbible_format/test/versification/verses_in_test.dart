@@ -157,10 +157,10 @@ void main() {
     expect(linked('BAR 6:11', eng, org), ['LJE 1:9', 'LJE 1:10']);
   });
 
-  // Связь даёт строка `DAN 3:24-90 = S3Y 1:1-67`: Даниил Вульгаты держит
-  // песнь в главе 3, а у английского она — отдельная книга.
+  // Даниил Вульгаты держит песнь в главе 3, а у английского она — отдельная
+  // книга, где этот стих разделён.
   test('Daniel 3:52 of the Vulgate is the Song of the Three', () {
-    expect(linked('DAN 3:52', vul, eng), ['S3Y 1:29']);
+    expect(linked('DAN 3:52', vul, eng), ['S3Y 1:29', 'S3Y 1:30']);
   });
 
   test('the verse the Greek lacks does not meet another by its number', () {

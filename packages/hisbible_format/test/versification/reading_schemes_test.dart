@@ -148,9 +148,115 @@ void main() {
         read({'2ES': scheme}, {'2ES': ends})['2ES'];
     expect(esdras(rso, {7: 70, 8: 63, 10: 60, 14: 48}), isNull);
     expect(esdras(rso, {8: 63}), isNull);
-    expect(esdras(rso, {8: 63, 10: 60, 14: 47}), {8: org});
+    expect(esdras(rso, {8: 63, 10: 60, 14: 47}), {8: org, 14: VerseScheme.vul});
     expect(esdras(rso, {8: 63, 10: 59, 14: 48}), {8: org});
     expect(esdras(eng, {8: 63, 10: 59, 14: 48}), isNull);
+  });
+
+  group('chapters that editions of one scheme number in several ways', () {
+    const vul = VerseScheme.vul;
+    // Дан 5 и 6 по-еврейски и по-английски.
+    const hebrew = {5: 30, 6: 29};
+    const english = {5: 31, 6: 28};
+    Map<int, VerseScheme>? daniel(
+      VerseScheme scheme,
+      Map<int, int> ends, {
+      bool septuagint = false,
+    }) => read(
+      {'DAN': scheme},
+      {'DAN': ends, if (septuagint) 'EXO': sign},
+    )['DAN'];
+
+    test('2 Corinthians 13', () {
+      Map<int, VerseScheme>? letter(VerseScheme scheme, int last) => read(
+        {'2CO': scheme},
+        {
+          '2CO': {12: 21, 13: last},
+        },
+      )['2CO'];
+      expect(letter(eng, 13), {13: org});
+      expect(letter(eng, 14), isNull);
+      for (final scheme in [org, rso, VerseScheme.rsc, lxx]) {
+        expect(letter(scheme, 13), isNull);
+        expect(letter(scheme, 14), {13: eng});
+      }
+    });
+
+    test('2 Esdras 14 and 16', () {
+      Map<int, VerseScheme>? esdras(VerseScheme scheme, Map<int, int> ends) =>
+          read({'2ES': scheme}, {'2ES': ends})['2ES'];
+      expect(esdras(rso, {14: 48, 16: 78}), isNull);
+      expect(esdras(rso, {14: 47, 16: 78}), {14: vul});
+      expect(esdras(lxx, {14: 47, 16: 78}), {14: vul, 16: vul});
+      expect(esdras(lxx, {14: 48, 16: 78}), isNull);
+      expect(esdras(eng, {14: 47, 16: 78}), isNull);
+    });
+
+    test('Tobit 10 and 11', () {
+      final tob = BookCatalog.numberOfCode('TOB')!;
+      Map<int, VerseScheme>? tobit(VerseScheme scheme, Map<int, int> ends) =>
+          read({'TOB': scheme}, {'TOB': ends})['TOB'];
+      expect(tobit(eng, {10: 12, 11: 19}), isNull);
+      expect(tobit(eng, {10: 13, 11: 19}), {10: greek});
+      expect(tobit(eng, {10: 14, 11: 19}), {10: greekalt});
+      // Схема главы из файла, в которой 14 стихов нет.
+      expect(
+        readingChapterSchemes(
+          BookSchemes(
+            schemes: {tob: lxx},
+            chapters: {
+              tob: const {10: eng, 11: eng},
+            },
+          ),
+          {
+            tob: {10: 14, 11: 19},
+          },
+        )[tob],
+        {10: greekalt, 11: eng},
+      );
+      expect(tobit(rso, {10: 13, 11: 18}), isNull);
+      expect(tobit(org, {10: 14, 11: 18}), isNull);
+      expect(tobit(org, {10: 13, 11: 18}), {10: rso});
+      expect(tobit(lxx, {10: 13, 11: 18}), {10: rso});
+      expect(tobit(org, {10: 14, 11: 19}), {11: greek});
+    });
+
+    test('Daniel 3 with the Song', () {
+      expect(daniel(rso, {3: 100, ...english}), isNull);
+      expect(daniel(rso, {3: 33, ...english}), isNull);
+      expect(daniel(eng, {3: 30, ...english}), isNull);
+      expect(daniel(org, {3: 33, ...hebrew}), isNull);
+      expect(daniel(org, {3: 100, ...hebrew}), {3: vul});
+      expect(daniel(rso, {3: 100, ...hebrew}), {3: vul, 5: org, 6: org});
+      expect(daniel(rso, {3: 97, ...hebrew}), {3: vul, 5: org, 6: org});
+      expect(daniel(rso, {3: 97, ...english}), {3: greekalt});
+      expect(daniel(org, {3: 97, ...hebrew}, septuagint: true), {3: greek});
+      expect(daniel(org, {3: 97, ...hebrew}), isNull);
+    });
+
+    test('the Song in a book of its own', () {
+      Map<int, VerseScheme>? song(VerseScheme scheme, int last, {int? kings}) =>
+          read(
+            {'S3Y': scheme},
+            {
+              'S3Y': {1: last},
+              if (kings != null) ...{
+                'EXO': sign,
+                '1KI': {7: kings},
+              },
+            },
+          )['S3Y'];
+      expect(song(eng, 68), isNull);
+      expect(song(org, 67), isNull);
+      expect(song(org, 90), {1: lxx});
+      expect(song(eng, 91), {1: lxx});
+      expect(song(lxx, 90), isNull);
+      expect(song(org, 67, kings: 50), {1: greek});
+      expect(song(org, 67, kings: 49), {1: greek});
+      expect(song(org, 67, kings: 51), {1: greekalt});
+      // Вырезанная из Даниила: порядок её стихов известен.
+      expect(song(vul, 67, kings: 50), isNull);
+    });
   });
 
   group('Septuagint', () {

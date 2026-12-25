@@ -15,6 +15,8 @@ final int _tobit = BookCatalog.numberOfCode('TOB')!;
 final int _firstEsdras = BookCatalog.numberOfCode('1ES')!;
 final int _secondEsdras = BookCatalog.numberOfCode('2ES')!;
 final int _letter = BookCatalog.numberOfCode('LJE')!;
+final int _song = BookCatalog.numberOfCode('S3Y')!;
+final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 
 /// Схемы глав, с которыми модуль читают: книга → глава → схема.
 ///
@@ -31,6 +33,17 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   еврейский 7:67 разделён на два;
 /// - Ис 63 и 64 у книги со схемой `org` или `lxx`, где в главе 64 двенадцать
 ///   стихов вместо одиннадцати, — `eng`: еврейский 63:19 разделён на два;
+/// - 2 Кор 13 из 13 стихов у книги `eng` — `org`, из 14 у прочих — `eng`:
+///   у KJV «приветствуют вас все святые» — отдельный стих;
+/// - 3 Ездры 14 из 47 стихов у книги `rso` или `lxx` — `vul`, и с ней
+///   глава 16 у книги `lxx`: она из 78 стихов, как у Вульгаты;
+/// - Тов 10 — по счёту издания: Брентона, где просьба Товии отпустить его —
+///   отдельный стих 8 (13 стихов, `eng`), — `greek`, Винокурова (14 стихов
+///   у `eng`) — `greekalt`, 13 у `org` и `lxx` — `rso`; Тов 11 из 19 стихов
+///   у `org`, где радость в Ниневии — отдельный стих 18, — `greek`;
+/// - Дан 3 вместе с песнью: порядок Вульгаты — `vul`, Брентона — `greek`,
+///   WEB Catholic — `greekalt`. Песнь отдельной книгой с номерами Даниила,
+///   24–90, — `lxx`, а у Септуагинты — `greek` или `greekalt`;
 /// - главы Септуагинты, где греческий порядок другой, — `greek`
 ///   и `greekalt`. Септуагинту выдают последние стихи Исх 37, 38 и 39:
 ///   21, 27 и 23, в еврейском счёте их 29, 31 и 43;
@@ -41,7 +54,8 @@ final int _letter = BookCatalog.numberOfCode('LJE')!;
 ///   семь, кроме песни, чей первый стих стоит дальше её конца в счёте
 ///   с единицы и не раньше начала в источнике: у неё номера источника.
 ///
-/// Схема главы из файла сильнее правила. Главы, которых в модуле нет, схем
+/// Схема главы из файла сильнее правила, кроме Тов 10 из 14 стихов: `eng`,
+/// который у неё назван, их не считает. Главы, которых в модуле нет, схем
 /// не получают, кроме Дан 5: без схемы пропавшей главы 5:31 общего счёта
 /// не нашёл бы свой текст в 6:1.
 Map<int, Map<int, VerseScheme>> readingChapterSchemes(
@@ -83,13 +97,39 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
     put(_isaiah, 63, VerseScheme.eng);
     put(_isaiah, 64, VerseScheme.eng);
   }
-  if ((end(_exodus, 37), end(_exodus, 38), end(_exodus, 39)) case (
-    21,
-    27,
-    23,
-  )) {
+  final septuagint =
+      (end(_exodus, 37), end(_exodus, 38), end(_exodus, 39)) == (21, 27, 23);
+  if (septuagint) {
     _greekChapters(stored, end, put);
   }
+  switch ((stored.of(_secondCorinthians), end(_secondCorinthians, 13))) {
+    case (VerseScheme.eng, 13):
+      put(_secondCorinthians, 13, VerseScheme.org);
+    case (_, 14):
+      put(_secondCorinthians, 13, VerseScheme.eng);
+  }
+  if (end(_secondEsdras, 14) == 47) {
+    final scheme = stored.of(_secondEsdras);
+    if (scheme == VerseScheme.rso || scheme == VerseScheme.lxx) {
+      put(_secondEsdras, 14, VerseScheme.vul);
+    }
+    if (scheme == VerseScheme.lxx && end(_secondEsdras, 16) == 78) {
+      put(_secondEsdras, 16, VerseScheme.vul);
+    }
+  }
+  put(_tobit, 10, switch ((stored.of(_tobit), end(_tobit, 10))) {
+    (VerseScheme.eng, 13) => VerseScheme.greek,
+    (VerseScheme.org || VerseScheme.lxx, 13) => VerseScheme.rso,
+    _ => null,
+  });
+  if (stored.ofChapter(_tobit, 10) == VerseScheme.eng &&
+      end(_tobit, 10) == 14) {
+    found.putIfAbsent(_tobit, () => {})[10] = VerseScheme.greekalt;
+  }
+  if (stored.of(_tobit) == VerseScheme.org && end(_tobit, 11) == 19) {
+    put(_tobit, 11, VerseScheme.greek);
+  }
+  _songChapters(stored, end, put, septuagint: septuagint);
   if (_songStarts.entries.any(
     (song) => (odeStarts[song.key] ?? song.value) < song.value,
   )) {
@@ -148,6 +188,38 @@ bool _hebrewDaniel(
         fifth == 30 && (sixth == null || sixth < 28),
   _ => false,
 };
+
+// Песнь трёх отроков в Дан 3 и отдельной книгой: порядок её стихов у изданий
+// свой. [septuagint] — модуль держит греческий порядок Исхода.
+void _songChapters(
+  BookSchemes stored,
+  int? Function(int book, int chapter) end,
+  void Function(int book, int chapter, VerseScheme? scheme) put, {
+  required bool septuagint,
+}) {
+  final daniel = (end(_daniel, 5), end(_daniel, 6));
+  put(_daniel, 3, switch ((stored.of(_daniel), end(_daniel, 3))) {
+    (VerseScheme.org, 97) when septuagint => VerseScheme.greek,
+    (VerseScheme.org, final last?) when last > 97 => VerseScheme.vul,
+    (VerseScheme.rso, final last?) when last >= 97 && daniel == (30, 29) =>
+      VerseScheme.vul,
+    // У Синодального в главе ровно сто стихов.
+    (VerseScheme.rso, 97) when daniel == (31, 28) => VerseScheme.greekalt,
+    _ => null,
+  });
+  final last = end(_song, 1);
+  if (last != null && last >= 90) {
+    put(_song, 1, VerseScheme.lxx);
+  } else if (last == 67 && septuagint && stored.of(_song) != VerseScheme.vul) {
+    // LXX2012, где 3 Цар 7 переставлена в еврейский порядок, источники и моря
+    // песни тоже ставит, как у KJV.
+    put(_song, 1, switch (end(_kings, 7)) {
+      49 || 50 => VerseScheme.greek,
+      51 => VerseScheme.greekalt,
+      _ => null,
+    });
+  }
+}
 
 // Главы Септуагинты с другим порядком: [end] — последний стих главы, [put]
 // ставит главе схему.

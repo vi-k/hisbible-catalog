@@ -1,0 +1,366 @@
+import 'package:hisbible_format/hisbible_format.dart';
+import 'package:test/test.dart';
+
+const eng = VerseScheme.eng;
+const org = VerseScheme.org;
+const rso = VerseScheme.rso;
+const rsc = VerseScheme.rsc;
+const lxx = VerseScheme.lxx;
+const vul = VerseScheme.vul;
+const greek = VerseScheme.greek;
+const greekalt = VerseScheme.greekalt;
+
+final vs = Versification.standard;
+
+int n(String code) => BookCatalog.numberOfCode(code)!;
+
+/// Место `<код> <глава>:<стих>`.
+VerseRef at(String text) {
+  final [code, place] = text.split(' ');
+  final [chapter, verse] = place.split(':').map(int.parse).toList();
+
+  return VerseRef(n(code), chapter, verse);
+}
+
+/// Стихи `24-52 53` по порядку.
+List<int> span(String text) => [
+  for (final part in text.split(' '))
+    if (part.split('-').map(int.parse).toList() case final ends)
+      for (var v = ends.first; v <= ends.last; v++) v,
+];
+
+void main() {
+  // Стихи издания и стихи песни у KJV, на которых они стоят: сверено
+  // чтением изданий.
+  group('the Song of the Three', () {
+    for (final (name, scheme, home, own, song) in [
+      (
+        'Synodal Daniel',
+        rso,
+        'DAN 3',
+        '24-90',
+        '1-29 31 32 33 34 35 37 36 38-68',
+      ),
+      (
+        'Daniel of the Vulgate',
+        vul,
+        'DAN 3',
+        '24-90',
+        '1-29 31 33 32 34 35 37 36 38-46 49 50 47 48 51-68',
+      ),
+      (
+        'Brenton',
+        greek,
+        'DAN 3',
+        '24-66 71-90',
+        '1-29 31-44 47 48 51-54 56 55 57-68',
+      ),
+      ('WEB Catholic', greekalt, 'DAN 3', '24-90', '1-44 46-54 56 55 57-68'),
+      (
+        'WEB, a book of its own',
+        org,
+        'S3Y 1',
+        '1-67',
+        '1-44 46-54 56 55 57-68',
+      ),
+      ('the Septuagint, a book', greek, 'S3Y 1', '1-67', '2-54 56 55 57-68'),
+      ('LXX2012, a book', greekalt, 'S3Y 1', '1-67', '2-68'),
+      (
+        'Dutch, a book with the numbers of Daniel',
+        lxx,
+        'S3Y 1',
+        '24-90',
+        '1-29 31 32 33 34 35 37 36 38-68',
+      ),
+      (
+        'cut out of the Greek Daniel',
+        vul,
+        'S3Y 1',
+        '1-67',
+        '1-29 31 33 32 34 35 37 36 38-46 49 50 47 48 51-68',
+      ),
+    ]) {
+      test(name, () {
+        final book = at('$home:1').book;
+        final chapter = at('$home:1').chapter;
+        final verses = span(own);
+        final places = span(song);
+        expect(verses, hasLength(places.length));
+        for (final (i, verse) in verses.indexed) {
+          final ref = VerseRef(book, chapter, verse);
+          final there = VerseRef(n('S3Y'), 1, places[i]);
+          expect(vs.toCanonical(ref, scheme), there, reason: '$verse');
+          // Вырезанная песнь Вульгаты возвращается в Даниила: книгу ведёт
+          // сдвиг от него.
+          if (scheme != vul || book != n('S3Y')) {
+            expect(
+              vs.fromCanonical(there, scheme, within: book),
+              ref,
+              reason: 'S3Y 1:${places[i]}',
+            );
+          }
+        }
+      });
+    }
+
+    test('the rest of Daniel 3 stays in its place', () {
+      for (final scheme in [rso, vul, greek, greekalt]) {
+        for (var verse = 1; verse <= 23; verse++) {
+          final ref = VerseRef(n('DAN'), 3, verse);
+          expect(vs.toCanonical(ref, scheme), ref);
+        }
+        for (var verse = 91; verse <= 97; verse++) {
+          final ref = VerseRef(n('DAN'), 3, verse);
+          final there = VerseRef(n('DAN'), 3, verse - 67);
+          expect(vs.toCanonical(ref, scheme), there);
+          expect(vs.fromCanonical(there, scheme), ref);
+        }
+      }
+    });
+
+    test('the place of a verse of the Song is in its own book', () {
+      // Греческие схемы держат её и отдельной книгой, и в Данииле.
+      for (final scheme in [greek, greekalt]) {
+        expect(vs.fromCanonical(at('S3Y 1:2'), scheme), at('S3Y 1:1'));
+        expect(
+          vs.fromCanonical(at('S3Y 1:2'), scheme, within: n('DAN')),
+          at('DAN 3:25'),
+        );
+      }
+    });
+  });
+
+  test('chapters the Vulgate and the Synodal divide in their own way', () {
+    for (final (scheme, own, common) in [
+      (rso, '14:13', '14:13'),
+      (rso, '14:14', '14:14'),
+      (rso, '14:15', '14:16'),
+      (rso, '14:18', '14:19'),
+      (rso, '14:19', '14:20'),
+      (rso, '14:20', '14:20'),
+      (rso, '14:21', '14:21'),
+      (rso, '14:45', '14:45'),
+      (rso, '14:46', '14:45'),
+      (rso, '14:47', '14:46'),
+      (rso, '14:48', '14:47'),
+      (rso, '16:18', '16:18'),
+      (rso, '16:19', '16:18'),
+      (rso, '16:20', '16:19'),
+      (rso, '16:77', '16:76'),
+      (rso, '16:78', '16:77'),
+      (vul, '14:14', '14:14'),
+      (vul, '14:18', '14:19'),
+      (vul, '14:20', '14:20'),
+      (vul, '14:45', '14:45'),
+      (vul, '14:46', '14:46'),
+      (vul, '14:47', '14:47'),
+      (vul, '16:19', '16:18'),
+      (vul, '16:78', '16:77'),
+    ]) {
+      expect(vs.toCanonical(at('2ES $own'), scheme), at('2ES $common'));
+    }
+  });
+
+  test('the greeting and the blessing of 2 Corinthians 13', () {
+    for (final scheme in [org, rso, rsc, lxx, vul]) {
+      expect(vs.toCanonical(at('2CO 13:13'), scheme), at('2CO 13:14'));
+      expect(vs.fromCanonical(at('2CO 13:14'), scheme), at('2CO 13:13'));
+      expect(vs.fromCanonical(at('2CO 13:13'), scheme), at('2CO 13:12'));
+      expect(vs.fromCanonical(at('2CO 13:12'), scheme), at('2CO 13:12'));
+    }
+  });
+
+  test('Edna speaks in Tobit 10:12 of the KJV and the Synodal', () {
+    // Греческий Ральфса держит её слова отдельным стихом 13.
+    for (final (own, scheme, common) in [
+      ('10:12', rso, '10:12'),
+      ('10:13', rso, '11:1'),
+      ('10:8', org, '10:8'),
+      ('10:12', org, '10:12'),
+      ('10:13', org, '10:12'),
+      ('10:14', org, '11:1'),
+      // Брентон: просьба Товии отпустить его — отдельный стих 8.
+      ('10:7', greek, '10:7'),
+      ('10:8', greek, '10:7'),
+      ('10:9', greek, '10:8'),
+      ('10:13', greek, '10:12'),
+    ]) {
+      expect(
+        vs.toCanonical(at('TOB $own'), scheme),
+        at('TOB $common'),
+        reason: '$scheme $own',
+      );
+    }
+  });
+
+  group('between', () {
+    test('keeps the verse an English one shares with another', () {
+      // Английские Тов 5:8 и Сир 33:16 вмещают по два греческих стиха.
+      for (final (from, own, to, there) in [
+        (org, 'TOB 5:8', rso, 'TOB 5:8'),
+        (org, 'TOB 5:9', rso, 'TOB 5:9'),
+        (rso, 'TOB 5:9', org, 'TOB 5:9'),
+        (org, 'SIR 33:16', rso, 'SIR 33:15'),
+        (org, 'SIR 33:17', rso, 'SIR 33:16'),
+        (rso, 'PSA 50:1', rsc, 'PSA 50:1'),
+        (rso, 'PSA 50:2', rsc, 'PSA 50:2'),
+      ]) {
+        expect(vs.between(at(own), from, to), at(there), reason: '$from $own');
+      }
+    });
+
+    test('leaves every other verse to the common numbering', () {
+      expect(vs.between(at('TOB 5:10'), org, rso), isNull);
+      expect(vs.between(at('GEN 1:1'), org, rso), isNull);
+      expect(vs.between(at('TOB 5:9'), org, eng), isNull);
+      expect(vs.between(at('TOB 5:8'), eng, rso), isNull);
+      expect(vs.between(at('TOB 5:0'), org, rso), isNull);
+      expect(vs.between(at('EXO 36:9'), greek, rso), isNull);
+      expect(vs.between(at('2CH 36:25'), rsc, org), isNull);
+    });
+
+    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже.
+    test('answers with a verse of the same text', () {
+      const schemes = [org, rso, rsc, lxx, vul];
+      for (final from in schemes) {
+        for (final to in schemes.where((to) => to != from)) {
+          for (final info in BookCatalog.all) {
+            for (final MapEntry(key: chapter, value: last)
+                in vs.lastVerses(from, info.number).entries) {
+              for (var verse = 1; verse <= last; verse++) {
+                final ref = VerseRef(info.number, chapter, verse);
+                final there = vs.between(ref, from, to);
+                if (there == null || there.verse == 0) {
+                  continue;
+                }
+                expect(
+                  vs.versesIn(ref, from, to),
+                  contains(there),
+                  reason: '$from $ref in $to',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('a verse the common numbering loses is named by its own', () {
+      expect(vs.lostVerse(at('TOB 5:8'), org), isNull);
+      expect(vs.lostVerse(at('TOB 5:9'), org), at('TOB 5:9'));
+      expect(vs.lostVerse(at('TOB 5:9'), rso), at('TOB 5:9'));
+      expect(vs.lostVerse(at('GEN 1:1'), org), isNull);
+      expect(vs.lostVerse(at('TOB 5:9'), eng), isNull);
+    });
+
+    test('and so is a verse of the second Tobit', () {
+      final second = VerseRef(n('TBS'), 5, 9);
+      expect(vs.lostMainVerse(second), at('TOB 5:9'));
+      expect(vs.lostMainVerse(VerseRef(n('TBS'), 5, 8)), isNull);
+      expect(vs.secondBetween(at('TOB 5:9'), rso, n('TBS')), second);
+      expect(vs.secondBetween(at('TOB 5:10'), rso, n('TBS')), isNull);
+      expect(vs.secondBetween(at('GEN 1:1'), rso, n('TBS')), isNull);
+    });
+  });
+
+  test('the former tables show what a place saved before them did', () {
+    final was = Versification.former;
+    for (final (from, own, to, there) in [
+      (eng, '2CO 13:13', rso, '2CO 13:13'),
+      (rso, '2CO 13:13', eng, '2CO 13:13'),
+      (eng, 'PSA 116:11', rso, 'PSA 115:1'),
+      (rso, 'DAN 3:54', eng, 'S3Y 1:33'),
+      (eng, 'TOB 10:8', rso, 'TOB 10:7'),
+      (eng, '2ES 14:20', rso, '2ES 14:20'),
+      (org, 'S3Y 1:54', eng, 'S3Y 1:54'),
+      (eng, 'GEN 1:1', rso, 'GEN 1:1'),
+    ]) {
+      expect(
+        was.fromCanonical(was.toCanonical(at(own), from), to),
+        at(there),
+        reason: '$from $own in $to',
+      );
+    }
+  });
+
+  test('chapters numbered anew are known', () {
+    for (final chapter in [
+      'PSA 115:1',
+      'PSA 116:1',
+      '2CO 13:1',
+      '2ES 14:1',
+      '2ES 16:1',
+      'TOB 10:1',
+      'TOB 11:1',
+      'DAN 3:1',
+      'S3Y 1:1',
+    ]) {
+      expect(Versification.isRenumbered(at(chapter)), isTrue, reason: chapter);
+    }
+    expect(Versification.isRenumbered(at('2CO 12:1')), isFalse);
+  });
+
+  test('a range of the Song keeps its order in a Bible that holds it in '
+      'Daniel', () {
+    // У Вульгаты престол и бездны стоят в другом порядке: 3:55 и 3:54.
+    final schemes = BookSchemes(schemes: {n('DAN'): vul});
+    expect(vs.isReordered(at('S3Y 1:32'), schemes), isTrue);
+    expect(
+      vs.segmentsIn(
+        at('S3Y 1:32'),
+        at('S3Y 1:33'),
+        schemes,
+        placeOf: (ref) => vs.fromCanonical(ref, vul, within: n('DAN')),
+        canonicalOf: (place) => vs.toCanonical(place, vul),
+      ),
+      [(first: at('DAN 3:54'), last: at('DAN 3:55'))],
+    );
+    // 45–47: росы (68) и «мороз» (71) порознь.
+    expect(
+      vs.segmentsIn(
+        at('S3Y 1:46'),
+        at('S3Y 1:47'),
+        schemes,
+        placeOf: (ref) => vs.fromCanonical(ref, vul, within: n('DAN')),
+        canonicalOf: (place) => vs.toCanonical(place, vul),
+      ),
+      [
+        (first: at('DAN 3:68'), last: at('DAN 3:68')),
+        (first: at('DAN 3:71'), last: at('DAN 3:71')),
+      ],
+    );
+  });
+
+  test('a chapter scheme does not lead past the end of the text', () {
+    // Дан 3 Винокурова кончается стихом 97, а общий 4:1 у Вульгаты — 3:98.
+    final daniel = at('DAN 4:1').book;
+    BookSchemes with3(int last) => BookSchemes(
+      schemes: {daniel: rso},
+      chapters: {
+        daniel: const {3: vul, 4: lxx},
+      },
+      lastVerses: {
+        daniel: {3: last, 4: 37},
+      },
+    );
+    expect(vs.fromCanonicalIn(at('DAN 4:1'), with3(97)), at('DAN 4:1'));
+    expect(vs.fromCanonicalIn(at('DAN 4:1'), with3(100)), at('DAN 3:98'));
+    expect(vs.fromCanonicalIn(at('DAN 3:30'), with3(97)), at('DAN 3:97'));
+  });
+
+  test('Tobit 10 of Vinokurov goes by its own words', () {
+    const own = VerseScheme.greekalt;
+    for (final (verse, common) in [
+      ('TOB 10:8', 'TOB 10:7'),
+      ('TOB 10:9', 'TOB 10:8'),
+      ('TOB 10:12', 'TOB 10:12'),
+      ('TOB 10:13', 'TOB 10:12'),
+      ('TOB 10:14', 'TOB 11:1'),
+      ('TOB 11:1', 'TOB 11:1'),
+    ]) {
+      expect(vs.toCanonical(at(verse), own), at(common), reason: verse);
+    }
+    expect(vs.fromCanonical(at('TOB 10:9'), own), at('TOB 10:9'));
+    expect(vs.fromCanonical(at('TOB 11:1'), own), at('TOB 11:1'));
+  });
+}

@@ -23,7 +23,11 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 TARGET = HERE.parent.parent / 'lib/src/versification/greek_order_vrs.dart'
-BOOKS = ['EXO', 'NUM', 'JOS', '1KI', 'EZK', 'TOB', '1ES', 'LJE']
+# S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его ищут
+# отдельно (`fromCanonical`, within).
+BOOKS = [
+    'EXO', 'NUM', 'JOS', '1KI', 'EZK', 'S3Y', 'DAN', 'TOB', '1ES', 'LJE',
+]
 # Последние стихи глав в изданиях: по ним приложение узнаёт конец главы.
 LENGTHS = {
     'EXO': {36: 38, 37: 21, 38: 27, 39: 23, 40: 38},
@@ -31,13 +35,18 @@ LENGTHS = {
     'JOS': {24: 34},
     '1KI': {7: 50, 11: 43, 20: 29, 21: 43},
     'EZK': {7: 27},
-    'TOB': {7: 17},
+    'DAN': {3: 97},
+    'TOB': {7: 17, 10: 13, 11: 19},
     '1ES': {2: 26},
+    'S3Y': {1: 67},
     'LJE': {1: 72},
 }
 ALT_LENGTHS = {
     'EXO': {**LENGTHS['EXO'], 36: 40, 40: 32},
     '1KI': {**LENGTHS['1KI'], 11: 44},
+    'DAN': LENGTHS['DAN'],
+    'S3Y': LENGTHS['S3Y'],
+    'TOB': {**LENGTHS['TOB'], 10: 14, 11: 19},
 }
 PLACE = re.compile(r'(?:([A-Z0-9]{3}) )?(\d+):(\d+)(?:-(\d+))?')
 

@@ -102,7 +102,7 @@ void main() {
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(10));
+    expect(names, hasLength(15));
   });
 
   for (final (code, scheme) in tables) {
@@ -138,7 +138,12 @@ void main() {
           }
         }
         back.forEach((place, verse) {
-          expect(vs.fromCanonical(place, scheme), verse, reason: '$place');
+          expect(
+            // Песнь трёх отроков схемы держат и отдельной книгой, и в Данииле.
+            vs.fromCanonical(place, scheme, within: verse.book),
+            verse,
+            reason: '$place',
+          );
         });
       });
 
@@ -195,6 +200,7 @@ void main() {
           ],
         };
         final verses = {for (final row in rows) row.verse};
+        final home = rows.first.verse.book;
         final lasts = <(int, int), int>{};
         for (final place in named) {
           lasts[(place.book, place.chapter)] = vs.lastVerses(
@@ -207,7 +213,10 @@ void main() {
           for (var v = 1; v <= last; v++) {
             final place = VerseRef(book, chapter, v);
             expect(named, contains(place));
-            expect(verses, contains(vs.fromCanonical(place, scheme)));
+            expect(
+              verses,
+              contains(vs.fromCanonical(place, scheme, within: home)),
+            );
           }
         }
       });
