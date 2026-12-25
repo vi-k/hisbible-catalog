@@ -343,6 +343,24 @@ void main() {
     expect(vs.fromCanonicalIn(own, both), own);
   });
 
+  test('the chapter of Esther a verse leads to says where it opens', () {
+    // Сборник: десять глав из одного перевода, 11–16 — из Douay-Rheims.
+    final vs = Versification.standard;
+    final stack = BookSchemes(
+      schemes: {n('EST'): eng},
+      chapters: {
+        n('EST'): {for (var c = 11; c <= 16; c++) c: vul},
+      },
+    );
+    VerseRef there(int chapter, int verse) =>
+        vs.fromCanonicalIn(VerseRef(n('ESG'), chapter, verse), stack);
+    expect(there(15, 1), VerseRef(n('EST'), 15, 4));
+    expect(there(16, 0), VerseRef(n('EST'), 16, 0));
+    // 10:4 в сборнике нет.
+    expect(there(10, 4), VerseRef(n('ESG'), 10, 4));
+    expect(Versification.isRenumbered(VerseRef(n('BEL'), 1, 1)), isTrue);
+  });
+
   test('verses open on the same text', () {
     final vs = Versification.standard;
     for (final (code, scheme, chapter, verse, toChapter, to) in const [

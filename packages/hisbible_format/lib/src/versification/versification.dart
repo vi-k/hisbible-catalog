@@ -914,9 +914,21 @@ S3Y 1:38-68 = DAG 3:60-90
       : ref.book == _esg &&
             ref.chapter >= _estherAdditions &&
             !schemes.schemes.containsKey(_esg) &&
-            schemes.ofChapter(_est, _estherAdditions) == VerseScheme.vul
+            schemes.ofChapter(_est, _vulgateEsther(ref)) == VerseScheme.vul
       ? _est
       : ref.book;
+
+  // Глава Есфири у Вульгаты, где стоит место [ref] греческой Есфири. Схему
+  // спрашивают у неё: в сборнике главы 11–16 бывают из другого перевода, чем
+  // глава 10.
+  int _vulgateEsther(VerseRef ref) {
+    final place = fromCanonical(
+      ref.verse == 0 ? VerseRef(ref.book, ref.chapter, 1) : ref.whole,
+      VerseScheme.vul,
+    );
+
+    return place.book == _est ? place.chapter : _estherAdditions;
+  }
 
   /// Место в Библии со схемами [schemes], которое ищут по схеме книги
   /// [book], а затем по схемам глав: правило — у [fromCanonicalIn]. [by] —
@@ -1007,6 +1019,7 @@ S3Y 1:38-68 = DAG 3:60-90
       'ZEC': {3},
       'MAL': {3},
       'S3Y': {1},
+      'BEL': {1},
       'JDT': {for (var chapter = 1; chapter <= 16; chapter++) chapter},
       'TOB': {for (var chapter = 1; chapter <= 14; chapter++) chapter},
       'SIR': {for (var chapter = 1; chapter <= 51; chapter++) chapter},
