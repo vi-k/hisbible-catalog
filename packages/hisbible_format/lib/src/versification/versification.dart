@@ -903,7 +903,8 @@ S3Y 1:38-68 = DAG 3:60-90
   /// Книга Библии со схемами [schemes], в чьей нумерации искать каноническое
   /// место [ref]: его собственная, а для Варуха 6 у Библии без Варуха —
   /// Послание Иеремии, если оно в ней есть. Дополнения к Есфири, которые
-  /// Библия держит в самой Есфири по счёту Вульгаты, — в ней.
+  /// Библия держит в самой Есфири по счёту Вульгаты, — в ней, если книги
+  /// дополнений у Библии нет.
   int bookOf(VerseRef ref, BookSchemes schemes) =>
       ref.book == _baruch &&
           ref.chapter == _letterChapter &&
@@ -912,6 +913,7 @@ S3Y 1:38-68 = DAG 3:60-90
       ? _letter
       : ref.book == _esg &&
             ref.chapter >= _estherAdditions &&
+            !schemes.schemes.containsKey(_esg) &&
             schemes.ofChapter(_est, _estherAdditions) == VerseScheme.vul
       ? _est
       : ref.book;
@@ -1051,13 +1053,13 @@ S3Y 1:38-68 = DAG 3:60-90
           schemes.schemes[book],
           ...?schemes.chapters[book]?.values,
           if (canonical.book == _baruch) ...?schemes.chapters[_letter]?.values,
-        }.any((scheme) => scheme != null && _shuffles(scheme, canonical.book));
+        }.any((scheme) => scheme != null && shuffles(scheme, canonical.book));
   }
 
-  // Ставит ли схема [scheme] стихи канонической книги [book] в другом порядке:
-  // у Синодального Рим 16:25–27 — это 14:24–26, у Вульгаты Сир 12:6–7 — это
-  // 12:7 и 12:5. О схемах греческого порядка ответ всегда — да.
-  bool _shuffles(VerseScheme scheme, int book) =>
+  /// Ставит ли схема [scheme] стихи канонической книги [book] в другом
+  /// порядке: у Синодального Рим 16:25–27 — это 14:24–26, у Вульгаты Сир
+  /// 12:6–7 — это 12:7 и 12:5. О схемах греческого порядка ответ всегда — да.
+  bool shuffles(VerseScheme scheme, int book) =>
       !scheme.inFiles ||
       scheme != VerseScheme.eng &&
           (_shuffled[(scheme, book)] ??= _isShuffled(scheme, book));
@@ -1115,7 +1117,7 @@ S3Y 1:38-68 = DAG 3:60-90
     final whole = [(first: there(from), last: there(to))];
     final canonical = toCanonical(from, numbering);
     if (from.book != to.book ||
-        !_shuffles(numbering, canonical.book) &&
+        !shuffles(numbering, canonical.book) &&
             !isReordered(canonical, schemes)) {
       return whole;
     }
@@ -1308,8 +1310,16 @@ S3Y 1:38-68 = DAG 3:60-90
       return const {};
     }
 
-    return Map.unmodifiable(_tables[scheme]!.lastVerses[code] ?? const {});
+    return Map.unmodifiable({
+      ...?_tables[scheme]!.lastVerses[code],
+      ...?_chapters[scheme]?.lastVerses[code],
+    });
   }
+
+  // Длины глав файла схемы без своих глав (`canonical` у [fromVrs]): схему
+  // модуля выбирают по ним, и новые длины сменили бы записанные схемы.
+  Map<int, int> _fileLengths(VerseScheme scheme, int book) =>
+      _tables[scheme]!.lastVerses[_VrsTable._mappedCode(book)] ?? const {};
 
   /// Распознаёт схему каждой книги модуля по последним стихам глав.
   ///
@@ -1397,13 +1407,13 @@ S3Y 1:38-68 = DAG 3:60-90
         continue;
       }
       final scheme = schemes.of(book);
-      final own = lastVerses(scheme, book);
+      final own = _fileLengths(scheme, book);
       final matched = _score(lasts, scheme, book);
       VerseScheme? rival;
       var rivalMatched = -1;
       var close = false;
       for (final other in _order(book, russianFlag, preferred)) {
-        final theirs = lastVerses(other, book);
+        final theirs = _fileLengths(other, book);
         if (other == scheme || _sameLengths(theirs, own)) {
           continue;
         }
@@ -1432,7 +1442,7 @@ S3Y 1:38-68 = DAG 3:60-90
       var counted = 0;
       var countedMatched = 0;
       for (final MapEntry(key: c, value: v) in lasts.entries) {
-        final ends = [for (final s in candidates) ?lastVerses(s, book)[c]];
+        final ends = [for (final s in candidates) ?_fileLengths(s, book)[c]];
         if (ends.isNotEmpty && ends.every((end) => v < end)) {
           continue;
         }
@@ -1511,7 +1521,7 @@ S3Y 1:38-68 = DAG 3:60-90
 
   // Число глав [lasts], чей последний стих тот же, что у схемы.
   int _score(Map<int, int> lasts, VerseScheme scheme, int book) {
-    final expected = lastVerses(scheme, book);
+    final expected = _fileLengths(scheme, book);
 
     return lasts.entries.where((e) => expected[e.key] == e.value).length;
   }
@@ -1519,8 +1529,10 @@ S3Y 1:38-68 = DAG 3:60-90
   static bool _sameLengths(Map<int, int> a, Map<int, int> b) =>
       a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
 
-  bool _sameAsEng(VerseScheme scheme, int book) =>
-      _sameLengths(lastVerses(scheme, book), lastVerses(VerseScheme.eng, book));
+  bool _sameAsEng(VerseScheme scheme, int book) => _sameLengths(
+    _fileLengths(scheme, book),
+    _fileLengths(VerseScheme.eng, book),
+  );
 
   // Греческая Есфирь: её дополнения, 10:4–16:24, у Вульгаты — главы самой
   // Есфири (`vulgateVrs`), других соответствий у книги нет.

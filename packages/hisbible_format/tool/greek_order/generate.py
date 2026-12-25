@@ -206,7 +206,7 @@ def generate():
         '/// Нав 9 Септуагинты каталога для схемы `lxx`: третий счёт этой главы,',
         '/// сразу в канонический.',
         "const String lxxJoshuaVrs = '''",
-        *vrs(pairs(list(rows(HERE / 'JOS.lxx.tsv')))),
+        *block('JOS', list(rows(HERE / 'JOS.lxx.tsv')), {}),
         "''';",
         '',
     ])
@@ -215,7 +215,7 @@ def generate():
 def vulgate():
     lines = []
     for book in VULGATE_BOOKS:
-        lines += vrs(pairs(list(rows(VULGATE / f'{book}.tsv'))))
+        lines += block(book, list(rows(VULGATE / f'{book}.tsv')), {})
     return '\n'.join([
         '// Собрано `tool/greek_order/generate.py` из таблиц',
         '// `tool/vulgate/<КНИГА>.tsv`; руками не править. Слева место Вульгаты,',

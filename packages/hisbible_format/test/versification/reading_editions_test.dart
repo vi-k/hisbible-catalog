@@ -309,6 +309,40 @@ void main() {
     });
   });
 
+  // У файла схемы Нав 9 кончается стихом 27, а Ис 45 — стихом 25.
+  test('a chapter of its own table has the length of that table', () {
+    final vs = Versification.standard;
+    expect(vs.lastVerses(lxx, n('JOS'))[9], 33);
+    expect(vs.lastVerses(vul, n('ISA'))[45], 26);
+    expect(vs.lastVerses(vul, n('ISA'))[44], 28);
+    // Схему модуля выбирают по-прежнему — по длинам файла.
+    final latin = vs.detect(
+      {
+        n('ISA'): {45: 25},
+        n('1TH'): {4: 18},
+      },
+      russianFlag: false,
+      preferred: vul,
+    );
+    expect(latin.of(n('1TH')), eng);
+  });
+
+  test('the additions of Esther open in their own book, if there is one', () {
+    final vs = Versification.standard;
+    final esther = {for (var c = 10; c <= 16; c++) c: vul};
+    final own = VerseRef(n('ESG'), 15, 1);
+    final inEsther = BookSchemes(
+      schemes: {n('EST'): eng},
+      chapters: {n('EST'): esther},
+    );
+    final both = BookSchemes(
+      schemes: {n('EST'): eng, n('ESG'): eng},
+      chapters: {n('EST'): esther},
+    );
+    expect(vs.fromCanonicalIn(own, inEsther), VerseRef(n('EST'), 15, 4));
+    expect(vs.fromCanonicalIn(own, both), own);
+  });
+
   test('verses open on the same text', () {
     final vs = Versification.standard;
     for (final (code, scheme, chapter, verse, toChapter, to) in const [
