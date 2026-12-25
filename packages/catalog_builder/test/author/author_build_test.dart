@@ -395,7 +395,7 @@ void main() {
 
   test('takes both verses of a chapter in the Greek order', () {
     // Исх 36:8 и 39:12 — Исх 39:1 общего счёта. Счёт выдают последние стихи
-    // Исх 36 и 39 и Нав 24.
+    // Исх 36–39 и Нав 24.
     final json = authorJson();
     json['counts'] = {for (final name in authorCountNames) name: 0};
     json['books'] = {
@@ -406,6 +406,8 @@ void main() {
       verses: [
         for (final (book, chapter, last) in const [
           (20, 36, 38),
+          (20, 37, 21),
+          (20, 38, 27),
           (20, 39, 23),
           (60, 24, 34),
         ])
@@ -417,7 +419,7 @@ void main() {
       books: const [(20, 'Исх', 'Исход', 20), (60, 'Нав', 'Навин', 60)],
     );
 
-    expect(build(zip, json: json).verses, 95);
+    expect(build(zip, json: json).verses, 143);
   });
 
   test('refuses schemes under which a verse opens elsewhere', () {
