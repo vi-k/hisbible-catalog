@@ -214,15 +214,17 @@ void _checkContents(
 final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
 
 // Простой текст [text] сноски или заголовка как разметка формата; пустой
-// или с разметкой автора — причина о месте [where].
+// или с разметкой автора — причина о месте [where]. Пробелы и переводы строк
+// по краям отбрасываются.
 String _plain(String text, String where, _Reasons reasons) {
-  if (text.trim().isEmpty) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) {
     reasons.add('$where: no text');
-  } else if (_foreign.hasMatch(text)) {
-    reasons.add('$where: unknown markup in "$text"');
+  } else if (_foreign.hasMatch(trimmed)) {
+    reasons.add('$where: unknown markup in "$trimmed"');
   }
 
-  return writeMarkup([TextRun(text.trim())]);
+  return writeMarkup([TextRun(trimmed)]);
 }
 
 void _write(

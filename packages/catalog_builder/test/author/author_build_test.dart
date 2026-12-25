@@ -137,6 +137,25 @@ void main() {
       (book, chapter, verse, (book, chapter, verse) == place ? text : old),
   ];
 
+  test('line breaks around a verse, a footnote and a heading go away', () {
+    build(
+      authorZip(
+        verses: verses((10, 2, 1), '${defaultVerses[3].$4}\r'),
+        notes: [defaultNotes.first, (10, 1, 2, '[1]', '\n«а» — или: «б»\r\n')],
+        stories: const [(10, 1, 1, 'Начало\r'), (341, 1, 1, 'Царь')],
+      ),
+    );
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(
+      plainText(parseMarkup(bible.chapter(10, 2).single.text)),
+      'Это — конец, глава вторая.',
+    );
+    expect(bible.footnotes(10, 1).last.text, '«а» — или: «б»');
+    expect(bible.headings(10, 1).first.text, 'Начало');
+  });
+
   final archives = <String, (List<int> Function(), String)>{
     'an archive that is not a zip': (() => [1, 2, 3], 'archive'),
     'an archive without footnotes': (
@@ -292,6 +311,11 @@ void main() {
       () => authorZip(
         notes: [defaultNotes.first, (10, 1, 2, '[1]', '<b>или</b>')],
       ),
+      'GEN 1:2: footnote [1]: unknown markup',
+    ),
+    'a line break inside a footnote': (
+      () =>
+          authorZip(notes: [defaultNotes.first, (10, 1, 2, '[1]', 'или\rили')]),
       'GEN 1:2: footnote [1]: unknown markup',
     ),
     'an empty heading': (

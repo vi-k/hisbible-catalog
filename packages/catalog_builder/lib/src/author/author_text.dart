@@ -70,6 +70,10 @@ final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 /// остаётся у него, а не уходит за следующий. Приставка номеров Стронга —
 /// [strongPrefix]; `null` — номера сверяются, но в узлы не идут.
 ///
+/// Пробелы и переводы строк по краям стиха отбрасываются: у автора в конце
+/// правленого стиха бывает `\r`. Внутри стиха перевод строки — незнакомый
+/// знак.
+///
 /// Всё незнакомое — [FormatException]: другой тег, сущность, номер без слова,
 /// перевод без слова или пустой, заголовок не перед частью, чужая метка, кусок
 /// без текста.
@@ -116,9 +120,10 @@ List<AuthorPiece> parseAuthorVerse(
   }
 
   var end = 0;
+  final trimmed = text.trim();
   final markup = interlinear ? _interlinearMarkup : _markup;
-  for (final match in markup.allMatches(text)) {
-    addText(text.substring(end, match.start));
+  for (final match in markup.allMatches(trimmed)) {
+    addText(trimmed.substring(end, match.start));
     end = match.end;
     if (match[4] case final number?) {
       final letter = match[5]!;
@@ -151,7 +156,7 @@ List<AuthorPiece> parseAuthorVerse(
       builder.gloss(match[6]!.trim());
     }
   }
-  addText(text.substring(end));
+  addText(trimmed.substring(end));
   if (waiting != null) {
     throw FormatException('heading "$waiting" is not before a part');
   }

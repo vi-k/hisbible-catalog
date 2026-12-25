@@ -50,6 +50,11 @@ void main() {
     test(name, () => expect(markup(source), expected));
   }
 
+  test('line breaks around a verse go away', () {
+    expect(markup('\r\nдом<S>3624</S> цел.\r'), '<w s="G3624">дом</w> цел.');
+    expect(markup('дом<S>3624</S>\r\n'), '<w s="G3624">дом</w>');
+  });
+
   test('parts become pieces and a heading goes to its part', () {
     final pieces = parse(
       'Дом<S>3624</S>. <h>О саде </h>(24a) Сад<f>[1]</f>. (24c) Река.',
@@ -217,6 +222,7 @@ void main() {
     'a note without a mark': 'дом<f>1</f>',
     'an entity': 'дом &amp; сад',
     'a line break': 'дом\nсад',
+    'a line break before a part': 'дом\r (24a) сад',
     'a number without a word': '<S>12</S> дом',
     'a number after a space': 'дом <S>12</S>',
     'a heading not before a part': 'дом <h>О саде</h> сад (24a) река',
