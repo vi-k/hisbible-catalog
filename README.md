@@ -254,7 +254,10 @@ It holds:
   `catalog` and `catalog_id`, and `--publish-commentary` and the catalog run
   refuse it. An optional `preface` is a list of articles about the commentary,
   `{"title": text, "parts": [{"kind": "title" | "paragraph" | "item", "text":
-  text}]}`, in plain text: the module shows them in its card;
+  text}]}`: the module shows them in its card. The `text` of a part is a plain
+  string or a list of pieces: a string, `{"text": text, "bold": true}` or a link
+  `{"text": text, "ref": "MAT.5.3-MAT.5.5"}` in the numbering of the archive; a
+  link that leads nowhere is an error;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
   verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
   verse 0 on the chapter; `e` is there only for a range.

@@ -277,8 +277,9 @@ Notes:
   draw tables in the preface treats the tags as "Markup" says. A book
   introduction has no tables.
 - A commentary may have a preface too: its `intros` holds only rows with `book`
-  `FRT`, without footnotes, links to places and tables. A reader of an earlier
-  version ignores the table.
+  `FRT`, without footnotes and tables. Links to places in it are in the
+  numbering of the commentary, `meta.numbering`. A reader of an earlier version
+  ignores the table.
 - Footnotes of the preface are rows of `footnotes` with `book` `FRT`,
   `chapter` 0 and `verse` 0; the `<f id>` in the preface refers to them. Their
   `id` differs from the ids of footnotes of books. A reader that does not know

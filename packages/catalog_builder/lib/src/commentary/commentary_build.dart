@@ -126,6 +126,9 @@ CommentaryOutcome buildCommentary(
       if (about.books.containsKey(code)) '$code: a withdrawn book',
   ];
   final check = _Checker(about.numbering, problems);
+  for (final place in about.prefaceLinks) {
+    check.prefaceLink(place);
+  }
   final articles = <_Article>[];
   for (final MapEntry(key: code, value: count) in about.books.entries) {
     final bytes = files.remove('$code.jsonl');
@@ -319,8 +322,9 @@ final class _About {
     );
   }
 
-  // Предисловие `preface`: статьи с названием и частями, текст — простой,
-  // разметки в нём нет. Поля нет — пусто.
+  // Предисловие `preface`: статьи с названием и частями. Текст части —
+  // строка или список кусков: строка, жирный `{"text", "bold": true}`, ссылка
+  // `{"text", "ref": "MAT.5.3"}`. Поля нет — пусто.
   static List<(IntroKind, String)> _prefaceOf(Object? value) {
     const kinds = {
       'title': IntroKind.title,
@@ -334,6 +338,19 @@ final class _About {
     String text(Object? value) => value is String && value.trim().isNotEmpty
         ? writeMarkup([TextRun(value.trim())])
         : wrong();
+    MarkupNode piece(Object? value) => switch (value) {
+      final String text when text.isNotEmpty => TextRun(text),
+      {'text': final String text, 'bold': true}
+          when value.length == 2 && text.trim().isNotEmpty =>
+        StyledSpan(MarkupStyle.bold, [TextRun(text)]),
+      {'text': final String text, 'ref': final String ref}
+          when value.length == 2 && text.trim().isNotEmpty =>
+        CrossrefLink(RefRange.parse(ref) ?? wrong(), [TextRun(text)]),
+      _ => wrong(),
+    };
+    String body(Object? value) => value is List<Object?> && value.isNotEmpty
+        ? writeMarkup([for (final one in value) piece(one)])
+        : text(value);
     if (value == null) {
       return const [];
     }
@@ -347,7 +364,7 @@ final class _About {
         for (final part in article['parts']! as List<Object?>) {
           if (part case {'kind': final String kind, 'text': final Object? own}
               when kinds.containsKey(kind)) {
-            parts.add((kinds[kind]!, text(own)));
+            parts.add((kinds[kind]!, body(own)));
           } else {
             wrong();
           }
@@ -369,6 +386,13 @@ final class _About {
   final Map<String, String> text;
   final bool private;
   final List<(IntroKind, String)> preface;
+
+  // Места, на которые ссылается предисловие.
+  Iterable<RefRange> get prefaceLinks => [
+    for (final (_, text) in preface)
+      for (final node in parseMarkup(text))
+        if (node case CrossrefLink(:final target?)) target,
+  ];
 
   ModuleMeta meta(DateTime now, String? version) => ModuleMeta(
     type: ModuleType.commentaries,
@@ -514,14 +538,22 @@ final class _Checker {
     }
   }
 
+  /// Ссылка предисловия.
+  void prefaceLink(RefRange range) {
+    if (!_exists(range)) {
+      _problems.add('preface: link ${range.encode()} leads nowhere');
+    }
+  }
+
+  bool _exists(RefRange range) => [
+    range.start,
+    ?range.end,
+  ].every((v) => v.verse >= 1 && v.verse <= _last(v.book, v.chapter));
+
   void _link(String place, String attributes) {
     final ref = _href.firstMatch(attributes)?[1];
     final range = ref == null ? null : RefRange.parse(ref);
-    if (range == null ||
-        ![
-          range.start,
-          ?range.end,
-        ].every((v) => v.verse >= 1 && v.verse <= _last(v.book, v.chapter))) {
+    if (range == null || !_exists(range)) {
       _problems.add('$place: link$attributes leads nowhere');
 
       return;

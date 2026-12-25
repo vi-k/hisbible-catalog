@@ -267,6 +267,15 @@ void main() {
               'parts': [
                 {'kind': 'paragraph', 'text': 'Срок < 70 лет & права'},
                 {'kind': 'item', 'text': 'Псалтирь'},
+                {
+                  'kind': 'item',
+                  'text': [
+                    {'text': 'П', 'bold': true},
+                    ' — «1» → «',
+                    {'text': 'Пс. 1, 2', 'ref': 'PSA.1.2'},
+                    '»',
+                  ],
+                },
               ],
             },
           ],
@@ -284,10 +293,38 @@ void main() {
       [
         (IntroKind.paragraph, 'Срок < 70 лет & права'),
         (IntroKind.item, 'Псалтирь'),
+        (IntroKind.item, 'П — «1» → «Пс. 1, 2»'),
       ],
     );
+    expect(
+      article.parts.last.text,
+      '<b>П</b> — «1» → «<x r="PSA.1.2">Пс. 1, 2</x>»',
+    );
 
+    Object? part(Object? text) => [
+      {
+        'title': 'Т',
+        'parts': [
+          {'kind': 'item', 'text': text},
+        ],
+      },
+    ];
     for (final wrong in <Object?>[
+      part(<Object?>[]),
+      part(['']),
+      part([1]),
+      part([
+        {'text': 'x', 'bold': false},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'нет'},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'PSA.1.99'},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'PSA.1.1', 'bold': true},
+      ]),
       'text',
       [
         {'title': 'Т', 'parts': <Object?>[]},
