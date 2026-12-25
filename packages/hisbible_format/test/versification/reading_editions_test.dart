@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 const eng = VerseScheme.eng;
 const org = VerseScheme.org;
 const rso = VerseScheme.rso;
+const rsc = VerseScheme.rsc;
 const vul = VerseScheme.vul;
 const lxx = VerseScheme.lxx;
 const greek = VerseScheme.greek;
@@ -440,6 +441,67 @@ void main() {
     );
     final first = VerseRef(n('NEH'), 1, 1);
     expect(vs.fromCanonicalIn(first, one), first);
+    // Дали только двенадцатую: схема у неё та же, что у прочих глав Неемии,
+    // но место — лишь у второй главы.
+    final twelfth = BookSchemes(
+      schemes: {n('EZR'): eng},
+      chapters: {
+        n('EZR'): {12: lxx},
+      },
+    );
+    expect(vs.bookOf(first, twelfth), n('NEH'));
+    expect(vs.bookOf(VerseRef(n('NEH'), 2, 1), twelfth), n('EZR'));
+    // Ездра без глав Неемии вовсе.
+    final alone = BookSchemes(schemes: {n('EZR'): eng});
+    expect(vs.bookOf(first, alone), n('NEH'));
+  });
+
+  test('a verse Brenton leaves out of Nehemiah is the end of its chapter', () {
+    // Неем 4:6 — стих 38 главы, в которой у Брентона их 37.
+    final vs = Versification.standard;
+    final left = VerseRef(n('NEH'), 4, 6);
+    for (final own in const [eng, rso, rsc, vul, org, lxx]) {
+      final stack = BookSchemes(
+        schemes: {n('EZR'): own},
+        chapters: {
+          n('EZR'): {
+            for (var chapter = 11; chapter <= 23; chapter++)
+              chapter: chapter == 17 ? greek : lxx,
+          },
+        },
+        lastVerses: {
+          n('EZR'): {...vs.lastVerses(lxx, n('EZR')), 13: 37},
+        },
+      );
+      expect(vs.bookOf(left, stack), n('EZR'), reason: '$own');
+      expect(
+        vs.fromCanonicalIn(left, stack),
+        VerseRef(n('EZR'), 13, 38),
+        reason: '$own',
+      );
+    }
+  });
+
+  test('a Greek Ezra of ten chapters has no Nehemiah', () {
+    final vs = Versification.standard;
+    final short = BookSchemes(
+      schemes: {n('EZR'): lxx},
+      lastVerses: {
+        n('EZR'): {for (var chapter = 1; chapter <= 10; chapter++) chapter: 10},
+      },
+    );
+    final first = VerseRef(n('NEH'), 1, 1);
+    expect(vs.bookOf(first, short), n('NEH'));
+    expect(vs.fromCanonicalIn(first, short), first);
+  });
+
+  test('version 0.31 found the Letter of Jeremiah without Baruch', () {
+    final letter = BookSchemes(schemes: {n('LJE'): eng});
+    final place = VerseRef(n('BAR'), 6, 5);
+    for (final vs in [Versification.former, Versification.standard]) {
+      expect(vs.bookOf(place, letter), n('LJE'));
+      expect(vs.fromCanonicalIn(place, letter), VerseRef(n('LJE'), 1, 5));
+    }
   });
 
   test('version 0.31 did not look for a book inside another', () {
