@@ -111,6 +111,15 @@ built, download them into a folder and run
 `dart run catalog_builder:scheme_doubts <folder> overrides.json <out.tsv>` in
 `packages/catalog_builder`: a line per doubtful book.
 
+### Copyright line of a module
+
+The card of a module shows the copyright line of eBible.org. Where it leaves
+something out, set the whole line in `overrides.json`:
+`"copyrights": {"<translationId>": "<line>"}`, and rebuild the module. The
+license of the module does not depend on it. The King James Version has such a
+line: it is in the public domain except in the United Kingdom, where rights in
+it are vested in the Crown.
+
 ### Rebuilding a module
 
 A module is rebuilt by itself only when its translation gets a new `UpdateDate`

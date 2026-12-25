@@ -139,7 +139,7 @@ BuildOutcome buildModule(
     direction: t.textDirection,
     script: scriptCodeOf(t.script, books.sample()),
     license: licenseOf(copyrightPage, copyright: t.copyright),
-    copyright: t.copyright,
+    copyright: overrides.copyrights[t.translationId] ?? t.copyright,
     description: t.description,
     source: 'ebible:${t.translationId}',
     sourceUrl: t.publicationUrl,
