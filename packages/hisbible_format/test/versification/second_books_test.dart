@@ -7,10 +7,13 @@ final vs = Versification.standard;
 
 VerseRef r(int b, int c, int v) => VerseRef(b, c, v);
 
+const judges = 70;
+const judgesB = 71;
 const tobitS = 171;
 const psalmsOfSolomon = 235;
 const odes = 245;
 const danielLxx = 341;
+const enoch = 810;
 
 /// Место `глава:стих` книги [book].
 VerseRef _place(int book, String spec) {
@@ -102,6 +105,49 @@ void main() {
       }
     });
   }
+
+  test('Judges of Vaticanus go verse by verse with Judges, both ways', () {
+    final lengths = vs.lastVerses(VerseScheme.eng, judgesB);
+    expect(lengths, vs.lastVerses(VerseScheme.eng, judges));
+    expect(lengths, hasLength(21));
+    for (final MapEntry(key: chapter, value: last) in lengths.entries) {
+      for (var verse = 0; verse <= last; verse++) {
+        final own = r(judgesB, chapter, verse);
+        final main = r(judges, chapter, verse);
+        expect(vs.mainPlaceOf(own), main);
+        final back = vs.placeInSecond(main, judgesB);
+        expect((back?.place, back?.exact), (own, true));
+      }
+    }
+  });
+
+  test('Enoch has chapters and no pair', () {
+    expect(vs.lastVerses(VerseScheme.eng, enoch), hasLength(20));
+    expect(vs.mainPlaceOf(r(enoch, 10, 4)), isNull);
+  });
+
+  test('every second book has lengths, the pairs are named', () {
+    for (final book in BookSchemes.secondBooks) {
+      expect(BookCatalog.byNumber(book), isNotNull, reason: '$book');
+      expect(vs.lastVerses(VerseScheme.eng, book), isNotEmpty);
+      for (final scheme in VerseScheme.values) {
+        if (book == odes && scheme == VerseScheme.lxx) {
+          continue;
+        }
+        expect(vs.toCanonical(r(book, 1, 2), scheme), r(book, 1, 2));
+      }
+    }
+    expect(
+      BookSchemes.secondBooks.where(vs.hasPairs),
+      unorderedEquals([judgesB, tobitS, odes, danielLxx]),
+    );
+    expect(vs.hasPairs(judges), isFalse);
+    expect(
+      [for (final book in BookCatalog.all) book.number]
+          .where(Versification.ownCount),
+      [enoch],
+    );
+  });
 
   test('the way back finds a verse with the same pair', () {
     for (final (file, book) in [

@@ -13,7 +13,8 @@
 
 Порядок строк важен: у стиха действует первая строка, где он слева, а обратно
 — первая, где он справа. Поэтому сначала идут места без скобок, потом
-в скобках.
+в круглых и в квадратных. Место в квадратных скобках пишется через `~`: текста
+его в греческом нет, стих его только открывает.
 """
 
 import re
@@ -56,7 +57,7 @@ def places(book, text):
 
 
 def rows(path):
-    """Строки таблицы: стих, места без скобок, места в скобках."""
+    """Строки таблицы: стих, места без скобок, в круглых и в квадратных."""
     book = path.name.split('.')[0]
     for line in path.read_text().splitlines():
         if not line or line.startswith('#'):
@@ -65,40 +66,44 @@ def rows(path):
         if cells[1] == '-':
             continue
         left = places(book, cells[0])
-        weak = ' '.join(re.findall(r'\(([^)]*)\)', cells[1]))
-        strong = places(book, re.sub(r'\([^)]*\)', '', cells[1]))
-        weak = places(book, weak)
+        weak = places(book, ' '.join(re.findall(r'\(([^)]*)\)', cells[1])))
+        absent = places(book, ' '.join(re.findall(r'\[([^]]*)\]', cells[1])))
+        bare = re.sub(r'\([^)]*\)|\[[^]]*\]', '', cells[1])
+        strong = places(book, bare)
         if len(left) == 1:
-            yield left[0], strong, weak
-        elif len(left) == len(strong) and not weak:
+            yield left[0], strong, weak, absent
+        elif len(left) == len(strong) and not weak and not absent:
             for verse, place in zip(left, strong):
-                yield verse, [place], []
+                yield verse, [place], [], []
         else:
             raise ValueError(f'{path.name}: диапазоны разной длины: {line}')
 
 
 def pairs(table):
-    """Пары «стих — место» в порядке строк `.vrs`, с началами глав."""
+    """Тройки «стих, место, делят ли текст» в порядке строк `.vrs`, с началами
+    глав."""
     forward = {}
     inverse = {}
     found = []
 
-    def add(a, b):
-        found.append((a, b))
+    def add(a, b, linked=True):
+        found.append((a, b, linked))
         forward.setdefault(a, b)
         inverse.setdefault(b, a)
 
-    for verse, strong, weak in table:
+    for verse, strong, _, _ in table:
         if strong:
             add(verse, strong[0])
-    for verse, strong, weak in table:
+    for verse, strong, _, _ in table:
         for place in strong[1:]:
             add(verse, place)
-    for verse, strong, weak in table:
+    for verse, _, weak, absent in table:
         for place in weak:
             add(verse, place)
+        for place in absent:
+            add(verse, place, linked=False)
     # Начало главы (стих 0) ведёт туда, где начинается её текст.
-    for book, chapter in dict.fromkeys(a[:2] for a, _, _ in table):
+    for book, chapter in dict.fromkeys(row[0][:2] for row in table):
         start = (book, chapter, 0)
         if start not in forward and (book, chapter, 1) in forward:
             b = forward[(book, chapter, 1)]
@@ -113,26 +118,30 @@ def pairs(table):
 def vrs(found):
     """Строки `.vrs`: соседние пары подряд идущих стихов — диапазоном."""
     lines = []
-    for a, b in found:
+    for a, b, linked in found:
         if lines:
-            (a1, a2), (b1, b2) = lines[-1]
+            (a1, a2), (b1, b2), last = lines[-1]
             if (
-                a[:2] == a2[:2]
+                linked == last
+                and a[:2] == a2[:2]
                 and b[:2] == b2[:2]
                 and a[2] == a2[2] + 1
                 and b[2] == b2[2] + 1
                 and a1[2]
                 and b1[2]
             ):
-                lines[-1] = ((a1, a), (b1, b))
+                lines[-1] = ((a1, a), (b1, b), linked)
                 continue
-        lines.append(((a, a), (b, b)))
+        lines.append(((a, a), (b, b), linked))
 
     def side(first, last):
         tail = '' if first == last else f'-{last[2]}'
         return f'{first[0]} {first[1]}:{first[2]}{tail}'
 
-    return [f'{side(*a)} = {side(*b)}' for a, b in lines]
+    return [
+        f"{side(*a)} {'=' if linked else '~'} {side(*b)}"
+        for a, b, linked in lines
+    ]
 
 
 def block(book, table, lengths):
@@ -177,7 +186,9 @@ def main(args):
         table = list(rows(Path(args[1])))
         if len(args) > 2:
             code, chapter = args[2].split(':')
-            table = [((code, int(chapter), a[2]), s, w) for a, s, w in table]
+            table = [
+                ((code, int(chapter), a[2]), *rest) for a, *rest in table
+            ]
         print('\n'.join(vrs(pairs(table))))
     elif args == ['--check']:
         if TARGET.read_text() != generate():

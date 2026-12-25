@@ -2,13 +2,13 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('catalog has 89 books and maps legacy numbers', () {
-    expect(BookCatalog.all, hasLength(89));
+  test('catalog has 91 books and maps legacy numbers', () {
+    expect(BookCatalog.all, hasLength(91));
     expect(BookCatalog.normalize(790), 145);
     expect(BookCatalog.normalize(750), 468);
     expect(BookCatalog.normalize(500), 500);
     expect(BookCatalog.byNumber(200)!.number, 462);
-    expect(BookCatalog.byNumber(810), isNull);
+    expect(BookCatalog.byNumber(820), isNull);
     expect(BookCatalog.bySilCode('2ES')!.number, 468);
     expect(BookCatalog.bySilCode('1ES')!.number, 165);
   });
@@ -42,12 +42,12 @@ void main() {
 
   test('catalog numbers and SIL codes are unique', () {
     final numbers = BookCatalog.all.map((b) => b.number).toSet();
-    expect(numbers, hasLength(89));
+    expect(numbers, hasLength(91));
     final codes = BookCatalog.all.map((b) => b.silCode).nonNulls.toList();
     expect(codes.toSet(), hasLength(codes.length));
     expect(
       BookCatalog.all.where((b) => b.silCode == null).map((b) => b.number),
-      [171, 235, 245, 305, 341],
+      [71, 171, 235, 245, 305, 341, 810],
     );
   });
 
@@ -78,10 +78,12 @@ void main() {
 
   test('second editions stand by their pairs, with names of their own', () {
     for (final (number, pair, ru, en) in [
+      (71, 70, 'Суд В', 'Judg B'),
       (171, 170, 'Тов С', 'Tob S'),
       (235, 230, 'Пс Сол', 'PsSol'),
       (245, 240, 'Оды', 'Odes'),
       (341, 340, 'Дан LXX', 'Dan LXX'),
+      (810, 340, 'Енох', '1En'),
     ]) {
       final book = BookCatalog.byNumber(number)!;
       final neighbour = BookCatalog.byNumber(pair)!;

@@ -2,7 +2,7 @@ import 'package:hisbible_format/src/books/book_info.dart';
 
 /// Справочник книг.
 abstract final class BookCatalog {
-  /// Все 89 книг справочника в порядке номеров.
+  /// Все 91 книга справочника в порядке номеров.
   static List<BookInfo> get all => _books;
 
   /// Приводит старый номер книги к нынешнему; прочие номера не меняет.
@@ -49,7 +49,7 @@ abstract final class BookCatalog {
   // Коды SIL книг, которые файлы HisBible держат под `H<номер>`: под ними
   // книги приходят в USFM. [codeOf] их не пишет — версии приложения, где
   // этих книг в справочнике нет, прочли бы только `H<номер>`.
-  static const _usfmOnly = {'TBS': 171, 'PSS': 235, 'ODA': 245};
+  static const _usfmOnly = {'JDB': 71, 'TBS': 171, 'PSS': 235, 'ODA': 245};
 
   static final _numericCode = RegExp(r'^H([1-9]\d*)$');
 
@@ -241,6 +241,17 @@ abstract final class BookCatalog {
       enShort: 'Judg',
       enLong: 'Judges',
       silCode: 'JDG',
+    ),
+    BookInfo(
+      number: 71,
+      color: 0xc67f1a,
+      lightColor: 0xb16314,
+      section: BookSection.historical,
+      deuterocanonical: true,
+      ruShort: 'Суд В',
+      ruLong: 'Судьи (Ватиканский кодекс)',
+      enShort: 'Judg B',
+      enLong: 'Judges (Vaticanus)',
     ),
     BookInfo(
       number: 80,
@@ -1223,6 +1234,17 @@ abstract final class BookCatalog {
       enShort: 'Lao',
       enLong: 'To the Laodiceans',
       silCode: 'LAO',
+    ),
+    BookInfo(
+      number: 810,
+      color: 0x8386e5,
+      lightColor: 0x8753fe,
+      section: BookSection.prophets,
+      deuterocanonical: true,
+      ruShort: 'Енох',
+      ruLong: 'Енох',
+      enShort: '1En',
+      enLong: '1 Enoch',
     ),
   ];
 }

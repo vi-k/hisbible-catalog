@@ -5,6 +5,10 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:hisbible_format/src/usfm/book_names.dart';
 import 'package:test/test.dart';
 
+// Енох: у каждого издания свой счёт глав, ссылка по названию повела бы
+// не туда.
+const _enoch = 810;
+
 UsfmSource _file(String name, String text) =>
     (name: name, bytes: utf8.encode(text));
 
@@ -53,6 +57,10 @@ void main() {
       final table = bookNamesOf('en')!;
       for (final book in BookCatalog.all) {
         final names = table[book.number];
+        if (book.number == _enoch) {
+          expect(names, isNull);
+          continue;
+        }
         expect(names, isNotNull, reason: book.enLong);
         expect(names, contains(book.enShort));
         expect(names, contains(book.enLong));
@@ -70,6 +78,10 @@ void main() {
           // Полное «1-я Царств» — счёт Септуагинты, сокращение «1 Цар» нет.
           expect(names, contains(book.ruLong));
           expect(names, isNot(contains(book.ruShort)));
+          continue;
+        }
+        if (book.number == _enoch) {
+          expect(names, isNull);
           continue;
         }
         if (ambiguous.contains(book.number)) {
@@ -251,6 +263,17 @@ void main() {
     test('a language without a table stays as it was', () {
       final text = description('fr', '(2 Sam 15:1-30; Is 40:3)');
       expect(text, '(2 Sam 15:1-30; Is 40:3)');
+    });
+
+    test('Judges of Vaticanus are found by name, Enoch is not', () {
+      expect(
+        description('ru', '(Суд В 4:1; Енох 10:4; 1 Енох 10:4)'),
+        '(<x r="H71.4.1">Суд В 4:1</x>; Енох 10:4; 1 Енох 10:4)',
+      );
+      expect(
+        description('en', '(Judg B 4:1; 1 Enoch 10:4; 1En 10:4)'),
+        '(<x r="H71.4.1">Judg B 4:1</x>; 1 Enoch 10:4; 1En 10:4)',
+      );
     });
 
     test('short names without a place stay text', () {
