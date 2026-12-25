@@ -41,6 +41,10 @@ final _lastWord = RegExp(
   unicode: true,
 );
 
+// Знак слова: буква, цифра любого письма (`፩`), тире на месте пропущенного
+// «есть» или `..` на месте утраченного в рукописи.
+final _wordSign = RegExp(r'[\p{L}\p{N}—]|\.\.', unicode: true);
+
 // Одни знаки препинания: ни букв, ни пробелов.
 final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 
@@ -62,7 +66,8 @@ final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 /// У подстрочника ([interlinear]) слова от конца прошлого перевода
 /// до `<n>…</n>` получают общий перевод — [GlossedText]; слова, за которыми
 /// перевода нет, остаются текстом. Пробелы подряд становятся одним: у автора
-/// они стоят по обе стороны перевода. Приставка номеров Стронга —
+/// они стоят по обе стороны перевода или сноски. Сноска сразу за переводом
+/// остаётся у него, а не уходит за следующий. Приставка номеров Стронга —
 /// [strongPrefix]; `null` — номера сверяются, но в узлы не идут.
 ///
 /// Всё незнакомое — [FormatException]: другой тег, сущность, номер без слова,
@@ -76,7 +81,7 @@ List<AuthorPiece> parseAuthorVerse(
   bool interlinear = false,
 }) {
   final pieces = <AuthorPiece>[];
-  var builder = _PieceBuilder();
+  var builder = _PieceBuilder(interlinear: interlinear);
   var part = '';
   String? heading;
   // Заголовок, за которым ещё не встретилась метка части.
@@ -107,7 +112,7 @@ List<AuthorPiece> parseAuthorVerse(
 
       return;
     }
-    builder.text(interlinear ? chunk.replaceAll(_spaces, ' ') : chunk);
+    builder.text(chunk);
   }
 
   var end = 0;
@@ -124,7 +129,7 @@ List<AuthorPiece> parseAuthorVerse(
         throw FormatException('part $letter after part $part');
       }
       close();
-      builder = _PieceBuilder();
+      builder = _PieceBuilder(interlinear: interlinear);
       part = letter;
       heading = waiting;
       waiting = null;
@@ -157,22 +162,38 @@ List<AuthorPiece> parseAuthorVerse(
 
 // Собирает узлы одного куска.
 final class _PieceBuilder {
+  _PieceBuilder({required this.interlinear});
+
+  /// Пробелы подряд становятся одним.
+  final bool interlinear;
+
   final _nodes = <MarkupNode>[];
 
   // Первый узел после последнего перевода: с него начинаются слова
   // следующего.
   int _group = 0;
 
+  // Текст куска кончается пробелом: следующий, хоть и за сноской, своего
+  // не добавляет.
+  bool _space = false;
+
   // Соседние куски текста склеиваются: между ними мог стоять номер, который
   // в узлы не пошёл, или пробел перед переводом.
-  void text(String text) {
+  void text(String chunk) {
+    var text = chunk;
+    if (interlinear) {
+      text = text.replaceAll(_spaces, ' ');
+      if (_space && text.startsWith(' ')) {
+        text = text.substring(1);
+      }
+      if (text.isEmpty) {
+        return;
+      }
+      _space = text.endsWith(' ');
+    }
     if (_nodes.length > _group) {
       if (_nodes.last case TextRun(text: final last)) {
-        _nodes.last = TextRun(
-          last.endsWith(' ') && text.startsWith(' ')
-              ? '$last${text.substring(1)}'
-              : '$last$text',
-        );
+        _nodes.last = TextRun('$last$text');
 
         return;
       }
@@ -183,18 +204,20 @@ final class _PieceBuilder {
   void note(FootnoteRef note) => _nodes.add(note);
 
   // Даёт перевод [gloss] словам после прошлого перевода. Пробелы по краям
-  // и знаки сносок остаются снаружи.
+  // и знаки сносок остаются снаружи; сноски до первого слова принадлежат
+  // прошлому переводу и встают прямо за ним.
   void gloss(String gloss) {
+    final previous = <FootnoteRef>[];
     final words = <MarkupNode>[];
     final notes = <FootnoteRef>[];
     for (final node in _nodes.skip(_group)) {
       if (node is FootnoteRef) {
-        notes.add(node);
+        (plainText(words).trim().isEmpty ? previous : notes).add(node);
       } else {
         words.add(node);
       }
     }
-    if (plainText(words).trim().isEmpty) {
+    if (!_wordSign.hasMatch(plainText(words))) {
       throw FormatException('no word before the translation "$gloss"');
     }
     if (gloss.isEmpty) {
@@ -212,6 +235,7 @@ final class _PieceBuilder {
     }
     words.removeWhere((node) => node == const TextRun(''));
     _nodes.replaceRange(_group, _nodes.length, [
+      ...previous,
       if (before) const TextRun(' '),
       GlossedText(List.unmodifiable(words), gloss: gloss),
       ...notes,

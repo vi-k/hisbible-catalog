@@ -170,6 +170,7 @@ void main() {
       ..addVerse(10, 1, 2, '<g t="word">λόγος</g>')
       ..finish();
 
+    // Прежний читатель знает версию 2 и отвергает всё, что новее.
     expect(readModuleFormat(path), 3);
     expect(checkModuleFile(path), isNull);
     final module = BibleModule.open(path);
@@ -180,6 +181,33 @@ void main() {
     expect(parseMarkup(module.chapter(10, 1).last.text), [
       const GlossedText([TextRun('λόγος')], gloss: 'word'),
     ]);
+  });
+
+  test('the reader takes a tag in capitals, and so does the format', () {
+    ModuleWriter.create(
+        path,
+        const ModuleMeta(
+          type: ModuleType.bible,
+          abbreviation: 'TST',
+          name: 'Test Bible',
+          language: 'en',
+          direction: WritingDirection.ltr,
+          script: 'Grek',
+        ),
+      )
+      ..addBook(
+        number: 10,
+        shortName: 'Gen',
+        longName: 'Genesis',
+        scheme: VerseScheme.eng,
+      )
+      ..addVerse(10, 1, 1, '<G T="word">λόγος</G>')
+      ..finish();
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(glossText(parseMarkup(module.chapter(10, 1).single.text)), 'word');
+    expect(readModuleFormat(path), formatVersion);
   });
 
   // Стих подстрочника длиннее четверти страницы в 4 КБ занимал бы свои

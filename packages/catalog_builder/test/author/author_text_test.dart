@@ -130,6 +130,44 @@ void main() {
       );
     });
 
+    test('three words before a translation share it', () {
+      expect(
+        markup('ὁ<S>1</S> μέγας<S>2</S> οἶκος<S>3</S> <n>большой дом</n>'),
+        '<g t="большой дом"><w s="G1">ὁ</w> <w s="G2">μέγας</w> '
+        '<w s="G3">οἶκος</w></g>',
+      );
+    });
+
+    test('a dash, a number or a gap in place of a word has a translation', () {
+      expect(
+        markup('λόγος<n>слово</n> —<S>1510</S> <n>есть</n>'),
+        '<g t="слово">λόγος</g> <g t="есть"><w s="G1510">—</w></g>',
+      );
+      expect(
+        markup('፩ <n>один</n> .. <n>..</n>'),
+        '<g t="один">፩</g> <g t="..">..</g>',
+      );
+    });
+
+    test('a note right after a translation stays with it', () {
+      expect(
+        markup('ὁ οἶκος<n>дом</n><f>[1]</f> μέγας,<n>велик</n>'),
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/> <g t="велик">μέγας,</g>',
+      );
+      expect(
+        markup('οἶκος <n>дом</n> <f>[1]</f> μέγας <n>велик</n>'),
+        '<g t="дом">οἶκος</g><f id="1" c="1"/> <g t="велик">μέγας</g>',
+      );
+    });
+
+    test('spaces on both sides of a note are one space', () {
+      expect(
+        markup('ὁ <f>[1]</f> οἶκος<n>дом</n> μέγας <f>[2]</f> ὧδε'),
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/> '
+        'μέγας <f id="2" c="2"/>ὧδε',
+      );
+    });
+
     test('a heading and a label stand between groups', () {
       final pieces = parse(
         'οἶκος <n>дом</n> <h>О саде</h>(24a) κῆπος <n>сад</n>',
@@ -147,6 +185,7 @@ void main() {
       'an empty translation': 'οἶκος <n> </n>',
       'a translation at the start': '<n>дом</n> οἶκος',
       'two translations in a row': 'οἶκος <n>дом</n> <n>сад</n>',
+      'a translation of a comma': 'οἶκος <n>дом</n>, <n>велик</n> μέγας',
       'a number after a translation': 'οἶκος <n>дом</n><S>1</S>',
       'a tag inside a translation': 'οἶκος <n>до<i>м</i></n>',
       'an unclosed translation': 'οἶκος <n>дом',

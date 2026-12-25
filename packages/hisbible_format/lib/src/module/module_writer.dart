@@ -10,7 +10,8 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 // Начало тега `<g t>`: в тексте `<` записан сущностью.
-final _glossTag = RegExp(r'<g\s');
+// Читатель регистра тега не различает.
+final _glossTag = RegExp(r'<g\s', caseSensitive: false);
 
 // Размер страницы файла подстрочника. Стих с переводами слов и номерами
 // Стронга занимает около килобайта, а на странице SQLite в 4 КБ строка

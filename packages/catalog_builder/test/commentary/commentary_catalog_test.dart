@@ -453,6 +453,9 @@ void main() {
       final first = await run(24);
 
       final module = entry(first);
+      // Номер — из файла: толкование видит и приложение, которое не знает
+      // подстрочников.
+      expect(module.moduleFormat, baseFormatVersion);
       expect(module.type, 'commentaries');
       expect(module.source, 'commentary');
       expect(module.license, 'unknown');

@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 void main() {
   test('glosses of broken markup nested deep', () {
     const depth = 30000;
-    final styles = '<i>' * depth;
+    final styles = '<b>' * depth;
     final words = '<w s="G1">' * depth;
 
     expect(glossText(parseMarkup('$styles<g t="x">a</g>')), 'x');
@@ -393,7 +393,7 @@ void main() {
       glossText(
         parseMarkup(
           // ignore: missing_whitespace_between_adjacent_strings
-          '<h>Title</h><g t="In">Ἐν</g> <g t="the beginning,">ἀρχῇ,</g> δὲ'
+          '<h>Title <g t="of">a</g></h><g t="In">Ἐν</g> <g t="the beginning,">ἀρχῇ,</g> δὲ'
           '<f id="1" c="a"/> <add><g t="[was]">ἦν</g></add>',
         ),
       ),

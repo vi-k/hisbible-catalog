@@ -522,6 +522,11 @@ void main() {
           "FROM verses WHERE book = 'H341'",
       'H341 1: more in the module',
     ),
+    'a scheme of a chapter that nobody ordered': (
+      'CREATE TABLE chapter_schemes (book TEXT, chapter INTEGER, scheme TEXT); '
+          "INSERT INTO chapter_schemes VALUES ('GEN', 2, 'org')",
+      'GEN 2: scheme org is not in the settings',
+    ),
     'another scheme': (
       "UPDATE books SET scheme = 'org' WHERE code = 'GEN'",
       'GEN: scheme rsc is not in the module',
@@ -654,19 +659,142 @@ void main() {
       );
     });
 
-    test('the check of the written module sees another translation', () {
-      build();
-      sqlite3.open(out())
-        ..execute("UPDATE verses SET text = replace(text, 'сад', 'дом')")
-        ..close();
+    // Порча записанного подстрочника: команды SQL и причина отказа.
+    const damages = {
+      'another translation': (
+        "UPDATE verses SET text = replace(text, 'сад', 'дом')",
+        'GEN 1:2: translations of words differ',
+      ),
+      'a translation under other words': (
+        '''UPDATE verses SET text = replace(text, ' οἶκος</g> <g t="велик">', '</g> <g t="велик">οἶκος ')''',
+        'GEN 1:1: translations of words differ',
+      ),
+      'a Strong number of another word': (
+        '''UPDATE verses SET text = '<g t="река"><w s="G4215 G5602">ποταμὸς</w></g> ὧδε' WHERE book = 'MAT\'''',
+        'MAT 1:1: Strong numbers differ',
+      ),
+      'the format of a plain text': (
+        'PRAGMA user_version = 2',
+        'format 2 in the module, not 3',
+      ),
+    };
+    for (final MapEntry(key: name, value: (sql, reason)) in damages.entries) {
+      test('the check of the written module sees $name', () {
+        build();
+        sqlite3.open(out())
+          ..execute(sql)
+          ..close();
 
+        expect(
+          () => checkAuthorModule(
+            source(interlinearJson()),
+            AuthorArchive.read(interlinearZip(), interlinear: true),
+            out(),
+          ),
+          refuses(reason),
+        );
+      });
+    }
+
+    test('a label inside a translation is text', () {
+      build(verses: first('ὁ οἶκος <n>дом (1а)</n> μέγας, <n>велик</n>'));
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
       expect(
-        () => checkAuthorModule(
-          source(interlinearJson()),
-          AuthorArchive.read(interlinearZip(), interlinear: true),
-          out(),
+        bible.chapter(10, 1).first.text,
+        '<g t="дом (1а)">ὁ οἶκος</g> <g t="велик">μέγας,</g>',
+      );
+    });
+
+    test('notes stand at the words of the archive', () {
+      final json = interlinearJson();
+      (json['counts']! as Map)['footnotes'] = 3;
+      final settings = source(json);
+      buildAuthor(
+        settings,
+        AuthorArchive.read(
+          authorZip(
+            verses: first(
+              'ὁ <f>[1]</f> οἶκος <n>дом</n> <f>[2]</f> μέγας, <n>велик</n> '
+              '<f>[3]</f>',
+            ),
+            notes: const [
+              (10, 1, 1, '[1]', 'раз'),
+              (10, 1, 1, '[2]', 'два'),
+              (10, 1, 1, '[3]', 'три'),
+            ],
+            stories: const [(10, 1, 1, 'Начало')],
+            books: const [(10, 'Быт', 'Бытие', 10), (470, 'Мф', 'Матфей', 470)],
+          ),
+          interlinear: true,
         ),
-        refuses('GEN 1:2: translations of words differ'),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).first.text,
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/><f id="2" c="2"/> '
+        '<g t="велик">μέγας,</g> <f id="3" c="3"/>',
+      );
+    });
+
+    test('Hebrew words get Hebrew numbers', () {
+      final json = interlinearJson()
+        ..['script'] = 'Hebr'
+        ..['direction'] = 'rtl'
+        ..['strongPrefix'] = 'H'
+        ..['strongBooks'] = 'all'
+        ..remove('extraScripts')
+        ..['counts'] = {
+          'headings': 1,
+          'parts': 0,
+          'footnotes': 0,
+          'strong': 2,
+          'glosses': 2,
+        }
+        ..['books'] = {
+          'GEN': {'scheme': 'org', 'letters': 5},
+        };
+      final settings = source(json);
+      buildAuthor(
+        settings,
+        AuthorArchive.read(
+          authorZip(
+            verses: const [
+              (
+                10,
+                1,
+                1,
+                'כָּל־<S>3605</S><n>весь</n>בַּיִת׃<S>1004</S><n>дом</n>',
+              ),
+            ],
+            notes: const [],
+            stories: const [(10, 1, 1, 'Начало')],
+            books: const [(10, 'Быт', 'Бытие', 10)],
+            info: {...defaultInfo, 'strong_numbers_prefix': 'H'},
+            without: const {'LXX.commentaries.SQLite3'},
+          ),
+          strongPrefix: settings.strongPrefix,
+          interlinear: true,
+        ),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).single.text,
+        // Пробела между группами нет и в архиве.
+        // ignore: missing_whitespace_between_adjacent_strings
+        '<g t="весь"><w s="H3605">כָּל</w>־</g>'
+        '<g t="дом"><w s="H1004">בַּיִת</w>׃</g>',
       );
     });
   });

@@ -1328,6 +1328,7 @@ final class _Run {
     final moduleSha256 = crypto.sha256
         .convert(file.readAsBytesSync())
         .toString();
+    final moduleFormat = readModuleFormat(file.path);
     final (:url, :problem, release: _) = await _upload(_builds, file);
     _remove(file);
     if (url == null) {
@@ -1360,7 +1361,7 @@ final class _Run {
         sha256: moduleSha256,
         url: url.toString(),
         version: version,
-        moduleFormat: formatVersion,
+        moduleFormat: moduleFormat,
         generator: currentGenerator,
       ),
       const <String>[],

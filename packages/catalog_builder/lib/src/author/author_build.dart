@@ -76,8 +76,9 @@ final class AuthorOutcome {
 /// по настройкам [source].
 ///
 /// Модуль пишется в `<outPath>.part`, читается обратно и сверяется
-/// с архивом: текст, переводы слов и номера Стронга каждого куска, сноски,
-/// заголовки, книги, схемы, письменности, число букв; каждое место
+/// с архивом: текст каждого куска, его переводы, номера Стронга и сноски — и
+/// у тех ли слов они стоят, — заголовки, книги, схемы, письменности, номер
+/// формата, число букв; каждое место
 /// открывается само собой ([reopenedPlace]). Не годен — [FormatException],
 /// по причине на строку; файла [outPath] и `.part` после неудачи нет.
 AuthorOutcome buildAuthor(
@@ -328,26 +329,44 @@ void _write(
   }
 }
 
+// Перевод слов и где они в тексте; место — число знаков без пробелов от начала
+// куска.
+typedef _Gloss = (String gloss, int start, int end);
+
+// Номер Стронга или знак сноски и конец его слова; место — как у [_Gloss].
+typedef _Mark = (String mark, int end);
+
 // Что должно быть в куске стиха: видимый текст, переводы слов, номера
 // Стронга, знаки сносок. Считается из текста автора заново, а не из итога
 // разбора.
 typedef _Expected = ({
   String part,
   String text,
-  List<String> glosses,
-  List<String> strong,
-  List<String> callers,
+  List<_Gloss> glosses,
+  List<_Mark> strong,
+  List<_Mark> callers,
   String? heading,
 });
 
 final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>');
-final _glossTag = RegExp('<n>(.*?)</n>');
 final _spaces = RegExp(r'\s+');
-final _strongTag = RegExp('<S>(.*?)</S>');
-final _footnoteTag = RegExp(r'<f>\[(.*?)\]</f>');
+final _mark = RegExp(r'<S>(.*?)</S>|<f>\[(.*?)\]</f>|<n>(.*?)</n>');
 final _headingTag = RegExp('<h>(.*?)</h>');
-final _label = RegExp(r'\([0-9]+([a-zа-я])\)');
+
+// Метка части; в переводе слова и в заголовке то же самое — текст.
+final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)');
+
+// Знаки препинания в конце.
+final _tail = RegExp(r'[^\p{L}\p{M}0-9]*$', unicode: true);
 final _letter = RegExp(r'\p{L}', unicode: true);
+
+// Число знаков [text] без пробелов.
+int _length(String text) => text.replaceAll(_spaces, '').length;
+
+// Конец последнего слова [text], число знаков без пробелов; тире в самом конце
+// несёт номер Стронга само.
+int _wordEnd(String text) =>
+    _length(text.endsWith('—') ? text : text.replaceFirst(_tail, ''));
 
 // Куски стиха [text] книги, у номеров Стронга которой приставка [prefix];
 // `null` — номеров в модуле нет.
@@ -363,23 +382,51 @@ List<_Expected> _expected(
   void add(int end) {
     final piece = text.substring(start, end);
     final visible = piece.replaceAll(_hidden, '').trim();
+    final glosses = <_Gloss>[];
+    final strong = <_Mark>[];
+    final callers = <_Mark>[];
+    // Начало слов без перевода и знаки сносок у них: с переводом они встают
+    // за последнее слово.
+    var group = 0;
+    var waiting = 0;
+    for (final match in _mark.allMatches(piece)) {
+      final before = piece.substring(0, match.start).replaceAll(_hidden, '');
+      final at = _length(before);
+      if (match[1] case final number?) {
+        if (prefix != null) {
+          strong.add(('$prefix$number', _wordEnd(before)));
+        }
+      } else if (match[2] case final caller?) {
+        callers.add((caller, at));
+        if (at == group) {
+          waiting = callers.length;
+        }
+      } else {
+        glosses.add((match[3]!.trim(), group, at));
+        for (; waiting < callers.length; waiting++) {
+          callers[waiting] = (callers[waiting].$1, at);
+        }
+        group = at;
+      }
+    }
     result.add((
       part: part,
       text: interlinear ? visible.replaceAll(_spaces, ' ') : visible,
-      glosses: [for (final m in _glossTag.allMatches(piece)) m[1]!.trim()],
-      strong: [
-        if (prefix != null)
-          for (final m in _strongTag.allMatches(piece)) '$prefix${m[1]}',
-      ],
-      callers: [for (final m in _footnoteTag.allMatches(piece)) m[1]!],
+      glosses: glosses,
+      strong: strong,
+      callers: callers,
       heading: heading,
     ));
     heading = _headingTag.firstMatch(piece)?[1]!.trim();
   }
 
   for (final label in _label.allMatches(text)) {
+    final letter = label[2];
+    if (letter == null) {
+      continue;
+    }
     add(label.start);
-    part = label[1]!;
+    part = letter;
     start = label.end;
   }
   add(text.length);
@@ -387,29 +434,35 @@ List<_Expected> _expected(
   return result;
 }
 
-// Номера Стронга, сноски и переводы слов разметки [nodes] по порядку.
-void _collect(
+// Номера Стронга, сноски и переводы слов разметки [nodes] по порядку, каждое
+// со своим местом; [start] — место начала [nodes]. Отдаёт место их конца.
+int _collect(
   List<MarkupNode> nodes,
-  List<String> strong,
-  List<FootnoteRef> footnotes,
-  List<String> glosses,
-) {
+  List<_Mark> strong,
+  List<(FootnoteRef, int)> footnotes,
+  List<_Gloss> glosses, [
+  int start = 0,
+]) {
+  var at = start;
   for (final node in nodes) {
     switch (node) {
       case TaggedWord(:final children, strong: final numbers):
-        strong.addAll(numbers);
-        _collect(children, strong, footnotes, glosses);
+        at = _collect(children, strong, footnotes, glosses, at);
+        strong.addAll([for (final number in numbers) (number, at)]);
       case GlossedText(:final children, :final gloss):
-        glosses.add(gloss);
-        _collect(children, strong, footnotes, glosses);
+        final end = _collect(children, strong, footnotes, glosses, at);
+        glosses.add((gloss, at, end));
+        at = end;
       case final FootnoteRef note:
-        footnotes.add(note);
-      case TextRun():
-        break;
+        footnotes.add((note, at));
+      case TextRun(:final text):
+        at += _length(text);
       case _:
         throw FormatException('unexpected markup $node');
     }
   }
+
+  return at;
 }
 
 bool _same(List<Object?> a, List<Object?> b) {
@@ -530,9 +583,9 @@ AuthorOutcome? _check(
           }
           letters[book] =
               (letters[book] ?? 0) + _letter.allMatches(text).length;
-          final strong = <String>[];
-          final refs = <FootnoteRef>[];
-          final glosses = <String>[];
+          final strong = <_Mark>[];
+          final refs = <(FootnoteRef, int)>[];
+          final glosses = <_Gloss>[];
           _collect(nodes, strong, refs, glosses);
           strongNumbers += strong.length;
           glossCount += glosses.length;
@@ -543,7 +596,9 @@ AuthorOutcome? _check(
           found.addAll(textScripts);
           final foreign = {
             ...textScripts.difference(scripts),
-            ...scriptsOfText(glosses.join()).difference(glossScripts),
+            ...scriptsOfText(
+              [for (final (gloss, _, _) in glosses) gloss].join(),
+            ).difference(glossScripts),
           };
           if (foreign.isNotEmpty) {
             reasons.add('$name: letters of ${foreign.join(', ')}');
@@ -551,10 +606,12 @@ AuthorOutcome? _check(
           if (!_same(strong, piece.strong)) {
             reasons.add('$name: Strong numbers differ');
           }
-          if (!_same([for (final ref in refs) ref.caller], piece.callers)) {
+          if (!_same([
+            for (final (ref, end) in refs) (ref.caller, end),
+          ], piece.callers)) {
             reasons.add('$name: footnote marks differ');
           }
-          for (final ref in refs) {
+          for (final (ref, _) in refs) {
             final expected = note < notes.length ? notes[note++].text : null;
             final own = writtenNotes[ref.id];
             noteCount++;
@@ -595,6 +652,11 @@ AuthorOutcome? _check(
       if (!found.contains(script)) {
         reasons.add('extraScripts: no letters of $script in the text');
       }
+    }
+    final format = readModuleFormat(path);
+    final needed = glossCount == 0 ? baseFormatVersion : formatVersion;
+    if (format != needed) {
+      reasons.add('format $format in the module, not $needed');
     }
     _checkLetters(source, letters, reasons);
     _checkCounts(source, {
@@ -663,6 +725,14 @@ void _checkBooks(
           !book.chapters.contains(chapter)) {
         reasons.add(
           '${book.code} $chapter: scheme ${own.name} is not in the module',
+        );
+      }
+    }
+    for (final MapEntry(key: chapter, value: own)
+        in book.storedChapterSchemes.entries) {
+      if (!chapterSchemes.containsKey(chapter)) {
+        reasons.add(
+          '${book.code} $chapter: scheme ${own.name} is not in the settings',
         );
       }
     }
