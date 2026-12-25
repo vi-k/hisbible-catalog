@@ -159,7 +159,7 @@ Notes:
   a book not in `books`, of a chapter without verses, or with the scheme of its
   book. A reader of an earlier version ignores the table and reads the whole
   book by its scheme.
-- Since `hisbible_format` 0.29.0 a reader gives some chapters a scheme by the
+- Since `hisbible_format` 0.30.0 a reader gives some chapters a scheme by the
   last verses of chapters, and the Odes by the first verse with text
   (`readingChapterSchemes`), unless `chapter_schemes` names one. The file does
   not change.

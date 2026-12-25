@@ -464,7 +464,7 @@ final class Versification {
   }
 
   /// Лежит ли место [ref] в главе, чью нумерацию сменили таблицы версии
-  /// 0.29: каноническое место, сохранённое раньше, там может быть другим.
+  /// 0.30: каноническое место, сохранённое раньше, там может быть другим.
   static bool isRenumbered(VerseRef ref) =>
       _renumbered[ref.book]?.contains(ref.chapter) ?? false;
 
