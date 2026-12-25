@@ -156,6 +156,14 @@ void main() {
     expect(bible.headings(10, 1).first.text, 'Начало');
   });
 
+  test('a next line before a verse does not move its marks', () {
+    final outcome = build(
+      authorZip(verses: verses((10, 1, 1), '\u0085${defaultVerses.first.$4}')),
+    );
+
+    expect(outcome.strong, 13);
+  });
+
   test('line breaks around a heading inside a verse go away', () {
     final text = defaultVerses[1].$4;
     build(

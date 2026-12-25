@@ -599,7 +599,7 @@ AuthorOutcome? _check(
             (part: '', text: text.trim()),
         ];
         for (final piece in _expected(
-          archive.verses[place]!,
+          archive.verses[place]!.trim(),
           prefix: source.keepsStrong(book) ? source.strongPrefix : null,
           interlinear: source.interlinear,
         )) {
