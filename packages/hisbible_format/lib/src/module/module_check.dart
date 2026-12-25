@@ -119,6 +119,20 @@ ModuleMeta readModuleMeta(String path) {
   }
 }
 
+/// Версия формата файла модуля [path]; негодный файл — [ModuleOpenException].
+int readModuleFormat(String path) {
+  final db = openModuleReadOnly(path);
+  try {
+    readCheckedMeta(db);
+
+    return db.select('PRAGMA user_version').single.columnAt(0)! as int;
+  } on SqliteException catch (e) {
+    throw ModuleOpenException(problemOfSqlite(e));
+  } finally {
+    db.close();
+  }
+}
+
 /// Открывает файл только на чтение; негодный файл — [ModuleOpenException].
 ///
 /// Подпись формата здесь не проверяется: это делает [readCheckedMeta].

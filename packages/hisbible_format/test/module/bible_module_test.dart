@@ -144,7 +144,146 @@ void main() {
     expect(db.select('PRAGMA application_id').single.columnAt(0), 1214857833);
     expect(db.select('PRAGMA user_version').single.columnAt(0), 2);
     expect(formatApplicationId, 1214857833);
-    expect(formatVersion, 2);
+    expect(baseFormatVersion, 2);
+    expect(formatVersion, 3);
+    expect(readModuleFormat(path), 2);
+  });
+
+  test('a module with word glosses gets format 3', () {
+    const meta = ModuleMeta(
+      type: ModuleType.bible,
+      abbreviation: 'TST',
+      name: 'Test Bible',
+      language: 'en',
+      direction: WritingDirection.ltr,
+      script: 'Grek',
+      extraScripts: ['Ethi', 'Copt'],
+    );
+    ModuleWriter.create(path, meta)
+      ..addBook(
+        number: 10,
+        shortName: 'Gen',
+        longName: 'Genesis',
+        scheme: VerseScheme.eng,
+      )
+      ..addVerse(10, 1, 1, 'a &lt;g t')
+      ..addVerse(10, 1, 2, '<g t="word">λόγος</g>')
+      ..finish();
+
+    // Прежний читатель знает версию 2 и отвергает всё, что новее.
+    expect(readModuleFormat(path), 3);
+    expect(checkModuleFile(path), isNull);
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.meta.extraScripts, ['Ethi', 'Copt']);
+    expect(module.meta, meta);
+    expect(meta.copyWith(abbreviation: 'B').extraScripts, ['Ethi', 'Copt']);
+    expect(parseMarkup(module.chapter(10, 1).last.text), [
+      const GlossedText([TextRun('λόγος')], gloss: 'word'),
+    ]);
+  });
+
+  test('the reader takes a tag in capitals, and so does the format', () {
+    ModuleWriter.create(
+        path,
+        const ModuleMeta(
+          type: ModuleType.bible,
+          abbreviation: 'TST',
+          name: 'Test Bible',
+          language: 'en',
+          direction: WritingDirection.ltr,
+          script: 'Grek',
+        ),
+      )
+      ..addBook(
+        number: 10,
+        shortName: 'Gen',
+        longName: 'Genesis',
+        scheme: VerseScheme.eng,
+      )
+      ..addVerse(10, 1, 1, '<G T="word">λόγος</G>')
+      ..finish();
+
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(glossText(parseMarkup(module.chapter(10, 1).single.text)), 'word');
+    expect(readModuleFormat(path), formatVersion);
+  });
+
+  // Стих подстрочника длиннее четверти страницы в 4 КБ занимал бы свои
+  // страницы, почти пустые: файл вдвое больше текста.
+  test('a module with word glosses wastes little space on long verses', () {
+    int sizeOf(String text) {
+      final writer =
+          ModuleWriter.create(
+            path,
+            const ModuleMeta(
+              type: ModuleType.bible,
+              abbreviation: 'TST',
+              name: 'Test Bible',
+              language: 'en',
+              direction: WritingDirection.ltr,
+              script: 'Grek',
+            ),
+          )..addBook(
+            number: 10,
+            shortName: 'Gen',
+            longName: 'Genesis',
+            scheme: VerseScheme.eng,
+          );
+      for (var verse = 1; verse <= 600; verse++) {
+        writer.addVerse(10, 1, verse, text);
+      }
+      writer.finish();
+
+      return File(path).lengthSync();
+    }
+
+    final gloss = List.filled(30, '<g t="word"><w s="G3056">word</w></g>');
+    final text = gloss.join(' ');
+    expect(text.length, greaterThan(1100));
+    expect(sizeOf(text), lessThan(600 * text.length * 1.3));
+
+    // Прочие модули остаются со страницей SQLite по умолчанию.
+    sizeOf('word');
+    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    addTearDown(db.close);
+    expect(db.select('PRAGMA page_size').single.columnAt(0), 4096);
+  });
+
+  test('glosses of a heading, an intro and a footnote raise the format', () {
+    void book(void Function(ModuleWriter) add) {
+      final writer =
+          ModuleWriter.create(
+              path,
+              const ModuleMeta(
+                type: ModuleType.bible,
+                abbreviation: 'TST',
+                name: 'Test Bible',
+                language: 'en',
+                direction: WritingDirection.ltr,
+              ),
+            )
+            ..addBook(
+              number: 10,
+              shortName: 'Gen',
+              longName: 'Genesis',
+              scheme: VerseScheme.eng,
+            )
+            ..addVerse(10, 1, 1, 'a');
+      add(writer);
+      writer.finish();
+    }
+
+    const text = '<g t="word">λόγος</g>';
+    book((w) => w.addHeading(10, 1, 1, HeadingKind.section, 1, text));
+    expect(readModuleFormat(path), 3);
+    book((w) => w.addIntro(10, IntroKind.paragraph, text));
+    expect(readModuleFormat(path), 3);
+    book((w) => w.addFootnote(1, 10, 1, 1, FootnoteKind.note, 'a', text));
+    expect(readModuleFormat(path), 3);
+    book((_) {});
+    expect(readModuleFormat(path), 2);
   });
 
   test('reads and writes the citation of a translation', () {
@@ -453,6 +592,39 @@ void main() {
     expect(schemes.holdsSecond(245, 12), isTrue);
     expect(schemes.holdsSecond(245, 5), isFalse);
     expect(schemes.holdsSecond(20, 15), isFalse);
+  });
+
+  test('a number written for a name gives way to the catalog name', () {
+    List<(String, String)> names(String language) {
+      final file = '${dir.path}/numbers-$language.hb';
+      writeBibleFixture(
+        file,
+        meta: ModuleMeta(
+          type: ModuleType.bible,
+          abbreviation: 'NUM',
+          name: 'Numbers',
+          language: language,
+          direction: WritingDirection.ltr,
+        ),
+        books: const [
+          FixtureBook(71, 'Суд(В)', longName: 'Судей'),
+          FixtureBook(810, '810', longName: '810'),
+          FixtureBook(999, '999', longName: '999'),
+        ],
+        verses: const {(71, 1, 1): 'а', (810, 1, 1): 'б', (999, 1, 1): 'в'},
+      );
+      final module = BibleModule.open(file);
+      addTearDown(module.close);
+
+      return [for (final b in module.books) (b.shortName, b.longName)];
+    }
+
+    expect(names('ru'), [
+      ('Суд(В)', 'Судей'),
+      ('Енох', 'Енох'),
+      ('999', '999'),
+    ]);
+    expect(names('en')[1], ('1En', '1 Enoch'));
   });
 
   test('schemes name Susanna and Bel held by the second Daniel', () {

@@ -90,6 +90,66 @@ void main() {
         );
       });
     });
+
+    test('$code: only a verse the table names shares its text', () {
+      final book = BookCatalog.numberOfCode(code)!;
+      final named = <(int, int), Set<(int, int)>>{};
+      final lasts = vs.lastVerses(VerseScheme.org, book);
+      for (final line in table.readAsLinesSync()) {
+        if (line.isEmpty || line.startsWith('#')) {
+          continue;
+        }
+        final cells = line.split('\t');
+        final own = _verses(cells[0]).single;
+        final greek = cells[1] == '-'
+            ? const <(int, int)>[]
+            : [
+                for (final place in cells[1].split(' ('))
+                  ..._verses(place.replaceAll(')', '')),
+              ];
+        // Послание Иеремии стоит и Варухом 6: стихи обоих адресов — те же.
+        for (final english in [
+          r(book, own.$1, own.$2),
+          if (code == 'LJE') r(baruch, 6, own.$2),
+        ]) {
+          expect(
+            [
+              for (final verse in vs.versesIn(
+                english,
+                VerseScheme.eng,
+                VerseScheme.org,
+              ))
+                if (verse.book == book) (verse.chapter, verse.verse),
+            ],
+            unorderedEquals(
+              greek.where((verse) => verse.$2 <= lasts[verse.$1]!),
+            ),
+            reason: '$code ${cells[0]}, книга ${english.book}',
+          );
+        }
+        for (final verse in greek) {
+          (named[verse] ??= {}).add(own);
+        }
+      }
+      // Греческий стих сверенной главы, которого не назвала ни одна строка,
+      // в переводе отсутствует.
+      for (final chapter in {for (final verse in named.keys) verse.$1}) {
+        for (var v = 1; v <= lasts[chapter]!; v++) {
+          expect(
+            {
+              for (final verse in vs.versesIn(
+                r(book, chapter, v),
+                VerseScheme.org,
+                VerseScheme.eng,
+              ))
+                if (verse.book == book) (verse.chapter, verse.verse),
+            },
+            named[(chapter, v)] ?? isEmpty,
+            reason: '$code, греческий $chapter:$v',
+          );
+        }
+      }
+    });
   }
 
   test('Sirach 33:17 of the Greek is 33:16 in English', () {

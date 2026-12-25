@@ -2,6 +2,16 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('glosses of broken markup nested deep', () {
+    const depth = 30000;
+    final styles = '<b>' * depth;
+    final words = '<w s="G1">' * depth;
+
+    expect(glossText(parseMarkup('$styles<g t="x">a</g>')), 'x');
+    expect(glossText(parseMarkup('<g t="x">$styles b</g>')), 'x');
+    expect(glossText(parseMarkup('<g t="x">$words c</g>')), 'x');
+  });
+
   test('plain text of broken markup nested deep', () {
     expect(plainText(parseMarkup('${'<b>' * 30000}word')), 'word');
   });
@@ -311,5 +321,83 @@ void main() {
       'my head. Selah.',
     );
     expect(plainText(parseMarkup('1000<sup>th</sup>')), '1000th');
+  });
+
+  test('a word with a gloss round-trips', () {
+    const markup =
+        // ignore: missing_whitespace_between_adjacent_strings
+        '<g t="the &quot;God&quot; &amp; &lt;co&gt;">'
+        '<w s="G3588">ὁ</w> <w s="G2316">θεὸς</w></g>, a';
+    final nodes = parseMarkup(markup);
+    expect(nodes, [
+      const GlossedText([
+        TaggedWord([TextRun('ὁ')], strong: ['G3588']),
+        TextRun(' '),
+        TaggedWord([TextRun('θεὸς')], strong: ['G2316']),
+      ], gloss: 'the "God" & <co>'),
+      const TextRun(', a'),
+    ]);
+    expect(writeMarkup(nodes), markup);
+    expect(plainText(nodes), 'ὁ θεὸς, a');
+  });
+
+  test('a gloss without words or without text leaves its content', () {
+    expect(parseMarkup('a<g t="">b</g><g>c</g><g t=" ">d</g>'), [
+      const TextRun('abcd'),
+    ]);
+    expect(parseMarkup('a<g t="x"> </g>b<g t="x"/>'), [const TextRun('a b')]);
+    expect(parseMarkup('<g t="x"><f id="1" c="a"/></g>'), [
+      const FootnoteRef(1, 'a'),
+    ]);
+  });
+
+  test('inside a gloss only words stay, the rest follows it', () {
+    expect(
+      parseMarkup(
+        '<g t="x"><w s="G1">a<f id="1" c="a"/></w> '
+        '<g t="y"><b>b</b></g><h>H</h><p/><x r="MAT.1.1">c</x></g>d',
+      ),
+      [
+        const GlossedText([
+          TaggedWord([TextRun('a')], strong: ['G1']),
+          TextRun(' bc'),
+        ], gloss: 'x'),
+        const FootnoteRef(1, 'a'),
+        const StyledSpan(MarkupStyle.heading, [TextRun('H')]),
+        const ParagraphBreak(),
+        const TextRun('d'),
+      ],
+    );
+  });
+
+  test('a gloss that would not read back is not written', () {
+    for (final node in const [
+      GlossedText([TextRun('a')], gloss: ' '),
+      GlossedText([TextRun('a'), FootnoteRef(1, 'a')], gloss: 'x'),
+      GlossedText([
+        GlossedText([TextRun('a')], gloss: 'y'),
+      ], gloss: 'x'),
+      GlossedText([
+        TaggedWord([
+          StyledSpan(MarkupStyle.bold, [TextRun('a')]),
+        ]),
+      ], gloss: 'x'),
+    ]) {
+      expect(() => writeMarkup([node]), throwsArgumentError);
+    }
+  });
+
+  test('glossText gives the glosses in order', () {
+    expect(glossText(parseMarkup('plain <w s="G1">word</w>')), isNull);
+    expect(
+      glossText(
+        parseMarkup(
+          // ignore: missing_whitespace_between_adjacent_strings
+          '<h>Title <g t="of">a</g></h><g t="In">Ἐν</g> <g t="the beginning,">ἀρχῇ,</g> δὲ'
+          '<f id="1" c="a"/> <add><g t="[was]">ἦν</g></add>',
+        ),
+      ),
+      'In the beginning, [was]',
+    );
   });
 }

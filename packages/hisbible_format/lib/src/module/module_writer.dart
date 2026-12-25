@@ -9,6 +9,16 @@ import 'package:hisbible_format/src/module_type.dart';
 import 'package:hisbible_format/src/versification/book_schemes.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+// Начало тега `<g t>`: в тексте `<` записан сущностью.
+// Читатель регистра тега не различает.
+final _glossTag = RegExp(r'<g\s', caseSensitive: false);
+
+// Размер страницы файла подстрочника. Стих с переводами слов и номерами
+// Стронга занимает около килобайта, а на странице SQLite в 4 КБ строка
+// длиннее ~1000 байт таблицы `WITHOUT ROWID` уходит на свои страницы, почти
+// пустые: греческий подстрочник был бы 85 МБ вместо 40.
+const _glossPageSize = 16384;
+
 /// Пишет файл модуля HisBible.
 ///
 /// Книги, стихи, заголовки, вступления и сноски (Библия), толкования или ссылки
@@ -30,7 +40,7 @@ final class ModuleWriter {
     try {
       db
         ..execute('PRAGMA application_id = $formatApplicationId')
-        ..execute('PRAGMA user_version = $formatVersion')
+        ..execute('PRAGMA user_version = $baseFormatVersion')
         ..execute('PRAGMA journal_mode = MEMORY')
         ..execute('BEGIN');
       for (final table in tablesOf(meta.type)) {
@@ -69,6 +79,7 @@ final class ModuleWriter {
   bool _chapterSchemesCreated = false;
   int _bookPosition = 0;
   bool _paragraphs = false;
+  bool _glosses = false;
   bool _closed = false;
 
   /// Добавляет книгу [number]; порядок книг — порядок вызовов.
@@ -135,6 +146,7 @@ final class ModuleWriter {
     if (!_paragraphs && text.contains('<p/>')) {
       _paragraphs = true;
     }
+    _noteMarkup(text);
     final code = BookCatalog.codeOf(book);
     final key = (code, chapter);
     final position = _versePositions[key] ?? 0;
@@ -157,6 +169,7 @@ final class ModuleWriter {
     String part = '',
   }) {
     _checkType(ModuleType.bible);
+    _noteMarkup(text);
     final code = BookCatalog.codeOf(book);
     final key = (code, chapter, verse, part);
     final position = _headingPositions[key] ?? 0;
@@ -190,6 +203,7 @@ final class ModuleWriter {
   }
 
   void _addIntroRow(String code, IntroKind kind, String text) {
+    _noteMarkup(text);
     if (!_introsCreated) {
       _db.execute(introsTable.create);
       _introsCreated = true;
@@ -258,6 +272,7 @@ final class ModuleWriter {
     String text,
   ) {
     _checkType(ModuleType.bible);
+    _noteMarkup(text);
     _statement('INSERT INTO footnotes VALUES (?, ?, ?, ?, ?, ?, ?)').execute(
       _footnoteRow(Footnote(id, book, chapter, verse, kind, caller, text)),
     );
@@ -272,6 +287,7 @@ final class ModuleWriter {
     String text,
   ) {
     _checkType(ModuleType.bible);
+    _noteMarkup(text);
     _statement('INSERT INTO footnotes VALUES (?, ?, ?, ?, ?, ?, ?)')
         .execute([id, prefaceBookCode, 0, 0, kind.name, caller, text]);
   }
@@ -321,21 +337,33 @@ final class ModuleWriter {
         ]);
   }
 
+  // Слово с переводом в [text] поднимает версию формата файла.
+  void _noteMarkup(String text) {
+    _glosses = _glosses || _glossTag.hasMatch(text);
+  }
+
   /// Дописывает `paragraphs` в `meta`, строит индексы, сжимает и закрывает
-  /// файл.
+  /// файл. Файл со словами с переводом (`<g t>`) получает версию формата
+  /// [formatVersion], прочие остаются с [baseFormatVersion].
   void finish() {
     _checkOpen();
     try {
       if (_paragraphs) {
         _db.execute("INSERT INTO meta VALUES ('paragraphs', '1')");
       }
+      if (_glosses) {
+        _db.execute('PRAGMA user_version = $formatVersion');
+      }
       for (final index in indexesOf(_type)) {
         _db.execute(index);
       }
       _closeStatements();
-      _db
-        ..execute('COMMIT')
-        ..execute('VACUUM');
+      _db.execute('COMMIT');
+      if (_glosses) {
+        // Новый размер страницы вступает в силу в VACUUM.
+        _db.execute('PRAGMA page_size = $_glossPageSize');
+      }
+      _db.execute('VACUUM');
     } on Object {
       abort();
       rethrow;

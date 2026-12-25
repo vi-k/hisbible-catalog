@@ -448,11 +448,16 @@ final class _Cli {
   int _author(String id, String zip, String outPath) {
     final now = DateTime.now().toUtc();
     try {
-      final archive = AuthorArchive.read(File(zip).readAsBytesSync());
+      final source = readAuthorSource(
+        File(p.join(Directory.current.path, authorsDir, '$id.json')),
+      );
+      final archive = AuthorArchive.read(
+        File(zip).readAsBytesSync(),
+        strongPrefix: source.strongPrefix,
+        interlinear: source.interlinear,
+      );
       final outcome = buildAuthor(
-        readAuthorSource(
-          File(p.join(Directory.current.path, authorsDir, '$id.json')),
-        ),
+        source,
         archive,
         outPath,
         version: isoDate(now),

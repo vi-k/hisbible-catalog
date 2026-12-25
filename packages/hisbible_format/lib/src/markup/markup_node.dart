@@ -131,6 +131,35 @@ final class TaggedWord extends MarkupNode {
   String toString() => 'TaggedWord($children, $strong, $morph)';
 }
 
+/// Слово или несколько слов оригинала [children] с переводом [gloss] под
+/// ними (`<g t>`): подстрочный перевод.
+///
+/// Внутри — только слова с номерами Стронга (`TaggedWord`) и текст между
+/// ними: сноска стоит за узлом, других тегов и такого же узла внутри нет.
+/// [gloss] — непустой простой текст без разметки.
+final class GlossedText extends MarkupNode {
+  /// Создаёт слова [children] с переводом [gloss].
+  const GlossedText(this.children, {required this.gloss});
+
+  /// Слова оригинала по порядку.
+  final List<MarkupNode> children;
+
+  /// Перевод этих слов.
+  final String gloss;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlossedText &&
+      other.gloss == gloss &&
+      _sameNodes(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(children), gloss);
+
+  @override
+  String toString() => 'GlossedText($children, $gloss)';
+}
+
 /// Ссылка на место в Писании (`<x r>`); внутри — видимый текст ссылки.
 final class CrossrefLink extends MarkupNode {
   /// Создаёт ссылку на [target] с содержимым [children].

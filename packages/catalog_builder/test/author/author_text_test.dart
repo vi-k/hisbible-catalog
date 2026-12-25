@@ -67,6 +67,149 @@ void main() {
     expect(() => parse('Дом (24a) <S>1</S>сад'), throwsFormatException);
   });
 
+  group('interlinear', () {
+    List<AuthorPiece> parse(String text, {String? prefix = 'G'}) {
+      var id = 0;
+
+      return parseAuthorVerse(
+        text,
+        verse: 24,
+        footnote: (_) => ++id,
+        strongPrefix: prefix,
+        interlinear: true,
+      );
+    }
+
+    String markup(String text, {String? prefix = 'G'}) =>
+        writeMarkup(parse(text, prefix: prefix).single.nodes);
+
+    test('words before a translation share it', () {
+      expect(
+        markup('ὁ<S>1</S> οἶκος<S>2</S> <n>дом</n> καὶ<S>3</S>, <n>и</n> '),
+        '<g t="дом"><w s="G1">ὁ</w> <w s="G2">οἶκος</w></g> '
+        '<g t="и"><w s="G3">καὶ</w>,</g>',
+      );
+    });
+
+    test('words without a translation stay text', () {
+      expect(
+        markup('οἶκος <n>дом</n> ὧδε<S>5</S>'),
+        '<g t="дом">οἶκος</g> <w s="G5">ὧδε</w>',
+      );
+    });
+
+    test('groups without a space between them stay together', () {
+      expect(
+        markup(
+          'כָּל־<S>1</S><n>весь</n>בַּיִת׃<S>2</S><n>дом</n>',
+          prefix: 'H',
+        ),
+        // Пробела между группами нет и в модуле.
+        // ignore: missing_whitespace_between_adjacent_strings
+        '<g t="весь"><w s="H1">כָּל</w>־</g>'
+        '<g t="дом"><w s="H2">בַּיִת</w>׃</g>',
+      );
+    });
+
+    test('dropped numbers leave the words whole', () {
+      expect(
+        markup('ὁ<S>1</S> οἶκος<S>2</S>, <n>дом</n>', prefix: null),
+        '<g t="дом">ὁ οἶκος,</g>',
+      );
+      expect(
+        () => markup('ὁ <S>1</S> <n>дом</n>', prefix: null),
+        throwsFormatException,
+      );
+    });
+
+    test('a note goes behind the column', () {
+      expect(
+        markup('οἶκος<f>[1]</f><S>2</S>, <n>дом</n> ὧδε <n>тут</n>'),
+        '<g t="дом"><w s="G2">οἶκος</w>,</g><f id="1" c="1"/> '
+        '<g t="тут">ὧδε</g>',
+      );
+    });
+
+    test('three words before a translation share it', () {
+      expect(
+        markup('ὁ<S>1</S> μέγας<S>2</S> οἶκος<S>3</S> <n>большой дом</n>'),
+        '<g t="большой дом"><w s="G1">ὁ</w> <w s="G2">μέγας</w> '
+        '<w s="G3">οἶκος</w></g>',
+      );
+    });
+
+    test('a dash, a number or a gap in place of a word has a translation', () {
+      expect(
+        markup('λόγος<n>слово</n> —<S>1510</S> <n>есть</n>'),
+        '<g t="слово">λόγος</g> <g t="есть"><w s="G1510">—</w></g>',
+      );
+      expect(
+        markup('፩ <n>один</n> .. <n>..</n>'),
+        '<g t="один">፩</g> <g t="..">..</g>',
+      );
+    });
+
+    test('a note right after a translation stays with it', () {
+      expect(
+        markup('ὁ οἶκος<n>дом</n><f>[1]</f> μέγας,<n>велик</n>'),
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/> <g t="велик">μέγας,</g>',
+      );
+      expect(
+        markup('οἶκος <n>дом</n> <f>[1]</f> μέγας <n>велик</n>'),
+        '<g t="дом">οἶκος</g><f id="1" c="1"/> <g t="велик">μέγας</g>',
+      );
+      expect(
+        markup('οἶκος<n>дом</n>,<f>[1]</f> μέγας<n>велик</n>'),
+        '<g t="дом">οἶκος</g><f id="1" c="1"/><g t="велик">, μέγας</g>',
+      );
+      expect(
+        markup('οἶκος <n>дом</n> <f>[1]</f> μέγας'),
+        '<g t="дом">οἶκος</g><f id="1" c="1"/> μέγας',
+      );
+    });
+
+    test('spaces on both sides of a note are one space', () {
+      expect(
+        markup('ὁ <f>[1]</f> οἶκος<n>дом</n> μέγας <f>[2]</f> ὧδε'),
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/> '
+        'μέγας <f id="2" c="2"/>ὧδε',
+      );
+    });
+
+    test('a heading and a label stand between groups', () {
+      final pieces = parse(
+        'οἶκος <n>дом</n> <h>О саде</h>(24a) κῆπος <n>сад</n>',
+      );
+
+      expect([for (final piece in pieces) piece.part], ['', 'a']);
+      expect([for (final piece in pieces) piece.heading], [null, 'О саде']);
+      expect(
+        [for (final piece in pieces) writeMarkup(piece.nodes)],
+        ['<g t="дом">οἶκος</g>', '<g t="сад">κῆπος</g>'],
+      );
+    });
+
+    final refusals = {
+      'an empty translation': 'οἶκος <n> </n>',
+      'a translation at the start': '<n>дом</n> οἶκος',
+      'two translations in a row': 'οἶκος <n>дом</n> <n>сад</n>',
+      'a translation of a comma': 'οἶκος <n>дом</n>, <n>велик</n> μέγας',
+      'a number after a translation': 'οἶκος <n>дом</n><S>1</S>',
+      'a tag inside a translation': 'οἶκος <n>до<i>м</i></n>',
+      'an unclosed translation': 'οἶκος <n>дом',
+      'an unknown tag': '<i>οἶκος</i> <n>дом</n>',
+    };
+    for (final MapEntry(key: name, value: text) in refusals.entries) {
+      test('refuses $name', () {
+        expect(() => parse(text), throwsFormatException);
+      });
+    }
+  });
+
+  test('a translation of words is unknown markup elsewhere', () {
+    expect(() => parse('οἶκος <n>дом</n>'), throwsFormatException);
+  });
+
   final refusals = {
     'an unknown tag': 'дом <i>мой</i>',
     'an unclosed tag': 'дом<S>12',

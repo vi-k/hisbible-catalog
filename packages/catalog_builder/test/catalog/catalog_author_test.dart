@@ -169,7 +169,7 @@ void main() {
     expect(module.license, 'CC-BY-NC-4.0');
     expect(module.copyright, '(c) Автор');
     expect(module.books, (ot: 1, nt: 0, dc: 1));
-    expect(module.moduleFormat, formatVersion);
+    expect(module.moduleFormat, baseFormatVersion);
     expect(module.generator, currentGenerator);
     final bytes =
         publisher.releases['build-2026-12-24']!['$authorId-2026-12-24.hb']!;
@@ -205,6 +205,17 @@ void main() {
     expect(result.deletions, isEmpty);
     expect(Directory(p.join(work.path, 'modules')).listSync(), isEmpty);
     expect(Directory(p.join(work.path, 'sources')).listSync(), isEmpty);
+  });
+
+  test('an interlinear module has its own format and scripts', () async {
+    writeAuthor(root, interlinearJson());
+    site(interlinearZip());
+
+    final module = entry(await run());
+
+    expect(module.script, 'Grek');
+    expect(module.extraScripts, ['Ethi']);
+    expect(module.moduleFormat, formatVersion);
   });
 
   test('the same archive and settings are not built again', () async {

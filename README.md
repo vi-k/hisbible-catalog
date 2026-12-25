@@ -26,8 +26,8 @@ an author's translation is not taken: that source builds the module. The
 `build` workflow runs it on the 1st of every month at 03:00 UTC and on demand.
 On the 8th, 15th, 22nd and 29th it runs with `--limit 0`: eBible's new and
 updated translations wait for the 1st, and new versions of the authors'
-translations go out within about a week.
-Run the commands from the repository root after `dart pub get`:
+translations go out within about a week. Run the commands from the repository
+root after `dart pub get`:
 
 ```
 dart run catalog_builder:build [--csv <path or url>] [--limit <N>] [--deadline <minutes>] [--rebuild <id>]... [--rebuild-before <YYYY-MM-DD>] [--allow-mass-withdrawal] [--dry-run] [--work <dir>]
@@ -110,6 +110,15 @@ with a scheme in `overrides.json` is not checked. To check modules already
 built, download them into a folder and run
 `dart run catalog_builder:scheme_doubts <folder> overrides.json <out.tsv>` in
 `packages/catalog_builder`: a line per doubtful book.
+
+### Copyright line of a module
+
+The card of a module shows the copyright line of eBible.org. Where it leaves
+something out, set the whole line in `overrides.json`:
+`"copyrights": {"<translationId>": "<line>"}`, and rebuild the module. The
+license of the module does not depend on it. The King James Version has such a
+line: it is in the public domain except in the United Kingdom, where rights in
+it are vested in the Crown.
 
 ### Rebuilding a module
 
@@ -438,24 +447,35 @@ The settings are `authors/<id>.json`:
   their verses unlike the book (`{"7": "rsc"}`); and `letters`, the number of
   letters in the book. A book without numbering tables (`H171`, or any book out
   of the book catalog) takes only `eng`.
+- `interlinear`, optional, `true` for a text whose words are followed by their
+  translation (`<n>…</n>`); `counts` then has `glosses`, the number of these
+  translations.
+- `strongPrefix`, optional, `G` (the default) or `H`: whose Strong's numbers
+  the text has. `strongBooks`, optional, the books that keep them: `all` (the
+  default), `nt` or `none`.
+- `extraScripts`, optional, the scripts of the verses besides `script`
+  (`["Ethi"]`), ISO 15924 codes. A letter of any other script, or a listed
+  script the text does not have, stops the build.
 - `allowOlder`, optional, is the sha256 of an archive that may go out although
   it is older than the published one (see below).
 
-An unknown or missing field, book or scheme, or a book written twice, makes
-the file unreadable.
+An unknown or missing field, book or scheme, or a book written twice, makes the
+file unreadable.
 
 The archive is a ZIP of two SQLite files, `*.SQLite3` with the text and
-`*.commentaries.SQLite3` with the footnotes; a third file, a file written
-twice or a checksum that differs stops the build. The builder knows their markup:
-Strong's numbers after words, footnote marks, headings, and labels of the
-pieces of a verse (`(24a)`), which become `part` of `FORMAT.md`. Nothing is
-guessed: another tag, a number without a word, a footnote mark that differs
-from the list of footnotes, a book that is not in the settings or is missing
-from the archive stops the build. The written module is then read back and
-compared with the archive: the text, the numbers and the marks of every piece,
-every footnote and heading, the books and their schemes. Every place must open
-as itself in the app, a book must keep at least 90% of its `letters`, the
-whole translation at least 98% of the letters and 95% of each of its `counts`.
+`*.commentaries.SQLite3` with the footnotes, which an interlinear text may
+lack; a third file, a file written twice or a checksum that differs stops the
+build. The builder knows their markup: Strong's numbers after words, footnote
+marks, headings, and labels of the pieces of a verse (`(24a)`), which become
+`part` of `FORMAT.md`. Nothing is guessed: another tag, a translation without a
+word before it, a number without a word, a footnote mark that differs from the
+list of footnotes, a book that is not in the settings or is missing from the
+archive stops the build. The written module is then read back and compared with
+the archive: the text, the translations of words, the numbers and the marks of
+every piece, every footnote and heading, the books and their schemes. Every
+place must open as itself in the app, a book must keep at least 90% of its
+`letters`, the whole translation at least 98% of the letters and 95% of each of
+its `counts`.
 
 To write or check the settings, build the module into a file; the command
 publishes nothing:
@@ -465,9 +485,9 @@ dart run catalog_builder:build --author <id> <archive.zip> <out.hb>
 ```
 
 It prints the number of verses, of parts, headings, footnotes and Strong's
-numbers for `counts`, and of books, the sha256 and the last change of the archive, and the letters of
-each book for `letters`. A module that fails a check is not written: the
-command lists the reasons and exits with code 1.
+numbers for `counts`, and of books, the sha256 and the last change of the
+archive, and the letters of each book for `letters`. A module that fails a
+check is not written: the command lists the reasons and exits with code 1.
 
 ### Authors' translations in the catalog
 

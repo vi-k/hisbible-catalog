@@ -18,15 +18,16 @@ the other types.
 - `PRAGMA application_id = 1214857833` (`0x48694269`, the bytes `HiBi`). A file
   is a HisBible module when its `application_id` is 1214857833 and its
   `user_version` is at least 1; any other SQLite database is not a module.
-- `PRAGMA user_version` is the format version, currently `2`. A reader that
-  knows version `N` opens files of versions `1..N` and rejects newer ones.
+- `PRAGMA user_version` is the format version: `2`, or `3` for a module with
+  interlinear glosses (`<g>`, see "Markup"). A reader that knows version `N`
+  opens files of versions `1..N` and rejects newer ones.
 - Adding an optional `meta` key, a table, or a column does not change the
   version: readers skip what they do not know. The version grows only with an
   incompatible change.
 - A module contains only tables and their indexes: no views, triggers or
   virtual tables. A reader refuses a file with any other schema object.
 
-### Schema of version 2
+### Schema of versions 2 and 3
 
 ```sql
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
@@ -119,10 +120,12 @@ Notes:
 
 - `book` columns hold book codes: the USFM code (`GEN`, `PSA`, `MAT`) or
   `H<number>` for a book that has no USFM code; the number is a book number of
-  the HisBible book list (`BookCatalog` in `hisbible_format`). Tobit of
-  Sinaiticus (171), Psalms of Solomon (235), Odes (245) and Daniel of the
-  Seventy (341) are `H171`, `H235`, `H245` and `H341`, although USFM has the
-  codes `TBS`, `PSS` and `ODA`: earlier readers do not know them. Additions to
+  the HisBible book list (`BookCatalog` in `hisbible_format`). Judges of
+  Vaticanus (71), Tobit of Sinaiticus (171), Psalms of Solomon (235), Odes
+  (245), Daniel of the Seventy (341) and Enoch (810) are `H71`, `H171`, `H235`,
+  `H245`, `H341` and `H810`, although USFM has the codes `JDB`, `TBS`, `PSS`
+  and `ODA`: earlier readers do not know them. USFM `ENO` is not read as Enoch:
+  `H810` has 20 chapters, other editions have 108 or 42. Additions to
   Esther (192) are `ESG` since `hisbible_format` 0.17.2; a reader still takes
   their former code `H192`. `ESG` is either the whole Greek Esther (WEB) or
   only the additions, chapters 10–16 (KJV, RV); no scheme maps it, and its
@@ -139,10 +142,10 @@ Notes:
   `org` (the Greek text as Rahlfs numbers it) by the tables of
   `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
   file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
-  chapters 3 and 4 of `DAN`. The four books `H171`, `H235`, `H245` and `H341`
-  are `eng` in a file and map to themselves; the Odes may be read as `lxx`, as
-  told below. `second_books_vrs.dart` holds the places of Tobit, Daniel and the
-  sources of the Odes that match them.
+  chapters 3 and 4 of `DAN`. The books `H71`, `H171`, `H235`, `H245`, `H341`
+  and `H810` are `eng` in a file and map to themselves; the Odes may be read
+  as `lxx`, as told below. `second_books_vrs.dart` holds the places of Judges,
+  Tobit, Daniel and the sources of the Odes that match them.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the
@@ -390,6 +393,7 @@ The first five keys are required.
 | `direction` | `ltr` or `rtl` |
 | `citation` | how a quotation names the translation after the place, in the module's language: `пер. С. С. Аверинцева` in «(Мф 1:1, пер. С. С. Аверинцева)»; without it, `name` |
 | `script` | ISO 15924 code: `Cyrl`, `Hebr`; may be absent |
+| `extra_scripts` | ISO 15924 codes of the other scripts of the text, space separated: `Ethi` for a Greek module whose Enoch is partly Ethiopic; a reader needs fonts for them too; may be absent |
 | `license` | `PD`; any Creative Commons license as its SPDX-style id `CC-<terms>-<version>`, such as `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-ND-4.0`, `CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0` or `CC-BY-NC-ND-4.0`; `redistributable` (the source allows redistribution without naming a license), `unknown` (a user's own file, or a catalog module with parts whose rights are not settled; its `copyright` and `description` say so); `unknown` if absent. CC0 and the Public Domain Mark are written `PD`. A jurisdiction port of a Creative Commons license is written without the jurisdiction: `by-nc/2.5/in` is `CC-BY-NC-2.5` |
 | `copyright` | rights holder and copyright notice as given by the source |
 | `description` | description of the module as given by its source |
@@ -493,6 +497,7 @@ tags. Everything outside tags is text as is; whitespace is significant.
 | `<sup>…</sup>` | superscript (USFM `\sup`), such as `th` in `1000th` |
 | `<va>…</va>` | the number of a part of a verse in another numbering (USFM `\va`), such as `35·3` in the additions of the Septuagint; a reader shows it as a verse number and leaves it out of copies without verse numbers and out of search |
 | `<w s="H7225 H853" m="HNcfsa">…</w>` | a word with Strong numbers (`s`, space separated) and morphology (`m`); both attributes are optional |
+| `<g t="God">…</g>` | interlinear text: one or more words of the original and their common translation `t`, plain text; inside are only `<w>` and text, and a footnote reference goes after it; format version 3 |
 | `<f id="12" c="a"/>` | footnote reference: `id` of a `footnotes` row, `c` the mark |
 | `<x r="MAT.1.1">…</x>` | link to a place, `r` in the form of `ref:` without the prefix, in the numbering of this module |
 
@@ -500,13 +505,16 @@ Entities are `&amp;`, `&lt;`, `&gt;`, and `&quot;`. Style tags may nest.
 
 Readers are tolerant: an unknown tag is dropped and its text kept; an unclosed
 tag is closed at the end; an extra closing tag is skipped; `<f>` without a
-numeric `id` is dropped; `<x>` without a readable `r` keeps its text; an indent
+numeric `id` is dropped; `<x>` without a readable `r` keeps its text; `<g>`
+without `t` or without words keeps its content, and whatever may not stand
+inside it follows it; an indent
 outside 0..4 is clamped; an unknown `a` is the start of the line, and a reader
 that does not align or indent paragraphs ignores `a` and `i` of `<p/>`; a reader
 to which `<tr/>` and `<td/>` are unknown drops them and runs the text of the
 cells together; a reader that knows the tags but does not draw tables shows each
 cell as a paragraph or puts a space between cells. A reader that does not use
-Strong numbers shows a `<w>` word as its text.
+Strong numbers shows a `<w>` word as its text. A reader shows the translation of
+`<g>` under its words; it never runs the two together as one text.
 
 ## Links in commentaries
 
@@ -572,6 +580,9 @@ only from the releases of this repository: a `url` that does not start with
 - `moduleFormat` is the file format version of the module. A client hides
   modules with a `moduleFormat` newer than it knows and modules of an unknown
   `type`. Unknown fields are skipped.
+- `extraScripts`, a list of ISO 15924 codes, names the other scripts of the
+  module text, as `extra_scripts` of its `meta`; the field is left out when
+  there are none.
 - `type` is `bible` for the translations of eBible.org, the editions of this
   repository and the translations taken from their authors, and `commentaries`
   for commentaries. A commentaries entry has the same fields; the `id` of one

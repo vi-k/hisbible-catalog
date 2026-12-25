@@ -147,6 +147,7 @@ final class IndexModule {
     required this.url,
     required this.version,
     required this.moduleFormat,
+    this.extraScripts = const [],
     this.description,
     this.copyright,
     this.generator,
@@ -168,6 +169,7 @@ final class IndexModule {
       languageName: _string(json, 'languageName'),
       languageNameEnglish: _string(json, 'languageNameEnglish'),
       script: _string(json, 'script'),
+      extraScripts: _strings(json, 'extraScripts'),
       direction: _string(json, 'direction') == 'rtl'
           ? WritingDirection.rtl
           : WritingDirection.ltr,
@@ -220,6 +222,9 @@ final class IndexModule {
   /// Письменность, код ISO 15924.
   final String script;
 
+  /// Другие письменности текста, коды ISO 15924; пусто — одна [script].
+  final List<String> extraScripts;
+
   /// Направление письма.
   final WritingDirection direction;
 
@@ -264,6 +269,7 @@ final class IndexModule {
     'languageName': languageName,
     'languageNameEnglish': languageNameEnglish,
     'script': script,
+    'extraScripts': ?extraScripts.isEmpty ? null : extraScripts,
     'direction': direction.name,
     'license': license,
     'copyright': ?copyright,
@@ -289,6 +295,7 @@ final class IndexModule {
       other.languageName == languageName &&
       other.languageNameEnglish == languageNameEnglish &&
       other.script == script &&
+      other.extraScripts.join(' ') == extraScripts.join(' ') &&
       other.direction == direction &&
       other.license == license &&
       other.copyright == copyright &&
@@ -455,6 +462,15 @@ String _string(Map<String, Object?> json, String key) {
 
   return value;
 }
+
+// Список строк [key]; его нет — пустой.
+List<String> _strings(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      null => const [],
+      final List<Object?> list when list.every((e) => e is String) =>
+        List.unmodifiable(list.cast<String>()),
+      final other => throw FormatException('"$key" is not strings: $other'),
+    };
 
 String? _optionalString(Map<String, Object?> json, String key) =>
     json[key] == null ? null : _string(json, key);

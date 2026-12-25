@@ -240,7 +240,7 @@ void main() {
     expect(module.license, 'PD');
     expect(module.copyright, _copyright);
     expect(module.books, (ot: 2, nt: 0, dc: 1));
-    expect(module.moduleFormat, formatVersion);
+    expect(module.moduleFormat, baseFormatVersion);
     final bytes =
         publisher.releases['build-2026-11-10']!['russyn-2026-11-10.hb']!;
     expect(module.size, bytes.length);

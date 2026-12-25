@@ -18,4 +18,10 @@ void main() {
     expect(scriptOfText('123 ; 456'), isNull);
     expect(scriptOfText(''), isNull);
   });
+
+  test('all scripts of a text are named, an unknown one is Zzzz', () {
+    expect(scriptsOfText('λόγος, ሰላም 12'), {'Grek', 'Ethi'});
+    expect(scriptsOfText('דָּבָר ᚠ'), {'Hebr', 'Zzzz'});
+    expect(scriptsOfText('12, ·'), isEmpty);
+  });
 }

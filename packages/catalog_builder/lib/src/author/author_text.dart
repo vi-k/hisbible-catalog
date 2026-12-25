@@ -23,6 +23,11 @@ final _markup = RegExp(
   r'|\(([0-9]{1,3})([a-zа-я])\)',
 );
 
+// То же у подстрочника: ещё перевод слов перед ним.
+final _interlinearMarkup = RegExp('${_markup.pattern}|<n>([^<>&]*)</n>');
+
+final _spaces = RegExp(r'\s+');
+
 // Знак, которого в тексте между разметкой быть не должно: остаток тега или
 // сущности, управляющий знак.
 final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
@@ -35,6 +40,10 @@ final _lastWord = RegExp(
   r'([\p{L}\p{M}0-9]+(?:-[\p{L}\p{M}0-9]+)*)([^\p{L}\p{M}0-9\s]*)$',
   unicode: true,
 );
+
+// Знак слова: буква, цифра любого письма (`፩`), тире на месте пропущенного
+// «есть» или `..` на месте утраченного в рукописи.
+final _wordSign = RegExp(r'[\p{L}\p{N}—]|\.\.', unicode: true);
 
 // Одни знаки препинания: ни букв, ни пробелов.
 final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
@@ -54,15 +63,25 @@ final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 /// - Метка части из текста уходит, номер в ней — номер стиха, буквы идут
 ///   по возрастанию. Заголовок стоит прямо перед меткой.
 ///
+/// У подстрочника ([interlinear]) слова от конца прошлого перевода
+/// до `<n>…</n>` получают общий перевод — [GlossedText]; слова, за которыми
+/// перевода нет, остаются текстом. Пробелы подряд становятся одним: у автора
+/// они стоят по обе стороны перевода или сноски. Сноска сразу за переводом
+/// остаётся у него, а не уходит за следующий. Приставка номеров Стронга —
+/// [strongPrefix]; `null` — номера сверяются, но в узлы не идут.
+///
 /// Всё незнакомое — [FormatException]: другой тег, сущность, номер без слова,
-/// заголовок не перед частью, чужая метка, кусок без текста.
+/// перевод без слова или пустой, заголовок не перед частью, чужая метка, кусок
+/// без текста.
 List<AuthorPiece> parseAuthorVerse(
   String text, {
   required int verse,
   required int Function(String caller) footnote,
+  String? strongPrefix = 'G',
+  bool interlinear = false,
 }) {
   final pieces = <AuthorPiece>[];
-  var builder = _PieceBuilder();
+  var builder = _PieceBuilder(interlinear: interlinear);
   var part = '';
   String? heading;
   // Заголовок, за которым ещё не встретилась метка части.
@@ -97,7 +116,8 @@ List<AuthorPiece> parseAuthorVerse(
   }
 
   var end = 0;
-  for (final match in _markup.allMatches(text)) {
+  final markup = interlinear ? _interlinearMarkup : _markup;
+  for (final match in markup.allMatches(text)) {
     addText(text.substring(end, match.start));
     end = match.end;
     if (match[4] case final number?) {
@@ -109,7 +129,7 @@ List<AuthorPiece> parseAuthorVerse(
         throw FormatException('part $letter after part $part');
       }
       close();
-      builder = _PieceBuilder();
+      builder = _PieceBuilder(interlinear: interlinear);
       part = letter;
       heading = waiting;
       waiting = null;
@@ -119,14 +139,16 @@ List<AuthorPiece> parseAuthorVerse(
       throw FormatException('heading "$waiting" is not before a part');
     }
     if (match[1] case final number?) {
-      builder.strong('G$number');
+      builder.strong(strongPrefix == null ? null : '$strongPrefix$number');
     } else if (match[2] case final caller?) {
       builder.note(FootnoteRef(footnote(caller), caller));
-    } else {
-      waiting = match[3]!.trim();
+    } else if (match[3] case final title?) {
+      waiting = title.trim();
       if (waiting.isEmpty) {
         throw const FormatException('an empty heading');
       }
+    } else {
+      builder.gloss(match[6]!.trim());
     }
   }
   addText(text.substring(end));
@@ -140,20 +162,106 @@ List<AuthorPiece> parseAuthorVerse(
 
 // Собирает узлы одного куска.
 final class _PieceBuilder {
+  _PieceBuilder({required this.interlinear});
+
+  /// Пробелы подряд становятся одним.
+  final bool interlinear;
+
   final _nodes = <MarkupNode>[];
 
-  void text(String text) => _nodes.add(TextRun(text));
+  // Первый узел после последнего перевода: с него начинаются слова
+  // следующего.
+  int _group = 0;
 
-  void note(FootnoteRef note) => _nodes.add(note);
+  // Текст куска кончается пробелом: следующий, хоть и за сноской, своего
+  // не добавляет.
+  bool _space = false;
 
-  // Даёт номер [number] слову перед концом текста.
-  void strong(String number) {
-    for (var i = _nodes.length - 1; i >= 0; i--) {
+  // Соседние куски текста склеиваются: между ними мог стоять номер, который
+  // в узлы не пошёл, или пробел перед переводом.
+  void text(String chunk) {
+    var text = chunk;
+    if (interlinear) {
+      text = text.replaceAll(_spaces, ' ');
+      if (_space && text.startsWith(' ')) {
+        text = text.substring(1);
+      }
+      if (text.isEmpty) {
+        return;
+      }
+      _space = text.endsWith(' ');
+    }
+    if (_nodes.length > _group) {
+      if (_nodes.last case TextRun(text: final last)) {
+        _nodes.last = TextRun('$last$text');
+
+        return;
+      }
+    }
+    _nodes.add(TextRun(text));
+  }
+
+  // Знак сноски, перед которым после перевода ещё нет слова, стоит прямо
+  // за этим переводом, хоть бы между ними были пробел или запятая.
+  void note(FootnoteRef note) {
+    if (_group > 0 && !_wordSign.hasMatch(plainText(_nodes.sublist(_group)))) {
+      _nodes.insert(_group++, note);
+    } else {
+      _nodes.add(note);
+    }
+  }
+
+  // Даёт перевод [gloss] словам после прошлого перевода. Пробелы по краям
+  // и знаки сносок остаются снаружи.
+  void gloss(String gloss) {
+    final words = <MarkupNode>[];
+    final notes = <FootnoteRef>[];
+    for (final node in _nodes.skip(_group)) {
+      if (node is FootnoteRef) {
+        notes.add(node);
+      } else {
+        words.add(node);
+      }
+    }
+    if (!_wordSign.hasMatch(plainText(words))) {
+      throw FormatException('no word before the translation "$gloss"');
+    }
+    if (gloss.isEmpty) {
+      throw const FormatException('an empty translation of a word');
+    }
+    var before = false;
+    var after = false;
+    if (words.first case TextRun(:final text) when text.startsWith(' ')) {
+      before = true;
+      words[0] = TextRun(text.substring(1));
+    }
+    if (words.last case TextRun(:final text) when text.endsWith(' ')) {
+      after = true;
+      words.last = TextRun(text.substring(0, text.length - 1));
+    }
+    words.removeWhere((node) => node == const TextRun(''));
+    _nodes.replaceRange(_group, _nodes.length, [
+      if (before) const TextRun(' '),
+      GlossedText(List.unmodifiable(words), gloss: gloss),
+      ...notes,
+    ]);
+    _group = _nodes.length;
+    if (after) {
+      _nodes.add(const TextRun(' '));
+    }
+  }
+
+  // Даёт номер [number] слову перед концом текста; `null` — только сверяет,
+  // что слово есть.
+  void strong(String? number) {
+    for (var i = _nodes.length - 1; i >= _group; i--) {
       switch (_nodes[i]) {
         case FootnoteRef():
           continue;
         case TaggedWord(:final children, :final strong):
-          _nodes[i] = TaggedWord(children, strong: [...strong, number]);
+          if (number != null) {
+            _nodes[i] = TaggedWord(children, strong: [...strong, number]);
+          }
 
           return;
         case TextRun(:final text):
@@ -178,7 +286,10 @@ final class _PieceBuilder {
   }
 
   // Делает словом с номером [number] знаки [start]..[end] текста [index].
-  void _split(int index, int start, int end, String number) {
+  void _split(int index, int start, int end, String? number) {
+    if (number == null) {
+      return;
+    }
     final text = (_nodes[index] as TextRun).text;
     _nodes.replaceRange(index, index + 1, [
       if (start > 0) TextRun(text.substring(0, start)),

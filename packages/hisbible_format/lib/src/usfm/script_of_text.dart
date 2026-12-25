@@ -54,6 +54,17 @@ String? scriptOfText(String sample) {
   return best;
 }
 
+/// Письменности ISO 15924 всех букв [text]; буква письменности, которой нет
+/// среди известных, — `Zzzz`.
+///
+/// Иероглифы — `Hani`, кана — `Kana`: вариантов, как [scriptOfText], функция
+/// не различает.
+Set<String> scriptsOfText(String text) => {
+  for (final rune in text.runes.toSet())
+    if (_letter.hasMatch(String.fromCharCode(rune)))
+      _scriptOfRune(rune) ?? 'Zzzz',
+};
+
 // Вариант иероглифов: [kana] знаков каны из [han] иероглифов с каной,
 // [simplified] и [traditional] знаков пар [_hanPairs].
 String _hanVariant({
