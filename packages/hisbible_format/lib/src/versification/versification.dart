@@ -906,8 +906,8 @@ S3Y 1:38-68 = DAG 3:60-90
         if (canonical.book == _baruch) ...?schemes.chapters[_letter]?.values,
       ].any((scheme) => !scheme.inFiles);
 
-  /// Канонический диапазон от [from] до [to] в Библии со схемами [schemes]:
-  /// куски — первый и последний стих — по порядку канона.
+  /// Диапазон от [from] до [to] счёта [numbering] в Библии со схемами
+  /// [schemes]: куски — первый и последний стих — по порядку этого счёта.
   ///
   /// Кусок один, если книга не держит глав в греческом порядке. Иначе
   /// диапазон может лечь в разные главы: Исх 40:17–32 у Септуагинты — это
@@ -915,31 +915,45 @@ S3Y 1:38-68 = DAG 3:60-90
   /// пропущенного стиха в тексте нет или он сам из этого диапазона; так же
   /// сливаются куски соседних глав: Исх 35–40 — один кусок в любом порядке.
   ///
-  /// Место стиха в этой Библии даёт [placeOf], а каноническое место её стиха —
-  /// [canonicalOf]; без них — [fromCanonicalIn] и [toCanonicalIn]. Свои нужны
-  /// тому, кто находит книгу внутри другой: Песнь трёх отроков в Данииле.
+  /// Счёт — тот, которым диапазон назван: Дан 3:57–58 Синодального — стихи 35
+  /// и 37 английской песни, а 36-й между ними — его 3:59. Схемы, которых нет
+  /// в файлах, счётом диапазона не бывают.
+  ///
+  /// Место стиха диапазона в этой Библии даёт [placeOf], а стих диапазона, где
+  /// стоит её место, — [sourceOf]; без них — [fromCanonicalIn]
+  /// и [toCanonicalIn]. Свои нужны тому, кто находит книгу внутри другой:
+  /// Песнь трёх отроков в Данииле.
   List<({VerseRef first, VerseRef last})> segmentsIn(
     VerseRef from,
     VerseRef to,
     BookSchemes schemes, {
-    VerseRef Function(VerseRef canonical)? placeOf,
-    VerseRef Function(VerseRef place)? canonicalOf,
+    VerseScheme numbering = VerseScheme.eng,
+    VerseRef Function(VerseRef source)? placeOf,
+    VerseRef Function(VerseRef place)? sourceOf,
   }) {
     VerseRef there(VerseRef ref) =>
-        placeOf?.call(ref) ?? fromCanonicalIn(ref, schemes);
+        placeOf?.call(ref) ??
+        fromCanonicalIn(toCanonical(ref, numbering), schemes);
     final whole = [(first: there(from), last: there(to))];
-    if (!isReordered(from, schemes) || from.book != to.book) {
+    if (!isReordered(toCanonical(from, numbering), schemes) ||
+        from.book != to.book) {
       return whole;
     }
     bool fills(VerseRef gap) {
-      final ref = canonicalOf?.call(gap) ?? toCanonicalIn(gap, schemes);
+      final ref =
+          sourceOf?.call(gap) ??
+          fromCanonical(
+            toCanonicalIn(gap, schemes),
+            numbering,
+            within: from.book,
+          );
 
       return ref.book == from.book && !_before(ref, from) && !_before(to, ref);
     }
 
     // Стихи куска по порядку их глав: глава → первый и последний.
     final segments = <({VerseRef first, VerseRef last})>[];
-    final lasts = lastVerses(VerseScheme.eng, from.book);
+    final lasts = lastVerses(numbering, from.book);
     for (var chapter = from.chapter; chapter <= to.chapter; chapter++) {
       final end = chapter == to.chapter ? to.verse : lasts[chapter] ?? 0;
       for (

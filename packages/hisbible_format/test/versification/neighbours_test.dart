@@ -311,7 +311,7 @@ void main() {
         at('S3Y 1:33'),
         schemes,
         placeOf: (ref) => vs.fromCanonical(ref, vul, within: n('DAN')),
-        canonicalOf: (place) => vs.toCanonical(place, vul),
+        sourceOf: (place) => vs.toCanonical(place, vul),
       ),
       [(first: at('DAN 3:54'), last: at('DAN 3:55'))],
     );
@@ -322,13 +322,28 @@ void main() {
         at('S3Y 1:47'),
         schemes,
         placeOf: (ref) => vs.fromCanonical(ref, vul, within: n('DAN')),
-        canonicalOf: (place) => vs.toCanonical(place, vul),
+        sourceOf: (place) => vs.toCanonical(place, vul),
       ),
       [
         (first: at('DAN 3:68'), last: at('DAN 3:68')),
         (first: at('DAN 3:71'), last: at('DAN 3:71')),
       ],
     );
+  });
+
+  test('a range of another numbering goes by its own verses', () {
+    // Синодальный Дан 3:59 — KJV 36: в диапазон 57–58 он не входит, хотя
+    // стоит между 35 и 37. А 58 и 59 — подряд, только наоборот.
+    const kjv = BookSchemes();
+    List<({VerseRef first, VerseRef last})> pieces(String from, String to) =>
+        vs.segmentsIn(at(from), at(to), kjv, numbering: rso);
+    expect(pieces('DAN 3:57', 'DAN 3:58'), [
+      (first: at('S3Y 1:35'), last: at('S3Y 1:35')),
+      (first: at('S3Y 1:37'), last: at('S3Y 1:37')),
+    ]);
+    expect(pieces('DAN 3:58', 'DAN 3:59'), [
+      (first: at('S3Y 1:36'), last: at('S3Y 1:37')),
+    ]);
   });
 
   test('a chapter scheme does not lead past the end of the text', () {
