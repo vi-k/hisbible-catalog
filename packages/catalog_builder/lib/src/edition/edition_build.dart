@@ -178,7 +178,6 @@ _readSchemes(File file, Object? value) {
   if (value is! Map<String, dynamic>) {
     throw FormatException('${file.path}: schemes $value is not an object');
   }
-  final byName = VerseScheme.values.asNameMap();
   for (final MapEntry(:key, value: name) in value.entries) {
     final parts = key.split(' ');
     final book = BookCatalog.numberOfCode(parts.first);
@@ -189,7 +188,7 @@ _readSchemes(File file, Object? value) {
       ),
       _ => null,
     };
-    final scheme = name is String ? byName[name] : null;
+    final scheme = schemeOfValue(name);
     if (book == null || chapter == null || chapter > maxChapterNumber) {
       throw FormatException(
         '${file.path}: schemes: $key is not a book or a book and a chapter',
@@ -594,7 +593,7 @@ _Check _check(String path, int expectedVerses, Edition edition) {
     for (final MapEntry(key: number, value: own)
         in edition.chapterSchemes.entries) {
       for (final MapEntry(key: chapter, value: scheme) in own.entries) {
-        if (bible.book(number)?.chapterSchemes[chapter] != scheme) {
+        if (bible.book(number)?.storedChapterSchemes[chapter] != scheme) {
           reasons.add(
             'schemes: ${BookCatalog.codeOf(number)} $chapter ${scheme.name} '
             'is not in the module',
@@ -612,7 +611,7 @@ _Check _check(String path, int expectedVerses, Edition edition) {
     )) {
       warnings.add(schemeWarning(doubt, codes[doubt.book] ?? '${doubt.book}'));
     }
-    for (final scheme in bible.schemes.schemes.values) {
+    for (final scheme in bible.storedSchemes.schemes.values) {
       schemes[scheme] = (schemes[scheme] ?? 0) + 1;
     }
   } on Exception catch (e) {

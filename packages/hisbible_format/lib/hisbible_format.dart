@@ -28,7 +28,8 @@ export 'src/module/schema.dart'
         maxChapterNumber,
         maxVerseEndSpan,
         maxVerseNumber,
-        prefaceBookCode;
+        prefaceBookCode,
+        schemeOfValue;
 export 'src/module_type.dart';
 export 'src/problems.dart';
 export 'src/refs/ref_range.dart';
@@ -40,4 +41,5 @@ export 'src/usfm/usfm_module.dart';
 export 'src/usfm/usfm_parser.dart';
 export 'src/usfm/xt_links.dart';
 export 'src/versification/book_schemes.dart';
+export 'src/versification/reading_schemes.dart';
 export 'src/versification/versification.dart';

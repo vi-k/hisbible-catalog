@@ -225,22 +225,33 @@ class _Parser {
     List<MarkupNode> words,
     List<MarkupNode> after,
   ) {
-    for (final node in nodes) {
+    // Свой стек: вложенность битой разметки не ограничена.
+    final open = [
+      (nodes: nodes.iterator, words: words, word: null as TaggedWord?),
+    ];
+    while (open.isNotEmpty) {
+      final level = open.last;
+      if (!level.nodes.moveNext()) {
+        open.removeLast();
+        if (level.word case final word? when level.words.isNotEmpty) {
+          open.last.words.add(
+            TaggedWord(level.words, strong: word.strong, morph: word.morph),
+          );
+        }
+        continue;
+      }
+      final node = level.nodes.current;
       switch (node) {
         case TextRun():
-          _append(words, node);
-        case TaggedWord(:final children, :final strong, :final morph):
-          final inner = <MarkupNode>[];
-          _splitGlossed(children, inner, after);
-          if (inner.isNotEmpty) {
-            words.add(TaggedWord(inner, strong: strong, morph: morph));
-          }
+          _append(level.words, node);
+        case TaggedWord(:final children):
+          open.add((nodes: children.iterator, words: [], word: node));
         case StyledSpan(style: MarkupStyle.heading):
           after.add(node);
         case StyledSpan(:final children) ||
             CrossrefLink(:final children) ||
             GlossedText(:final children):
-          _splitGlossed(children, words, after);
+          open.add((nodes: children.iterator, words: level.words, word: null));
         case FootnoteRef() ||
             LineBreak() ||
             ParagraphBreak() ||

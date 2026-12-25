@@ -86,7 +86,8 @@ final class ModuleWriter {
   /// [chapterSchemes] — главы, которые считают стихи не так, как книга:
   /// глава → схема; глава со схемой книги [scheme] строки не получает.
   /// Таблицу `chapter_schemes` файл получает при первой такой главе. Цвет
-  /// книги в файл не пишется: столбец `color` остаётся пустым.
+  /// книги в файл не пишется: столбец `color` остаётся пустым. Схема, которой
+  /// в файлах нет ([VerseScheme.inFiles]), — [ArgumentError].
   void addBook({
     required int number,
     required String shortName,
@@ -96,6 +97,11 @@ final class ModuleWriter {
     Map<int, VerseScheme> chapterSchemes = const {},
   }) {
     _checkType(ModuleType.bible);
+    for (final used in [scheme, ...chapterSchemes.values]) {
+      if (!used.inFiles) {
+        throw ArgumentError.value(used.name, 'scheme', 'not a file scheme');
+      }
+    }
     _bookPosition++;
     final code = BookCatalog.codeOf(number);
     _statement('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?)').execute([
@@ -186,9 +192,12 @@ final class ModuleWriter {
   /// всеми книгами; порядок — порядок вызовов, с 0.
   ///
   /// Предисловие лежит в `intros` под книгой [prefaceBookCode]; таблицу
-  /// файл получает при первой части, как у [addIntro].
+  /// файл получает при первой части, как у [addIntro]. Предисловие бывает
+  /// у Библии и у толкований.
   void addPreface(IntroKind kind, String text) {
-    _checkType(ModuleType.bible);
+    if (_type != ModuleType.commentaries) {
+      _checkType(ModuleType.bible);
+    }
     _addIntroRow(prefaceBookCode, kind, text);
   }
 

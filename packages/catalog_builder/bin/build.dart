@@ -8,7 +8,8 @@
 // Таблица переводов по умолчанию —
 // https://ebible.org/Scriptures/translations.csv. Читает `index/index.json`,
 // `sources/sources.lock.json`, `sources/pending-deletions.json`,
-// `sources/crosswire.lock.json`, `sources/editions.lock.json`,
+// `sources/crosswire.lock.json`, `sources/commentaries.lock.json`,
+// `sources/editions.lock.json`,
 // `overrides.json`, `fonts/fonts.lock.json` (нет файла — пусто), издания
 // из `editions/` и настройки модулей авторов из `authors/`. Сначала
 // удаляет файлы из `sources/pending-deletions.json`, записанные прошлым
@@ -24,6 +25,9 @@
 // издания, или по `--rebuild` и `--rebuild-before`; версия — дата прогона,
 // а если дата прежней версии та же или позже — её следующая правка.
 // Несобранное или нечитаемое издание оставляет прежнюю запись.
+// Толкования из `sources/commentaries.lock.json` идут за изданиями по тем же
+// правилам: отпечаток — sha256 архива, версия — версия архива или следующая
+// правка прежней.
 // Модули авторов из `authors/<id>.json` идут после изданий и CrossWire
 // и в `--limit` не считаются. Архив качается с сайта автора каждый прогон;
 // модуль пересобирается, когда сменились архив или настройки. Архив, который
@@ -84,6 +88,28 @@
 // в `<out.hb>`: разметка OSIS — в HTML, введения из записи стиха 1 — статьями
 // к книге и главе. Версия модуля — `SwordVersionDate` из `.conf`. Печатает
 // число толкований и статей. Ничего не выкладывает.
+//
+// Модуль из архива толкования:
+//   dart run catalog_builder:build --commentary <zip> <out.hb>
+// Архив — `commentary.json` и `<КОД>.jsonl` на книгу. Собирает модуль
+// толкований в `<out.hb>` и печатает итог. Статья к месту, которого нет
+// в нумерации архива, лишний тег, ссылка в никуда или число статей
+// не то, что в `commentary.json`, — модуль не пишется: причины и код 1.
+// Ничего не выкладывает.
+//
+// Выкладка архива толкования:
+//   dart run catalog_builder:build --publish-commentary <zip> [--dry-run]
+// Собирает из архива модуль для проверки, выкладывает архив в выпуск
+// `commentaries` через `gh release` и пишет его в
+// `sources/commentaries.lock.json`, а прежний архив —
+// в `sources/pending-deletions.json`. Другой архив под тем же именем
+// не заменяет: нужна новая версия. Модуль собирает прогон каталога.
+//
+// Закончено ли изъятие книг из толкования:
+//   dart run catalog_builder:build --check-withdrawal <id>
+// Только читает: прежние адреса модуля и архивов из истории git отвечают
+// 404, в выпусках нет других файлов этого id, а в нынешних нет изъятых книг.
+// Не закончено — что осталось и код 1.
 //
 // Модуль из издания:
 //   dart run catalog_builder:build --edition <папка издания> <out.hb>

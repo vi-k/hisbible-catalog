@@ -163,6 +163,7 @@ void main() {
     int? limit,
     Set<String> rebuild = const {},
     String? rebuildBefore,
+    Map<String, CommentarySource> commentaries = const {},
   }) => runCatalogBuild(
     pause: (_) async {},
     translations: translations ?? [_russynRow],
@@ -172,6 +173,7 @@ void main() {
     editions: scanEditions(root).editions,
     brokenEditions: scanEditions(root).broken,
     editionDigests: after?.editionDigests ?? const {},
+    commentaries: commentaries,
     overrides: Overrides.parse('{"abbreviations": {"russyn": "RST"}}'),
     fetcher: fetcher,
     publisher: publisher,
@@ -185,6 +187,39 @@ void main() {
 
   IndexModule entry(CatalogRun result) =>
       result.index.modules.singleWhere((m) => m.id == 'russyn');
+
+  test('a commentary with its id does not touch the edition', () async {
+    final first = await run();
+    write('MAN.usfm', _man.replaceFirst('Стих 2.', 'Другой стих.'));
+    const locked = CommentarySource(
+      url: '$_release/commentaries/russyn-2026-12-23.zip',
+      sha256: 'a',
+      version: '2026-12-23',
+      published: '2026-12-24',
+    );
+
+    final second = await run(
+      after: first,
+      now: DateTime.utc(2026, 11, 11),
+      commentaries: const {'russyn': locked},
+    );
+
+    // Издание собрано, прежний файл — к удалению, запись — новая.
+    expect(second.report.built, ['russyn']);
+    expect(entry(second).source, 'edition');
+    expect(entry(second).version, '2026-11-11');
+    expect(
+      second.deletions,
+      isNot(contains(releaseAssetOf(entry(second).url))),
+    );
+    expect(second.editionDigests, isNot(first.editionDigests));
+    expect(second.report.failed['russyn']!.single, contains('an edition'));
+    expect(catalogExitCode(second.report), redRunExitCode);
+
+    final third = await run(after: second, now: DateTime.utc(2026, 11, 12));
+    expect(entry(third), entry(second));
+    expect(third.report.failed, isEmpty);
+  });
 
   test('edition replaces the eBible module in place', () async {
     final result = await run();

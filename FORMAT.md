@@ -58,7 +58,7 @@ CREATE TABLE headings (
   text TEXT NOT NULL,            -- markup without <p/>, <l/>, <tr/> and <td/>
   PRIMARY KEY (book, chapter, verse, part, position)
 ) WITHOUT ROWID;
-CREATE TABLE intros (            -- optional, bible only
+CREATE TABLE intros (            -- optional, bible; commentaries: FRT only
   book TEXT NOT NULL,            -- book code, or FRT for the preface
   position INTEGER NOT NULL,     -- order in the book, from 0
   kind TEXT NOT NULL,            -- title | paragraph | item | article | author
@@ -113,14 +113,17 @@ Tables by module type:
 | type | tables |
 |---|---|
 | `bible` | `meta`, `books`, `verses`, `headings`, `footnotes`; optionally `intros`, `verse_labels`, `verse_numbers`, `chapter_schemes` |
-| `commentaries` | `meta`, `comments` |
+| `commentaries` | `meta`, `comments`; optionally `intros` |
 | `crossreferences` | `meta`, `crossrefs` |
 
 Notes:
 
 - `book` columns hold book codes: the USFM code (`GEN`, `PSA`, `MAT`) or
   `H<number>` for a book that has no USFM code; the number is a book number of
-  the HisBible book list (`BookCatalog` in `hisbible_format`). Additions to
+  the HisBible book list (`BookCatalog` in `hisbible_format`). Tobit of
+  Sinaiticus (171), Psalms of Solomon (235), Odes (245) and Daniel of the
+  Seventy (341) are `H171`, `H235`, `H245` and `H341`, although USFM has the
+  codes `TBS`, `PSS` and `ODA`: earlier readers do not know them. Additions to
   Esther (192) are `ESG` since `hisbible_format` 0.17.2; a reader still takes
   their former code `H192`. `ESG` is either the whole Greek Esther (WEB) or
   only the additions, chapters 10–16 (KJV, RV); no scheme maps it, and its
@@ -135,22 +138,54 @@ Notes:
   `eng`. The SIL files `eng` and `rso` do not map the deuterocanonical books;
   for them `eng` (numbered as the KJV and Brenton number them) and `rso` map to
   `org` (the Greek text as Rahlfs numbers it) by the tables of
-  `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`).
+  `hisbible_format` (`eng_deutero_vrs.dart`, `rso_deutero_vrs.dart`). The SIL
+  file `lxx` maps the Greek Daniel under `DAG` only; `lxx_daniel_vrs.dart` maps
+  chapters 3 and 4 of `DAN`. The four books `H171`, `H235`, `H245` and `H341`
+  are `eng` in a file and map to themselves; the Odes may be read as `lxx`, as
+  told below. `second_books_vrs.dart` holds the places of Tobit, Daniel and the
+  sources of the Odes that match them.
 - `chapter_schemes` gives the scheme of a chapter that numbers its verses
   unlike its book, and exists only when some chapter has one. Where a
   translation numbers Hosea 1–2 as the Hebrew text (`org`: 1:9, 2:25) and the
   rest as the Synodal (`rsc`: 11:12, 12:14), the book is `rsc` and the table
   has the rows `('HOS', 1, 'org')` and `('HOS', 2, 'org')`. A place in such a
-  chapter maps to other schemes by the scheme of the chapter. A place that
-  comes from another scheme goes first by the scheme of the book; when it lands
-  in the same book in a chapter with a scheme of its own, the schemes of the
-  chapters are tried in the order of the chapters, and the place goes where the
-  first of them puts it into a chapter of that scheme; when none does, it stays
-  where the scheme of the book put it. Chapter schemes are set by hand: a
-  reader does not guess them from the lengths of chapters. A reader skips a row
-  with a scheme it does not know, of a book not in `books`, of a chapter
-  without verses, or with the scheme of its book. A reader of an earlier
-  version ignores the table and reads the whole book by its scheme.
+  chapter maps to other schemes by the scheme of the chapter. For a place that
+  comes from another scheme the schemes of the chapters are tried first, in the
+  order of the chapters, and the place goes where the first of them puts it
+  into a chapter of that scheme; when none does, it goes by the scheme of the
+  book. Chapter schemes are set by hand; a reader adds its own only in the cases
+  of the next item. A reader skips a row with a scheme it does not know, of
+  a book not in `books`, of a chapter without verses, or with the scheme of its
+  book. A reader of an earlier version ignores the table and reads the whole
+  book by its scheme.
+- Since `hisbible_format` 0.30.0 a reader gives some chapters a scheme by the
+  last verses of chapters, and the Odes by the first verse with text
+  (`readingChapterSchemes`), unless `chapter_schemes` names one. The file does
+  not change.
+  - Daniel 5 and 6 with 30 and 29 verses in a book that is `rso` or `eng` are
+    `org`: Daniel 5:31 is 6:1 there. Without chapter 5 in the file, chapter 6
+    is enough, and both get `org`.
+  - 2 Esdras 8 in a book that is `rso`, but whose chapters 10 and 14 are not of
+    60 and 48 verses, is `org`: only the Synodal divides 8:21–31 its own way.
+  - A Bible whose Exodus 37, 38 and 39 end at verses 21, 27 and 23 is a
+    Septuagint. Exodus 36–40, Numbers 1 and 26, 1 Kings 7, 11, 20 and 21 and
+    some other chapters stand there in the Greek order; they get `greek` or
+    `greekalt`, two schemes of `hisbible_format` whose tables
+    (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
+    never stand in a file: a writer refuses them, and a reader takes them there
+    for a scheme it does not know. Numbers 25 with 18 verses gets `greek` next
+    to such a chapter 26: the Hebrew 25:19 is the beginning of 26:1.
+  - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
+    is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
+    of any of these odes stands before the start of its song, the book counts
+    from one, and they are `lxx`, except a song whose first verse stands past
+    its last verse counted from one and not before its first verse in the
+    source. A verse of spaces (`~` in USFM) or of a footnote alone has no text.
+- The canonical place of the Letter of Jeremiah is Baruch 6. A place of Baruch 6
+  that lands in a chapter of `LJE` with a scheme of its own is looked for by the
+  schemes of `LJE`; in a Bible with `LJE` and without `BAR` it is looked for in
+  `LJE` at once, and a verse that the scheme leaves in Baruch 6 (`eng`) is the
+  same verse of `LJE` 1.
 - In a Bible whose 2 Chronicles follows `rsc` or `rso`, or, in a Bible without
   a book `MAN`, whose 2 Chronicles 36 has more than 23 verses, 2 Chronicles
   36:24–35 is the Prayer of Manasseh; in `rso`, so is 2 Chronicles 37. A reader
@@ -242,6 +277,9 @@ Notes:
   `<tr/>` and `<td/>`; a table ends with its part, and a reader that does not
   draw tables in the preface treats the tags as "Markup" says. A book
   introduction has no tables.
+- A commentary may have a preface too: its `intros` holds only rows with `book`
+  `FRT`, without footnotes, links to places and tables. A reader of an earlier
+  version ignores the table.
 - Footnotes of the preface are rows of `footnotes` with `book` `FRT`,
   `chapter` 0 and `verse` 0; the `<f id>` in the preface refers to them. Their
   `id` differs from the ids of footnotes of books. A reader that does not know
@@ -353,12 +391,12 @@ The first five keys are required.
 | `citation` | how a quotation names the translation after the place, in the module's language: `пер. С. С. Аверинцева` in «(Мф 1:1, пер. С. С. Аверинцева)»; without it, `name` |
 | `script` | ISO 15924 code: `Cyrl`, `Hebr`; may be absent |
 | `extra_scripts` | ISO 15924 codes of the other scripts of the text, space separated: `Ethi` for a Greek module whose Enoch is partly Ethiopic; a reader needs fonts for them too; may be absent |
-| `license` | `PD`; any Creative Commons license as its SPDX-style id `CC-<terms>-<version>`, such as `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-ND-4.0`, `CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0` or `CC-BY-NC-ND-4.0`; `redistributable` (the source allows redistribution without naming a license), `unknown` (a user's own file); `unknown` if absent. CC0 and the Public Domain Mark are written `PD`. A jurisdiction port of a Creative Commons license is written without the jurisdiction: `by-nc/2.5/in` is `CC-BY-NC-2.5` |
+| `license` | `PD`; any Creative Commons license as its SPDX-style id `CC-<terms>-<version>`, such as `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-ND-4.0`, `CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0` or `CC-BY-NC-ND-4.0`; `redistributable` (the source allows redistribution without naming a license), `unknown` (a user's own file, or a catalog module with parts whose rights are not settled; its `copyright` and `description` say so); `unknown` if absent. CC0 and the Public Domain Mark are written `PD`. A jurisdiction port of a Creative Commons license is written without the jurisdiction: `by-nc/2.5/in` is `CC-BY-NC-2.5` |
 | `copyright` | rights holder and copyright notice as given by the source |
 | `description` | description of the module as given by its source |
-| `source` | where the module comes from: `ebible:<translationId>` for a translation from eBible.org, `crosswire:<module>` for a module of CrossWire (`crosswire:Clarke`), `edition:<id>` for an edition kept in the catalog repository (`edition:russyn`), `author:<id>` for a translation its author publishes on a site of their own (`author:vinokurov-lxx`); other sources may use their own value |
+| `source` | where the module comes from: `ebible:<translationId>` for a translation from eBible.org, `crosswire:<module>` for a module of CrossWire (`crosswire:Clarke`), `edition:<id>` for an edition kept in the catalog repository (`edition:russyn`), `commentary:<id>` for a commentary built from an archive in the releases of that repository (`commentary:lopukhin`), `author:<id>` for a translation its author publishes on a site of their own (`author:vinokurov-lxx`); other sources may use their own value |
 | `source_url` | page of the source |
-| `version` | module version, see "Versions": `YYYY-MM-DD`, for catalog modules the eBible.org `UpdateDate`, for a CrossWire module its `SwordVersionDate`, or for an edition or an author's translation the date of the catalog run, optionally followed by a revision `.N` |
+| `version` | module version, see "Versions": `YYYY-MM-DD`, for catalog modules the eBible.org `UpdateDate`, for a CrossWire module its `SwordVersionDate`, for an edition or an author's translation the date of the catalog run, or for a commentary built from an archive the date of the archive, optionally followed by a revision `.N` |
 | `created` | date the file was written, `YYYY-MM-DD` |
 | `catalog`, `catalog_id` | the catalog and the module id in it; absent in a user's own files |
 | `chapter_word`, `chapter_word_psalms` | the module's words for "Chapter" and "Psalm" |
@@ -378,13 +416,14 @@ revision: N is an integer from 1, without leading zeros. Examples:
 calendar. For a catalog module the date is the eBible.org `UpdateDate` of the
 translation; for a module converted from CrossWire it is the `SwordVersionDate`
 in the `.conf` of the CrossWire module; for an edition kept in the catalog
-repository it is the date of the catalog run that built it. A revision is a
+repository it is the date of the catalog run that built it; for a commentary
+built from an archive it is the date of the archive. A revision is a
 rebuild by the catalog with the same date, for example after a fix in the
 builder or, for a CrossWire module, from a new archive with the same
 `SwordVersionDate`: `2025-03-04` → `2025-03-04.1` → `2025-03-04.2`. A new date
-starts again from the bare date. An edition built again on the same day, or
-when its previous version has a later date, gets the next revision of the
-previous version, so its version never goes back.
+starts again from the bare date. An edition or a commentary from an archive
+built again with the same date, or when its previous version has a later date,
+gets the next revision of the previous version, so its version never goes back.
 
 Readers compare versions only for inequality and show only the date part. The
 function `moduleVersionDate` of `hisbible_format` checks a version and returns
@@ -543,16 +582,19 @@ only from the releases of this repository: a `url` that does not start with
   there are none.
 - `type` is `bible` for the translations of eBible.org, the editions of this
   repository and the translations taken from their authors, and `commentaries`
-  for the commentaries converted from CrossWire. A commentaries entry has the
-  same fields; its `id` is `crosswire-<module in lowercase>` (`crosswire-kd`),
-  so it never meets a `translationId` of eBible.org.
+  for commentaries. A commentaries entry has the same fields; the `id` of one
+  converted from CrossWire is `crosswire-<module in lowercase>`
+  (`crosswire-kd`), so it never meets a `translationId` of eBible.org; one built
+  from an archive has the `id` that its archive gives (`lopukhin`).
 - `source` says where the module comes from: `ebible` for a translation of
   eBible.org, `crosswire` for commentaries converted from CrossWire, `edition`
   for an edition kept as USFM in this repository (`editions/<id>/`, see
-  `README.md`), `author` for a translation taken from its author's site
-  (`authors/<id>.json`, see `README.md`). The builder always writes it. An entry
-  without it comes from an index written before the field: it is `crosswire`
-  when its `id` starts with `crosswire-` and `ebible` otherwise.
+  `README.md`), `commentary` for a commentary built from an archive in the
+  releases of this repository, `author` for a translation taken from its
+  author's site (`authors/<id>.json`, see `README.md`). A reader treats a value
+  it does not know as no value. The builder always writes it. An entry without
+  it comes from an index written before the field: it is `crosswire` when its
+  `id` starts with `crosswire-` and `ebible` otherwise.
 - `books` counts the books of the Old Testament, the New Testament, and the
   deuterocanon; for commentaries, the books that have comments or articles.
   `size` and `sha256` describe the file at `url`. `sha256` is 64 lowercase hex

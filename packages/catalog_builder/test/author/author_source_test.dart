@@ -157,6 +157,10 @@ void main() {
     ),
     'no letters': ((j) => genesis(j)['letters'] = 0, 'letters 0'),
     'a scheme for a book out of the catalog': (
+      (j) => (j['books']! as Map)['H999'] = {'scheme': 'rso', 'letters': 1},
+      'H999',
+    ),
+    'a scheme for a book without numbering tables': (
       (j) => (j['books']! as Map)['H341'] = {'scheme': 'rso', 'letters': 1},
       'H341',
     ),

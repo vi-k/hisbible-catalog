@@ -189,15 +189,16 @@ final class IndexModule {
     );
   }
 
-  /// Id модуля в каталоге: `translationId` eBible, `crosswire-<модуль>`
-  /// или id издания.
+  /// Id модуля в каталоге: `translationId` eBible, `crosswire-<модуль>`,
+  /// id издания или толкования из своего архива.
   final String id;
 
-  /// Тип модуля, значение `meta` `type`: `bible`.
+  /// Тип модуля, значение `meta` `type`: `bible` или `commentaries`.
   final String type;
 
   /// Откуда модуль: `ebible` — перевод eBible.org, `crosswire` — толкования
-  /// CrossWire, `edition` — своё издание из `editions/<id>/`.
+  /// CrossWire, `edition` — своё издание из `editions/<id>/`, `commentary` —
+  /// толкование из архива в `sources/commentaries.lock.json`.
   final String source;
 
   /// Аббревиатура модуля.
@@ -245,8 +246,9 @@ final class IndexModule {
   /// Полный адрес файла модуля.
   final String url;
 
-  /// Версия модуля: `UpdateDate` перевода, дата CrossWire или дата сборки
-  /// издания; `.<правка>` в конце — пересборка той же даты.
+  /// Версия модуля: `UpdateDate` перевода, дата CrossWire, дата сборки
+  /// издания или архива толкования; `.<правка>` в конце — пересборка той же
+  /// даты.
   final String version;
 
   /// Версия формата файла модуля.

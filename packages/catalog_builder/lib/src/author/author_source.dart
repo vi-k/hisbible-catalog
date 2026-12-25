@@ -334,9 +334,8 @@ Map<int, AuthorBook> _readBooks(
   if (value is! Map<String, Object?> || value.isEmpty) {
     fail('books is not an object with books');
   }
-  final byName = VerseScheme.values.asNameMap();
   VerseScheme schemeOf(String where, Object? name) =>
-      byName[name] ?? fail('books: $where: $name is not a verse scheme');
+      schemeOfValue(name) ?? fail('books: $where: $name is not a verse scheme');
 
   final books = <int, AuthorBook>{};
   for (final MapEntry(key: code, value: json) in value.entries) {
@@ -360,9 +359,11 @@ Map<int, AuthorBook> _readBooks(
       fail('books: $code: unknown fields: ${unknown.join(', ')}');
     }
     final scheme = schemeOf(code, json['scheme']);
-    // Таблицы нумерации книгу вне справочника не знают.
-    if (BookCatalog.byNumber(number) == null && scheme != VerseScheme.eng) {
-      fail('books: $code: a book out of the catalog takes only eng');
+    // Таблицы нумерации не знают ни книгу вне справочника, ни его книги без
+    // кода SIL: второго Товита, Псалмы Соломона, Оды и второго Даниила.
+    if (BookCatalog.byNumber(number)?.silCode == null &&
+        scheme != VerseScheme.eng) {
+      fail('books: $code: a book without numbering tables takes only eng');
     }
     final letters = json['letters'];
     if (letters is! int || letters <= 0) {

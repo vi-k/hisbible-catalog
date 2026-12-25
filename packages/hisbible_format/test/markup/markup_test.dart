@@ -2,6 +2,20 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('glosses of broken markup nested deep', () {
+    const depth = 30000;
+    final styles = '<i>' * depth;
+    final words = '<w s="G1">' * depth;
+
+    expect(glossText(parseMarkup('$styles<g t="x">a</g>')), 'x');
+    expect(glossText(parseMarkup('<g t="x">$styles b</g>')), 'x');
+    expect(glossText(parseMarkup('<g t="x">$words c</g>')), 'x');
+  });
+
+  test('plain text of broken markup nested deep', () {
+    expect(plainText(parseMarkup('${'<b>' * 30000}word')), 'word');
+  });
+
   test('writes exact markup', () {
     expect(
       writeMarkup([

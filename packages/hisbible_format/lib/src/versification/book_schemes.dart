@@ -1,4 +1,5 @@
-/// Схемы нумерации стихов SIL; имена — как у файлов `.vrs`.
+/// Схемы нумерации стихов: шесть SIL с именами файлов `.vrs` и две свои,
+/// для глав, которые в греческом тексте стоят в другом порядке ([inFiles]).
 enum VerseScheme {
   /// Английская (по RSV) — каноническая: в ней хранятся места.
   eng,
@@ -18,6 +19,19 @@ enum VerseScheme {
 
   /// Вульгата: свой счёт Товита, Юдифи и Сираха.
   vul,
+
+  /// Греческий порядок отдельных глав Септуагинты по счёту Ральфса
+  /// и Брентона: устройство скинии в Исх 36–40, колена в Чис 1 и 26,
+  /// 3 Цар 7, 20 и 21 и другие. Главе её ставит чтение модуля.
+  greek,
+
+  /// Те же главы, что у [greek], там, где издание считает их стихи иначе:
+  /// Исх 36 из 40 стихов.
+  greekalt;
+
+  /// Схему пишут в файлы модулей: шесть схем SIL. [greek] и [greekalt]
+  /// живут только в памяти, и распознавание их не предлагает.
+  bool get inFiles => this != greek && this != greekalt;
 }
 
 /// Где у перевода Молитва Манассии.
@@ -40,15 +54,51 @@ final class BookSchemes {
     this.chapters = const {},
     this.uncertain = const {},
     this.manasseh = ManassehHome.book,
+    this.inDanielLxx = const {},
+    this.lastVerses = const {},
+    this.secondChapters = const {},
+    this.replaced = const {},
+    this.unloaded = const {},
   });
+
+  /// Какие из книг Сусанны (325) и Вила (345) модуль держит главами 13 и 14
+  /// второго Даниила (341): значение [inDanielLxx] по главам его книг
+  /// [chapters] (номер книги → главы).
+  ///
+  /// Своя книга и глава самого Даниила (340) важнее: в них место и так есть.
+  static Set<int> danielLxxOf(Map<int, Iterable<int>> chapters) {
+    bool holds(int book, int chapter) =>
+        chapters[book]?.contains(chapter) ?? false;
+
+    return {
+      for (final MapEntry(key: book, value: chapter) in const {
+        325: 13,
+        345: 14,
+      }.entries)
+        if (!chapters.containsKey(book) &&
+            !holds(340, chapter) &&
+            holds(341, chapter))
+          book,
+    };
+  }
+
+  /// Главы книг 171, 235, 245 и 341 среди книг модуля [chapters] (номер
+  /// книги → главы): значение [secondChapters].
+  static Map<int, Set<int>> secondChaptersOf(
+    Map<int, Iterable<int>> chapters,
+  ) => {
+    for (final book in const [171, 235, 245, 341])
+      if (chapters[book] case final own?) book: {...own},
+  };
 
   /// Схема каждой распознанной книги; ключ — номер книги справочника.
   final Map<int, VerseScheme> schemes;
 
   /// Главы, которые считают стихи не так, как их книга: номер книги →
   /// глава → схема. Так у перевода, где одни главы книги по еврейскому
-  /// счёту, а другие — по Синодальному. Такие схемы задают руками:
-  /// `Versification.detect` их не распознаёт.
+  /// счёту, а другие — по Синодальному. Такие схемы задают руками или
+  /// ставит чтение модуля (`readingChapterSchemes`): `Versification.detect`
+  /// их не распознаёт.
   final Map<int, Map<int, VerseScheme>> chapters;
 
   /// Книги, где лучшая схема совпала меньше чем в 95% глав.
@@ -57,6 +107,51 @@ final class BookSchemes {
   /// Где у модуля Молитва Манассии; её ждут `Versification.toCanonical`
   /// и `Versification.fromCanonical`.
   final ManassehHome manasseh;
+
+  /// Книги Сусанны (325) и Вила (345), которые у модуля — главы 13 и 14
+  /// второго Даниила (341): своих таких книг у него нет, и в Данииле (340)
+  /// этих глав нет. По схемам этого не узнать: у Синодального и у такого
+  /// модуля Даниил одинаково [VerseScheme.rso].
+  final Set<int> inDanielLxx;
+
+  /// Последние стихи глав в тексте модуля: номер книги → глава → стих;
+  /// пусто — неизвестны.
+  ///
+  /// Нужны книге с главами своей схемы ([chapters]): одни и те же стихи
+  /// модуль может держать в двух главах (Рим 14:24–26 и 16:25–27), и по
+  /// схемам не узнать, есть ли в тексте первые.
+  final Map<int, Map<int, int>> lastVerses;
+
+  /// Какие главы второго Товита (171), Псалмов Соломона (235), Од (245)
+  /// и второго Даниила (341) есть у модуля; книги нет — нет и ключа.
+  ///
+  /// Главы нет — место второй книги ведёт к её паре
+  /// (`Versification.mainPlaceOf`): у перевода с одной Одой 1 рядом с Одой 5
+  /// стоит Ис 26, а не другая песнь.
+  final Map<int, Set<int>> secondChapters;
+
+  /// Книги сборника, назначенные переводу, которого нет в загруженных;
+  /// у модуля — пусто.
+  ///
+  /// Текста у такой книги нет, но место в ней остаётся в ней: другая книга
+  /// с тем же текстом — чужой выбор, и надпись «не загружен» назвала бы
+  /// не тот перевод.
+  final Set<int> unloaded;
+
+  /// Есть ли у модуля глава места [chapter] второй книги [book]; у прочих
+  /// книг — всегда ложь.
+  bool holdsSecond(int book, int chapter) =>
+      secondChapters[book]?.contains(chapter) ?? false;
+
+  /// Главы, которым схему поставило чтение модуля: номер книги → глава →
+  /// схема, которую главе даёт файл. По ней поставлены места, сохранённые
+  /// до того, как главу стали читать иначе.
+  final Map<int, Map<int, VerseScheme>> replaced;
+
+  /// Остаётся ли место главы [chapter] второй книги [book] в ней: глава есть
+  /// ([holdsSecond]) или книга назначена и не загружена ([unloaded]).
+  bool keepsSecond(int book, int chapter) =>
+      unloaded.contains(book) || holdsSecond(book, chapter);
 
   /// Схема книги; книга, которой нет в карте, — [VerseScheme.eng].
   VerseScheme of(int book) => schemes[book] ?? VerseScheme.eng;

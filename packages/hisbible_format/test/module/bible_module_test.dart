@@ -524,6 +524,77 @@ void main() {
     expect(home('no2ch', {(10, 1, 1): 'а'}), ManassehHome.book);
   });
 
+  test('schemes know the last verses of the text', () {
+    writeBibleFixture(
+      path,
+      books: const [FixtureBook(520, 'Рим')],
+      verses: const {(520, 14, 26): 'а', (520, 16, 27): 'б'},
+    );
+    final module = BibleModule.open(path);
+    addTearDown(module.close);
+    expect(module.schemes.lastVerses, {
+      520: {14: 26, 16: 27},
+    });
+  });
+
+  test('schemes name the chapters of the second books', () {
+    final file = '${dir.path}/odes.hb';
+    writeBibleFixture(
+      file,
+      books: [
+        const FixtureBook(20, 'Исход'),
+        const FixtureBook(245, 'Оды'),
+        const FixtureBook(341, 'ДанLXX'),
+      ],
+      verses: {
+        (20, 15, 1): 'а',
+        (245, 1, 1): 'б',
+        (245, 12, 1): 'в',
+        (341, 4, 1): 'г',
+      },
+    );
+    final module = BibleModule.open(file);
+    addTearDown(module.close);
+
+    final schemes = module.schemes;
+    expect(schemes.secondChapters, {
+      245: {1, 12},
+      341: {4},
+    });
+    expect(schemes.holdsSecond(245, 12), isTrue);
+    expect(schemes.holdsSecond(245, 5), isFalse);
+    expect(schemes.holdsSecond(20, 15), isFalse);
+  });
+
+  test('schemes name Susanna and Bel held by the second Daniel', () {
+    Set<int> homes(String name, Map<(int, int, int), String> verses) {
+      final file = '${dir.path}/$name.hb';
+      writeBibleFixture(
+        file,
+        books: [
+          for (final book in {for (final (book, _, _) in verses.keys) book})
+            FixtureBook(book, '$book'),
+        ],
+        verses: verses,
+      );
+      final module = BibleModule.open(file);
+      addTearDown(module.close);
+
+      return module.schemes.inDanielLxx;
+    }
+
+    expect(
+      homes('second', {
+        (340, 12, 1): 'а',
+        (341, 13, 1): 'б',
+        (341, 14, 1): 'в',
+      }),
+      {325, 345},
+    );
+    expect(homes('plain', {(340, 12, 1): 'а'}), isEmpty);
+    expect(homes('synodal', {(340, 13, 1): 'а', (340, 14, 1): 'б'}), isEmpty);
+  });
+
   test('verse labels are read by chapter and empty without the table', () {
     writeBibleFixture(
       path,

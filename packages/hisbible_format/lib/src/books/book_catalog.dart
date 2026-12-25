@@ -2,7 +2,7 @@ import 'package:hisbible_format/src/books/book_info.dart';
 
 /// Справочник книг.
 abstract final class BookCatalog {
-  /// Все 85 книг справочника в порядке номеров.
+  /// Все 89 книг справочника в порядке номеров.
   static List<BookInfo> get all => _books;
 
   /// Приводит старый номер книги к нынешнему; прочие номера не меняет.
@@ -28,6 +28,9 @@ abstract final class BookCatalog {
     if (known != null) {
       return known.number;
     }
+    if (_usfmOnly[code] case final number?) {
+      return number;
+    }
     final match = _numericCode.firstMatch(code);
     if (match == null) {
       return null;
@@ -42,6 +45,11 @@ abstract final class BookCatalog {
         ? number
         : null;
   }
+
+  // Коды SIL книг, которые файлы HisBible держат под `H<номер>`: под ними
+  // книги приходят в USFM. [codeOf] их не пишет — версии приложения, где
+  // этих книг в справочнике нет, прочли бы только `H<номер>`.
+  static const _usfmOnly = {'TBS': 171, 'PSS': 235, 'ODA': 245};
 
   static final _numericCode = RegExp(r'^H([1-9]\d*)$');
 
@@ -379,6 +387,17 @@ abstract final class BookCatalog {
       silCode: 'TOB',
     ),
     BookInfo(
+      number: 171,
+      color: 0xc67f1a,
+      lightColor: 0xb16314,
+      section: BookSection.historical,
+      deuterocanonical: true,
+      ruShort: 'Тов С',
+      ruLong: 'Товит (Синайский кодекс)',
+      enShort: 'Tob S',
+      enLong: 'Tobit (Sinaiticus)',
+    ),
+    BookInfo(
       number: 180,
       color: 0xc67f1a,
       lightColor: 0xb16314,
@@ -442,6 +461,17 @@ abstract final class BookCatalog {
       silCode: 'PSA',
     ),
     BookInfo(
+      number: 235,
+      color: 0x15c62c,
+      lightColor: 0x138a01,
+      section: BookSection.poetic,
+      deuterocanonical: true,
+      ruShort: 'Пс Сол',
+      ruLong: 'Псалмы Соломона',
+      enShort: 'PsSol',
+      enLong: 'Psalms of Solomon',
+    ),
+    BookInfo(
       number: 240,
       color: 0x15c62c,
       lightColor: 0x138a01,
@@ -452,6 +482,17 @@ abstract final class BookCatalog {
       enShort: 'Prov',
       enLong: 'Proverbs',
       silCode: 'PRO',
+    ),
+    BookInfo(
+      number: 245,
+      color: 0x15c62c,
+      lightColor: 0x138a01,
+      section: BookSection.poetic,
+      deuterocanonical: true,
+      ruShort: 'Оды',
+      ruLong: 'Оды',
+      enShort: 'Odes',
+      enLong: 'Odes',
     ),
     BookInfo(
       number: 250,
@@ -619,6 +660,17 @@ abstract final class BookCatalog {
       enShort: 'Dan',
       enLong: 'Daniel',
       silCode: 'DAN',
+    ),
+    BookInfo(
+      number: 341,
+      color: 0x8386e5,
+      lightColor: 0x8753fe,
+      section: BookSection.prophets,
+      deuterocanonical: true,
+      ruShort: 'Дан LXX',
+      ruLong: 'Даниил (Септуагинта)',
+      enShort: 'Dan LXX',
+      enLong: 'Daniel (Septuagint)',
     ),
     BookInfo(
       number: 345,

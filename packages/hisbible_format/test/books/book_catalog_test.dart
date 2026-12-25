@@ -2,8 +2,8 @@ import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('catalog has 85 books and maps legacy numbers', () {
-    expect(BookCatalog.all, hasLength(85));
+  test('catalog has 89 books and maps legacy numbers', () {
+    expect(BookCatalog.all, hasLength(89));
     expect(BookCatalog.normalize(790), 145);
     expect(BookCatalog.normalize(750), 468);
     expect(BookCatalog.normalize(500), 500);
@@ -42,12 +42,12 @@ void main() {
 
   test('catalog numbers and SIL codes are unique', () {
     final numbers = BookCatalog.all.map((b) => b.number).toSet();
-    expect(numbers, hasLength(85));
+    expect(numbers, hasLength(89));
     final codes = BookCatalog.all.map((b) => b.silCode).nonNulls.toList();
     expect(codes.toSet(), hasLength(codes.length));
     expect(
       BookCatalog.all.where((b) => b.silCode == null).map((b) => b.number),
-      [305],
+      [171, 235, 245, 305, 341],
     );
   });
 
@@ -74,5 +74,26 @@ void main() {
     expect(o.sublist(at(460) + 1, at(470)), [462, 464, 466, 468]);
     expect(at(660), at(510) + 1);
     expect(o.last, 730);
+  });
+
+  test('second editions stand by their pairs, with names of their own', () {
+    for (final (number, pair, ru, en) in [
+      (171, 170, 'Тов С', 'Tob S'),
+      (235, 230, 'Пс Сол', 'PsSol'),
+      (245, 240, 'Оды', 'Odes'),
+      (341, 340, 'Дан LXX', 'Dan LXX'),
+    ]) {
+      final book = BookCatalog.byNumber(number)!;
+      final neighbour = BookCatalog.byNumber(pair)!;
+      expect(book.ruShort, ru);
+      expect(book.enShort, en);
+      expect(book.section, neighbour.section);
+      expect(book.color, neighbour.color);
+      expect(book.lightColor, neighbour.lightColor);
+      expect(book.testament, Testament.old);
+      expect(book.deuterocanonical, isTrue);
+    }
+    final numbers = [for (final book in BookCatalog.all) book.number];
+    expect(numbers, [...numbers]..sort());
   });
 }
