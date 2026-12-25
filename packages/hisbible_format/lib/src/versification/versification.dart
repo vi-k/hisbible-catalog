@@ -24,15 +24,17 @@ enum _Side { exact, before, after }
 /// нумерацию, в которую ведут соответствия каждого файла `.vrs`; таблицы
 /// [VerseScheme.greek] и [VerseScheme.greekalt] ведут сразу в каноническую.
 final class Versification {
-  Versification._(this._tables, this._direct);
+  Versification._(this._tables, this._direct, {required this._canonOnly});
 
   /// Разбирает файлы `.vrs`; схема без файла переводится тождественно.
   ///
   /// [direct] — пары схем, которые ведут сразу в каноническую и сильнее
-  /// их файлов.
+  /// их файлов. При [canonOnly] места ведёт только канон, без прямых путей
+  /// ([between], [secondBetween], [lostMainVerse]).
   factory Versification.fromVrs(
     Map<VerseScheme, String> files, {
     Map<VerseScheme, String> direct = const {},
+    bool canonOnly = false,
   }) => Versification._(
     {
       for (final scheme in VerseScheme.values)
@@ -45,6 +47,7 @@ final class Versification {
       for (final MapEntry(:key, :value) in direct.entries)
         key: _VrsTable.parse(value),
     },
+    canonOnly: canonOnly,
   );
 
   /// Шесть схем SIL из `vrs_data.dart`; разбираются при первом обращении.
@@ -60,21 +63,26 @@ final class Versification {
   );
 
   /// Таблицы, по которым места переводила версия 0.31: главы, которые
-  /// перенумеровали после неё, — с прежними строками. Нужны месту,
+  /// перенумеровали после неё, — с прежними строками, и только через канон:
+  /// прямых путей мимо него тогда не было. Нужны месту,
   /// записанному раньше в одном переводе, а показанному в другом: какой стих
   /// видел читатель, говорят только они.
-  static final Versification former = Versification.fromVrs({
-    for (final MapEntry(key: scheme, value: text) in _standardFiles.entries)
-      scheme:
-          '${switch (scheme) {
-            VerseScheme.eng => formerEngVrs,
-            VerseScheme.org => formerOrgVrs,
-            VerseScheme.rso => formerRsoVrs,
-            VerseScheme.vul => formerVulVrs,
-            VerseScheme.lxx => formerLxxVrs,
-            _ => '',
-          }}\n$text',
-  }, direct: _splitDirect);
+  static final Versification former = Versification.fromVrs(
+    {
+      for (final MapEntry(key: scheme, value: text) in _standardFiles.entries)
+        scheme:
+            '${switch (scheme) {
+              VerseScheme.eng => formerEngVrs,
+              VerseScheme.org => formerOrgVrs,
+              VerseScheme.rso => formerRsoVrs,
+              VerseScheme.vul => formerVulVrs,
+              VerseScheme.lxx => formerLxxVrs,
+              _ => '',
+            }}\n$text',
+    },
+    direct: _splitDirect,
+    canonOnly: true,
+  );
 
   static final Map<VerseScheme, String> _standardFiles = {
     VerseScheme.eng:
@@ -176,6 +184,9 @@ S3Y 1:38-68 = DAG 3:60-90
 
   final Map<VerseScheme, _VrsTable> _tables;
 
+  // Ведёт ли места только канон ([former]).
+  final bool _canonOnly;
+
   // Пары вторых книг в каноне: книга → её место → место основной, и обратно;
   // `toCommon` и `fromCommon` — то же с общим стихом вместо канонического.
   late final ({
@@ -199,7 +210,11 @@ S3Y 1:38-68 = DAG 3:60-90
     final fromCommon = <int, Map<_SilRef, VerseRef>>{};
     // Стих источника → последний стих второй книги с этой парой.
     final seconds = <int, Map<_SilRef, VerseRef>>{};
-    for (final line in secondBooksPairs.trim().split('\n')) {
+    // Из двух пар об одном стихе действует первая.
+    final lines = _canonOnly
+        ? '$formerSecondPairs$secondBooksPairs'
+        : secondBooksPairs;
+    for (final line in lines.trim().split('\n')) {
       final sides = line.split('=');
       final from = _VrsTable._parseSide(sides[0], line);
       final to = _VrsTable._parseSide(sides[1], line);
@@ -490,10 +505,11 @@ S3Y 1:38-68 = DAG 3:60-90
   }
 
   /// То же для стиха [ref] второй книги ([mainPlaceOf]): общий стих основной.
-  VerseRef? lostMainVerse(VerseRef ref) => switch (_pairs.toCommon[ref.whole]) {
-    final common? => _lost(common),
-    null => null,
-  };
+  VerseRef? lostMainVerse(VerseRef ref) =>
+      switch (_canonOnly ? null : _pairs.toCommon[ref.whole]) {
+        final common? => _lost(common),
+        null => null,
+      };
 
   VerseRef? _lost(_SilRef common) {
     final canonical = _eng.inverse[common] ?? common;
@@ -524,8 +540,8 @@ S3Y 1:38-68 = DAG 3:60-90
 
   // Ведёт ли таблица схемы в общий стих мимо канона: `eng` — сам канон,
   // `greek` и `greekalt` ведут сразу в него.
-  static bool _isDirect(VerseScheme scheme) =>
-      scheme.inFiles && scheme != VerseScheme.eng;
+  bool _isDirect(VerseScheme scheme) =>
+      !_canonOnly && scheme.inFiles && scheme != VerseScheme.eng;
 
   // Вмещает ли стих канона, где стоит общий стих [common], ещё и другой:
   // тогда из канона возвращается первый из них.
@@ -871,21 +887,27 @@ S3Y 1:38-68 = DAG 3:60-90
       'JOS': {24},
       '1KI': {7, 11, 20, 21},
       'NEH': {7},
-      'PSA': {115, 116},
+      'PSA': {50, 51, 52, 53, 54, 59, 60, 115, 116},
       'ISA': {64},
       'EZK': {7},
       'DAN': {3, 5, 6},
       'S3Y': {1},
-      'TOB': {7, 10, 11},
-      '1ES': {2},
+      'TOB': {5, 6, 7, 8, 10, 11},
+      'JDT': {16},
+      'SIR': {20, 22, 23, 33, 35, 36, 41, 43},
+      '1ES': {1, 2, 3, 5, 8},
       '2ES': {8, 14, 16},
       '2CO': {13},
       'LJE': {1},
-      'BAR': {_letterChapter},
+      'BAR': {1, 3, _letterChapter},
     }.entries)
       BookCatalog.numberOfCode(code)!: chapters,
     // Оды, которые модуль может считать с единицы (`readingChapterSchemes`).
     odesBook: {5, 6, 7, 8, 9, 11, 13},
+    // Второй Товит: стихи, которые канон основного держит одним.
+    171: {5, 6, 7, 8, 10, 11},
+    // Второй Даниил: песнь в главе 3.
+    341: {3},
   };
 
   static final int _baruch = BookCatalog.numberOfCode('BAR')!;

@@ -300,6 +300,66 @@ void main() {
     expect(Versification.isRenumbered(at('2CO 12:1')), isFalse);
   });
 
+  test('every verse that another count now shows elsewhere is in a chapter '
+      'numbered anew', () {
+    final was = Versification.former;
+    final files = VerseScheme.values.where((scheme) => scheme.inFiles);
+    final missed = <String>{};
+    void check(VerseRef verse, String way, Object? now, Object? before) {
+      if (now != before && !Versification.isRenumbered(verse)) {
+        missed.add('${verse.book} ${verse.chapter} $way');
+      }
+    }
+
+    for (final BookInfo(number: book) in BookCatalog.all) {
+      for (final from in files) {
+        for (final MapEntry(key: chapter, value: last)
+            in vs.lastVerses(from, book).entries) {
+          for (var number = 1; number <= last; number++) {
+            final verse = VerseRef(book, chapter, number);
+            for (final to in files) {
+              // Стих под тем же номером на том же месте канона остаётся.
+              VerseRef there(Versification tables) {
+                final canonical = tables.toCanonical(verse, from);
+                final kept =
+                    number <= (vs.lastVerses(to, book)[chapter] ?? 0) &&
+                    tables.toCanonical(verse, to) == canonical;
+
+                return tables.between(verse, from, to) ??
+                    (kept ? verse : tables.fromCanonical(canonical, to));
+              }
+
+              check(verse, '$from $to', there(vs), there(was));
+            }
+          }
+        }
+      }
+      if (BookSchemes.secondBooks.contains(book)) {
+        for (final MapEntry(key: chapter, value: last)
+            in vs.lastVerses(eng, book).entries) {
+          for (var number = 1; number <= last; number++) {
+            final verse = VerseRef(book, chapter, number);
+            (VerseRef?, VerseRef?) pair(Versification tables) =>
+                (tables.mainPlaceOf(verse), tables.lostMainVerse(verse));
+            check(verse, 'pair', pair(vs), pair(was));
+          }
+        }
+      }
+    }
+
+    expect(missed, isEmpty);
+  });
+
+  test('the former tables lead through the canon only', () {
+    final was = Versification.former;
+    expect(vs.between(at('SIR 33:16'), org, rso), isNotNull);
+    expect(was.between(at('SIR 33:16'), org, rso), isNull);
+    expect(was.secondBetween(at('TOB 5:9'), rso, n('TBS')), isNull);
+    expect(was.lostMainVerse(VerseRef(n('TBS'), 5, 9)), isNull);
+    expect(was.mainPlaceOf(const VerseRef(341, 3, 69)), at('S3Y 1:47'));
+    expect(vs.mainPlaceOf(const VerseRef(341, 3, 69)), at('S3Y 1:49'));
+  });
+
   test('a range of the Song keeps its order in a Bible that holds it in '
       'Daniel', () {
     // У Вульгаты престол и бездны стоят в другом порядке: 3:55 и 3:54.

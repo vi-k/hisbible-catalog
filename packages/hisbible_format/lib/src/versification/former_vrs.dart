@@ -46,3 +46,11 @@ S3Y 1:1-67 = S3Y 1:1-67
 const String formerLxxVrs = '''
 S3Y 1:1-90 = S3Y 1:1-90
 ''';
+
+/// Прежние пары второго Товита, второго Даниила и Од
+/// (`second_books_vrs.dart`).
+const String formerSecondPairs = '''
+TBS 10:13-14 = TOB 10:12-13
+DNX 3:24-90 = DAG 3:24-90
+ODA 8:56-88 = DAG 3:56-88
+''';
