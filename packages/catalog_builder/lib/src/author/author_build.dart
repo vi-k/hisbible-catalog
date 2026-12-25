@@ -210,19 +210,21 @@ void _checkContents(
 }
 
 // Знак, которого в тексте сноски и заголовка быть не должно: разметка,
-// сущность, управляющий знак.
-final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
+// сущность, управляющий знак, разделитель строк.
+final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f-\u009f\u2028\u2029]');
 
 // Простой текст [text] сноски или заголовка как разметка формата; пустой
-// или с разметкой автора — причина о месте [where].
+// или с разметкой автора — причина о месте [where]. Пробелы, табуляции
+// и переводы строк по краям отбрасываются.
 String _plain(String text, String where, _Reasons reasons) {
-  if (text.trim().isEmpty) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) {
     reasons.add('$where: no text');
-  } else if (_foreign.hasMatch(text)) {
-    reasons.add('$where: unknown markup in "$text"');
+  } else if (_foreign.hasMatch(trimmed)) {
+    reasons.add('$where: unknown markup in "$trimmed"');
   }
 
-  return writeMarkup([TextRun(text.trim())]);
+  return writeMarkup([TextRun(trimmed)]);
 }
 
 void _write(
@@ -348,13 +350,17 @@ typedef _Expected = ({
   String? heading,
 });
 
-final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>');
+// `dotAll`: на краю заголовка и перевода слова бывает перевод строки.
+final _hidden = RegExp('<(S|f|h|n)>.*?</(S|f|h|n)>', dotAll: true);
 final _spaces = RegExp(r'\s+');
-final _mark = RegExp(r'<S>(.*?)</S>|<f>\[(.*?)\]</f>|<n>(.*?)</n>');
-final _headingTag = RegExp('<h>(.*?)</h>');
+final _mark = RegExp(
+  r'<S>(.*?)</S>|<f>\[(.*?)\]</f>|<n>(.*?)</n>',
+  dotAll: true,
+);
+final _headingTag = RegExp('<h>(.*?)</h>', dotAll: true);
 
 // Метка части; в переводе слова и в заголовке то же самое — текст.
-final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)');
+final _label = RegExp(r'<(n|h)>.*?</\1>|\([0-9]+([a-zа-я])\)', dotAll: true);
 
 // Последнее слово и знаки препинания за ним.
 final _lastWord = RegExp(
@@ -593,7 +599,7 @@ AuthorOutcome? _check(
             (part: '', text: text.trim()),
         ];
         for (final piece in _expected(
-          archive.verses[place]!,
+          archive.verses[place]!.trim(),
           prefix: source.keepsStrong(book) ? source.strongPrefix : null,
           interlinear: source.interlinear,
         )) {
@@ -613,8 +619,9 @@ AuthorOutcome? _check(
             continue;
           }
           final nodes = parseMarkup(own.text);
-          final text = plainText(nodes).trim();
-          if (text != piece.text || text.isEmpty) {
+          final plain = plainText(nodes);
+          final text = plain.trim();
+          if (text != piece.text || text.isEmpty || _foreign.hasMatch(plain)) {
             reasons.add('$name: the text differs');
           }
           letters[book] =

@@ -29,8 +29,8 @@ final _interlinearMarkup = RegExp('${_markup.pattern}|<n>([^<>&]*)</n>');
 final _spaces = RegExp(r'\s+');
 
 // Знак, которого в тексте между разметкой быть не должно: остаток тега или
-// сущности, управляющий знак.
-final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f]');
+// сущности, управляющий знак, разделитель строк.
+final _foreign = RegExp(r'[<>&\u0000-\u001f\u007f-\u009f\u2028\u2029]');
 
 // Начало метки части, которую [_markup] не узнал: `(24 a)`, `(24ab)`.
 final _strayLabel = RegExp(r'\(\s*[0-9]');
@@ -69,6 +69,10 @@ final _punctuation = RegExp(r'^[^\p{L}\p{M}0-9\s]+$', unicode: true);
 /// они стоят по обе стороны перевода или сноски. Сноска сразу за переводом
 /// остаётся у него, а не уходит за следующий. Приставка номеров Стронга —
 /// [strongPrefix]; `null` — номера сверяются, но в узлы не идут.
+///
+/// Пробелы, табуляции и переводы строк по краям стиха, заголовка и перевода
+/// слова отбрасываются: у автора в конце правленого стиха бывает `\r`. Посреди
+/// текста перевод строки — незнакомый знак.
 ///
 /// Всё незнакомое — [FormatException]: другой тег, сущность, номер без слова,
 /// перевод без слова или пустой, заголовок не перед частью, чужая метка, кусок
@@ -116,9 +120,10 @@ List<AuthorPiece> parseAuthorVerse(
   }
 
   var end = 0;
+  final trimmed = text.trim();
   final markup = interlinear ? _interlinearMarkup : _markup;
-  for (final match in markup.allMatches(text)) {
-    addText(text.substring(end, match.start));
+  for (final match in markup.allMatches(trimmed)) {
+    addText(trimmed.substring(end, match.start));
     end = match.end;
     if (match[4] case final number?) {
       final letter = match[5]!;
@@ -148,10 +153,14 @@ List<AuthorPiece> parseAuthorVerse(
         throw const FormatException('an empty heading');
       }
     } else {
-      builder.gloss(match[6]!.trim());
+      final gloss = match[6]!.trim();
+      if (_foreign.hasMatch(gloss)) {
+        throw FormatException('unknown markup in "$gloss"');
+      }
+      builder.gloss(gloss);
     }
   }
-  addText(text.substring(end));
+  addText(trimmed.substring(end));
   if (waiting != null) {
     throw FormatException('heading "$waiting" is not before a part');
   }

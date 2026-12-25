@@ -50,6 +50,11 @@ void main() {
     test(name, () => expect(markup(source), expected));
   }
 
+  test('line breaks around a verse go away', () {
+    expect(markup('\r\nдом<S>3624</S> цел.\r'), '<w s="G3624">дом</w> цел.');
+    expect(markup('дом<S>3624</S>\r\n'), '<w s="G3624">дом</w>');
+  });
+
   test('parts become pieces and a heading goes to its part', () {
     final pieces = parse(
       'Дом<S>3624</S>. <h>О саде </h>(24a) Сад<f>[1]</f>. (24c) Река.',
@@ -89,6 +94,10 @@ void main() {
         '<g t="дом"><w s="G1">ὁ</w> <w s="G2">οἶκος</w></g> '
         '<g t="и"><w s="G3">καὶ</w>,</g>',
       );
+    });
+
+    test('line breaks around a verse and a translation go away', () {
+      expect(markup('\nοἶκος <n>дом\r</n>\r'), '<g t="дом">οἶκος</g>');
     });
 
     test('words without a translation stay text', () {
@@ -197,6 +206,9 @@ void main() {
       'a number after a translation': 'οἶκος <n>дом</n><S>1</S>',
       'a tag inside a translation': 'οἶκος <n>до<i>м</i></n>',
       'an unclosed translation': 'οἶκος <n>дом',
+      'a line break inside a translation': 'οἶκος <n>до\rм</n>',
+      'a line separator inside a translation': 'οἶκος <n>до\u2028м</n>',
+      'a paragraph separator inside a translation': 'οἶκος <n>до\u2029м</n>',
       'an unknown tag': '<i>οἶκος</i> <n>дом</n>',
     };
     for (final MapEntry(key: name, value: text) in refusals.entries) {
@@ -217,6 +229,9 @@ void main() {
     'a note without a mark': 'дом<f>1</f>',
     'an entity': 'дом &amp; сад',
     'a line break': 'дом\nсад',
+    'a line separator': 'дом\u2028сад',
+    'a next line': 'дом\u0085сад',
+    'a line break before a part': 'дом\r (24a) сад',
     'a number without a word': '<S>12</S> дом',
     'a number after a space': 'дом <S>12</S>',
     'a heading not before a part': 'дом <h>О саде</h> сад (24a) река',
