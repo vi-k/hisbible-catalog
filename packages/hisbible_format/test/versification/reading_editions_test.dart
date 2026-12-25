@@ -343,6 +343,39 @@ void main() {
     expect(vs.fromCanonicalIn(own, both), own);
   });
 
+  test('Nehemiah opens in the book of Ezra that holds it', () {
+    // Брентон: Неемия — главы 11–23 Ездры, а глава 17 — своего счёта.
+    final vs = Versification.standard;
+    final brenton = BookSchemes(
+      schemes: {n('EZR'): lxx},
+      chapters: {
+        n('EZR'): {17: greek},
+      },
+    );
+    for (final (chapter, verse, there) in const [
+      (1, 1, 11),
+      (7, 1, 17),
+      (7, 73, 17),
+      (8, 1, 18),
+      (13, 31, 23),
+    ]) {
+      final canonical = VerseRef(n('NEH'), chapter, verse);
+      final place = VerseRef(n('EZR'), there, verse);
+      expect(vs.fromCanonicalIn(canonical, brenton), place);
+      expect(vs.toCanonicalIn(place, brenton), canonical);
+    }
+    expect(
+      vs.fromCanonicalIn(VerseRef(n('EZR'), 2, 70), brenton),
+      VerseRef(n('EZR'), 2, 70),
+    );
+    // У Библии с одной Ездрой Неемии нет, а с обеими книгами она — своя.
+    final ezra = BookSchemes(schemes: {n('EZR'): eng});
+    final both = BookSchemes(schemes: {n('EZR'): lxx, n('NEH'): eng});
+    final verse = VerseRef(n('NEH'), 7, 73);
+    expect(vs.fromCanonicalIn(verse, ezra), verse);
+    expect(vs.fromCanonicalIn(verse, both), verse);
+  });
+
   test('the chapter of Esther a verse leads to says where it opens', () {
     // Сборник: десять глав из одного перевода, 11–16 — из Douay-Rheims.
     final vs = Versification.standard;

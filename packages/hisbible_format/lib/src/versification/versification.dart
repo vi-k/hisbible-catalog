@@ -904,19 +904,31 @@ S3Y 1:38-68 = DAG 3:60-90
   /// место [ref]: его собственная, а для Варуха 6 у Библии без Варуха —
   /// Послание Иеремии, если оно в ней есть. Дополнения к Есфири, которые
   /// Библия держит в самой Есфири по счёту Вульгаты, — в ней, если книги
-  /// дополнений у Библии нет.
-  int bookOf(VerseRef ref, BookSchemes schemes) =>
-      ref.book == _baruch &&
-          ref.chapter == _letterChapter &&
-          !schemes.schemes.containsKey(_baruch) &&
-          schemes.schemes.containsKey(_letter)
-      ? _letter
-      : ref.book == _esg &&
-            ref.chapter >= _estherAdditions &&
-            !schemes.schemes.containsKey(_esg) &&
-            schemes.ofChapter(_est, _vulgateEsther(ref)) == VerseScheme.vul
-      ? _est
-      : ref.book;
+  /// дополнений у Библии нет. Неемия у Библии, где она — главы 11–23 Ездры
+  /// (Брентон), — в Ездре.
+  int bookOf(VerseRef ref, BookSchemes schemes) {
+    final books = schemes.schemes;
+    final book = ref.book;
+    if (books.containsKey(book)) {
+      return book;
+    }
+    if (book == _baruch) {
+      return ref.chapter == _letterChapter && books.containsKey(_letter)
+          ? _letter
+          : book;
+    }
+    if (book == _esg) {
+      return ref.chapter >= _estherAdditions &&
+              schemes.ofChapter(_est, _vulgateEsther(ref)) == VerseScheme.vul
+          ? _est
+          : book;
+    }
+    if (book == _nehemiah && books.containsKey(_ezra)) {
+      return fromCanonical(ref, schemes.of(_ezra)).book == _ezra ? _ezra : book;
+    }
+
+    return book;
+  }
 
   // Глава Есфири у Вульгаты, где стоит место [ref] греческой Есфири. Схему
   // спрашивают у неё: в сборнике главы 11–16 бывают из другого перевода, чем
@@ -1047,6 +1059,8 @@ S3Y 1:38-68 = DAG 3:60-90
   static final int _song = BookCatalog.numberOfCode('S3Y')!;
   static final int _est = BookCatalog.numberOfCode('EST')!;
   static final int _esg = BookCatalog.numberOfCode('ESG')!;
+  static final int _ezra = BookCatalog.numberOfCode('EZR')!;
+  static final int _nehemiah = BookCatalog.numberOfCode('NEH')!;
 
   // Глава Есфири, с которой у Вульгаты идут дополнения.
   static const _estherAdditions = 10;
