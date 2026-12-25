@@ -222,7 +222,7 @@ S3Y 1:38-68 = DAG 3:60-90
 
   final Map<VerseScheme, _VrsTable> _tables;
 
-  // Ведёт ли места только канон ([former]).
+  // Ведёт ли места только канон, как в версии 0.31 ([former]).
   final bool _canonOnly;
 
   // Пары вторых книг в каноне: книга → её место → место основной, и обратно;
@@ -905,7 +905,10 @@ S3Y 1:38-68 = DAG 3:60-90
   /// Послание Иеремии, если оно в ней есть. Дополнения к Есфири, которые
   /// Библия держит в самой Есфири по счёту Вульгаты, — в ней, если книги
   /// дополнений у Библии нет. Неемия у Библии, где она — главы 11–23 Ездры
-  /// (Брентон), — в Ездре.
+  /// (Брентон), — в Ездре; в сборнике эти главы бывают из другого перевода,
+  /// чем первые десять, и схему спрашивают у них. Версия 0.31 ([former])
+  /// искала в другой книге одно Послание: на прочих местах читатель видел,
+  /// что книги нет.
   int bookOf(VerseRef ref, BookSchemes schemes) {
     final books = schemes.schemes;
     final book = ref.book;
@@ -917,6 +920,9 @@ S3Y 1:38-68 = DAG 3:60-90
           ? _letter
           : book;
     }
+    if (_canonOnly) {
+      return book;
+    }
     if (book == _esg) {
       return ref.chapter >= _estherAdditions &&
               schemes.ofChapter(_est, _vulgateEsther(ref)) == VerseScheme.vul
@@ -924,7 +930,16 @@ S3Y 1:38-68 = DAG 3:60-90
           : book;
     }
     if (book == _nehemiah && books.containsKey(_ezra)) {
-      return fromCanonical(ref, schemes.of(_ezra)).book == _ezra ? _ezra : book;
+      for (final scheme in {
+        schemes.of(_ezra),
+        ...?schemes.chapters[_ezra]?.values,
+      }) {
+        final place = fromCanonical(ref, scheme);
+        if (place.book == _ezra &&
+            schemes.ofChapter(_ezra, place.chapter) == scheme) {
+          return _ezra;
+        }
+      }
     }
 
     return book;
