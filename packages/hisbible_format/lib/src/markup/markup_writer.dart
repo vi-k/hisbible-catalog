@@ -20,7 +20,9 @@ const markupStyleTags = {
 /// Записывает дерево узлов строкой разметки модуля.
 ///
 /// В тексте и значениях атрибутов `&`, `<`, `>` и `"` записываются
-/// сущностями; `parseMarkup` читает запись обратно в то же дерево.
+/// сущностями; `parseMarkup` читает запись обратно в то же дерево. Узел
+/// `GlossedText` с пустым переводом или с чем-то кроме слов и текста внутри —
+/// [ArgumentError]: читатель вернул бы другое дерево.
 String writeMarkup(List<MarkupNode> nodes) {
   final out = StringBuffer();
   _write(nodes, out);
@@ -48,6 +50,13 @@ void _write(List<MarkupNode> nodes, StringBuffer out) {
         out.write('>');
         _write(children, out);
         out.write('</w>');
+      case GlossedText(:final children, :final gloss):
+        if (gloss.trim().isEmpty || !_onlyWords(children)) {
+          throw ArgumentError.value(node, 'nodes', 'Not a word with a gloss');
+        }
+        out.write('<g t="${_escapeAttribute(gloss)}">');
+        _write(children, out);
+        out.write('</g>');
       case CrossrefLink(:final target, :final children):
         if (target == null) {
           _write(children, out);
@@ -88,6 +97,15 @@ void _write(List<MarkupNode> nodes, StringBuffer out) {
     }
   }
 }
+
+// Внутри `<g>` — только слова и текст.
+bool _onlyWords(List<MarkupNode> nodes) => nodes.every(
+  (node) => switch (node) {
+    TextRun() => true,
+    TaggedWord(:final children) => _onlyWords(children),
+    _ => false,
+  },
+);
 
 // Атрибут отступа: пусто у нуля.
 String _indent(int indent) {

@@ -1,0 +1,183 @@
+{
+  "id": "vinokurov-hbo",
+  "abbreviation": "Винокуров евр.",
+  "name": "Подстрочный перевод Ветхого Завета с еврейского (масоретский текст)",
+  "citation": "подстрочный пер. А. В. Винокурова с еврейского",
+  "description": "Под каждым словом еврейского текста — его перевод. Текст — Ленинградский кодекс по данным TAHOT (STEPBible.org, CC BY 4.0), оттуда же номера Стронга.\nАвтор запрещает обучать модели ИИ на этом переводе и оценивать их по нему: https://www.bible.in.ua/underl/SUPP/use.htm\nГлавы и стихи пронумерованы, как в английской Библии.\nИсточник: https://www.bible.in.ua/underl/",
+  "language": "ru",
+  "languageName": "Русский",
+  "languageNameEnglish": "Russian",
+  "script": "Hebr",
+  "direction": "rtl",
+  "license": "CC-BY-NC-4.0",
+  "copyright": "(c) Алексей Вячеславович Винокуров, www.bible.in.ua. CC BY-NC 4.0",
+  "sourceUrl": "https://www.bible.in.ua/underl/",
+  "archiveUrl": "https://www.bible.in.ua/underl/modules/mybible/VinH-ru%2B.zip",
+  "interlinear": true,
+  "strongPrefix": "H",
+  "counts": {
+    "headings": 2373,
+    "parts": 0,
+    "footnotes": 0,
+    "strong": 298816,
+    "glosses": 304872
+  },
+  "books": {
+    "GEN": {
+      "scheme": "eng",
+      "letters": 78172
+    },
+    "EXO": {
+      "scheme": "eng",
+      "letters": 63703
+    },
+    "LEV": {
+      "scheme": "eng",
+      "letters": 44901
+    },
+    "NUM": {
+      "scheme": "eng",
+      "letters": 63711
+    },
+    "DEU": {
+      "scheme": "eng",
+      "letters": 55116
+    },
+    "JOS": {
+      "scheme": "eng",
+      "letters": 39896
+    },
+    "JDG": {
+      "scheme": "eng",
+      "letters": 39108
+    },
+    "RUT": {
+      "scheme": "eng",
+      "letters": 4953
+    },
+    "1SA": {
+      "scheme": "eng",
+      "letters": 51779
+    },
+    "2SA": {
+      "scheme": "eng",
+      "letters": 42406
+    },
+    "1KI": {
+      "scheme": "eng",
+      "letters": 50733
+    },
+    "2KI": {
+      "scheme": "eng",
+      "letters": 47935
+    },
+    "1CH": {
+      "scheme": "eng",
+      "letters": 44933
+    },
+    "2CH": {
+      "scheme": "eng",
+      "letters": 55082
+    },
+    "EZR": {
+      "scheme": "eng",
+      "letters": 15897
+    },
+    "NEH": {
+      "scheme": "eng",
+      "letters": 22666
+    },
+    "EST": {
+      "scheme": "eng",
+      "letters": 12156
+    },
+    "JOB": {
+      "scheme": "eng",
+      "letters": 31930
+    },
+    "PSA": {
+      "scheme": "eng",
+      "letters": 78869
+    },
+    "PRO": {
+      "scheme": "eng",
+      "letters": 26559
+    },
+    "ECC": {
+      "scheme": "eng",
+      "letters": 10973
+    },
+    "SNG": {
+      "scheme": "eng",
+      "letters": 5171
+    },
+    "ISA": {
+      "scheme": "eng",
+      "letters": 67101
+    },
+    "JER": {
+      "scheme": "eng",
+      "letters": 85218
+    },
+    "LAM": {
+      "scheme": "eng",
+      "letters": 6081
+    },
+    "EZK": {
+      "scheme": "eng",
+      "letters": 74734
+    },
+    "DAN": {
+      "scheme": "eng",
+      "letters": 24276
+    },
+    "HOS": {
+      "scheme": "eng",
+      "letters": 9403
+    },
+    "JOL": {
+      "scheme": "eng",
+      "letters": 3878
+    },
+    "AMO": {
+      "scheme": "eng",
+      "letters": 8065
+    },
+    "OBA": {
+      "scheme": "eng",
+      "letters": 1120
+    },
+    "JON": {
+      "scheme": "eng",
+      "letters": 2703
+    },
+    "MIC": {
+      "scheme": "eng",
+      "letters": 5583
+    },
+    "NAM": {
+      "scheme": "eng",
+      "letters": 2253
+    },
+    "HAB": {
+      "scheme": "eng",
+      "letters": 2608
+    },
+    "ZEP": {
+      "scheme": "eng",
+      "letters": 3002
+    },
+    "HAG": {
+      "scheme": "eng",
+      "letters": 2344
+    },
+    "ZEC": {
+      "scheme": "eng",
+      "letters": 12467
+    },
+    "MAL": {
+      "scheme": "eng",
+      "letters": 3457
+    }
+  }
+}

@@ -163,7 +163,7 @@ void main() {
     expect(module.sha256, sha256.convert(bytes).toString());
     expect(module.url, '$_release/build-2026-11-01/bbb-2026-09-01.hb');
     expect(module.version, '2026-09-01');
-    expect(module.moduleFormat, formatVersion);
+    expect(module.moduleFormat, baseFormatVersion);
 
     final source = result.lock.entries['bbb']!;
     expect(result.lock.entries.keys, unorderedEquals(['aaa', 'bbb']));

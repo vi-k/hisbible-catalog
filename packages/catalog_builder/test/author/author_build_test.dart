@@ -137,6 +137,50 @@ void main() {
       (book, chapter, verse, (book, chapter, verse) == place ? text : old),
   ];
 
+  test('line breaks around a verse, a footnote and a heading go away', () {
+    build(
+      authorZip(
+        verses: verses((10, 2, 1), '${defaultVerses[3].$4}\r'),
+        notes: [defaultNotes.first, (10, 1, 2, '[1]', '\n«а» — или: «б»\r\n')],
+        stories: const [(10, 1, 1, 'Начало\r'), (341, 1, 1, 'Царь')],
+      ),
+    );
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(
+      plainText(parseMarkup(bible.chapter(10, 2).single.text)),
+      'Это — конец, глава вторая.',
+    );
+    expect(bible.footnotes(10, 1).last.text, '«а» — или: «б»');
+    expect(bible.headings(10, 1).first.text, 'Начало');
+  });
+
+  test('a next line before a verse does not move its marks', () {
+    final outcome = build(
+      authorZip(verses: verses((10, 1, 1), '\u0085${defaultVerses.first.$4}')),
+    );
+
+    expect(outcome.strong, 13);
+  });
+
+  test('line breaks around a heading inside a verse go away', () {
+    final text = defaultVerses[1].$4;
+    build(
+      authorZip(
+        verses: verses((
+          10,
+          1,
+          2,
+        ), text.replaceFirst('<h>О саде</h>', '<h>\nО саде\r</h>')),
+      ),
+    );
+
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(bible.headings(10, 1).last.text, 'О саде');
+  });
+
   final archives = <String, (List<int> Function(), String)>{
     'an archive that is not a zip': (() => [1, 2, 3], 'archive'),
     'an archive without footnotes': (
@@ -294,9 +338,34 @@ void main() {
       ),
       'GEN 1:2: footnote [1]: unknown markup',
     ),
+    'a line break inside a footnote': (
+      () =>
+          authorZip(notes: [defaultNotes.first, (10, 1, 2, '[1]', 'или\rили')]),
+      'GEN 1:2: footnote [1]: unknown markup',
+    ),
     'an empty heading': (
       () => authorZip(stories: const [(10, 1, 1, '')]),
       'GEN 1:1: heading: no text',
+    ),
+    'a line break inside a heading': (
+      () => authorZip(stories: const [(10, 1, 1, 'На\rчало')]),
+      'GEN 1:1: heading: unknown markup',
+    ),
+    'a line break inside a heading of a part': (
+      () => authorZip(
+        verses: verses((10, 1, 2), 'Дом. <h>О\rсаде</h>(2a) Сад<f>[1]</f>.'),
+      ),
+      'GEN 1:2a: heading: unknown markup',
+    ),
+    'a line separator inside a heading of a part': (
+      () => authorZip(
+        verses: verses((
+          10,
+          1,
+          2,
+        ), 'Дом. <h>О\u2028саде</h>(2a) Сад<f>[1]</f>.'),
+      ),
+      'GEN 1:2a: heading: unknown markup',
     ),
     'a heading over an empty verse': (
       () => authorZip(stories: const [(10, 1, 3, 'Пусто')]),
@@ -479,10 +548,47 @@ void main() {
     );
   });
 
+  test('a dash takes the numbers over a comma and a footnote', () {
+    for (final (text, markup) in const [
+      ('Это —<S>1510</S>,<S>1511</S> конец', '<w s="G1510 G1511">—</w>,'),
+      (
+        'Это —<f>[1]</f>,<S>1510</S><S>1511</S> конец',
+        '<w s="G1510 G1511">—</w><f id="3" c="1"/>,',
+      ),
+    ]) {
+      final note = text.contains('<f>');
+      final json = authorJson();
+      (json['counts']! as Map)['footnotes'] = note ? 3 : 2;
+      ((json['books']! as Map)['GEN'] as Map)['letters'] = 50;
+      build(
+        authorZip(
+          verses: [
+            for (final verse in defaultVerses)
+              if (verse.$2 == 2) (10, 2, 1, text) else verse,
+          ],
+          notes: [...defaultNotes, if (note) (10, 2, 1, '[1]', 'есть')],
+        ),
+        json: json,
+      );
+
+      final bible = BibleModule.open(out());
+      expect(bible.chapter(10, 2).single.text, 'Это $markup конец');
+      bible.close();
+    }
+  });
+
   // Порча записанного модуля: команда SQL и причина отказа.
   const damages = {
     'a lost word': (
       "UPDATE verses SET text = replace(text, ' глава', '')",
+      'GEN 2:1: the text differs',
+    ),
+    'a line break after a verse': (
+      'UPDATE verses SET text = text || char(13) WHERE chapter = 2',
+      'GEN 2:1: the text differs',
+    ),
+    'a line separator after a verse': (
+      'UPDATE verses SET text = text || char(8232) WHERE chapter = 2',
       'GEN 2:1: the text differs',
     ),
     'another Strong number': (
@@ -496,6 +602,19 @@ void main() {
     'a lost footnote mark': (
       '''UPDATE verses SET text = replace(text, '<f id="2" c="1"/>', '')''',
       'GEN 1:2a: footnote marks differ',
+    ),
+    'a footnote mark at another word': (
+      "UPDATE verses SET text = replace(replace(text, '<f id=\"1\" c=\"1\"/>', "
+          "''), 'зажгли</w>', 'зажгли</w><f id=\"1\" c=\"1\"/>')",
+      'GEN 1:1: footnote marks differ',
+    ),
+    'a Strong number of two words': (
+      '''UPDATE verses SET text = replace(text, 'а <w s="G4215">река', '<w s="G4215">а река')''',
+      'GEN 1:2c: Strong numbers differ',
+    ),
+    'a Strong number of a part of a word': (
+      '''UPDATE verses SET text = replace(text, '<w s="G4215">река', 'ре<w s="G4215">ка')''',
+      'GEN 1:2c: Strong numbers differ',
     ),
     'a cut footnote': (
       "UPDATE footnotes SET text = '«свет»' WHERE id = 1",
@@ -522,6 +641,11 @@ void main() {
           "FROM verses WHERE book = 'H341'",
       'H341 1: more in the module',
     ),
+    'a scheme of a chapter that nobody ordered': (
+      'CREATE TABLE chapter_schemes (book TEXT, chapter INTEGER, scheme TEXT); '
+          "INSERT INTO chapter_schemes VALUES ('GEN', 2, 'org')",
+      'GEN 2: scheme org is not in the settings',
+    ),
     'another scheme': (
       "UPDATE books SET scheme = 'org' WHERE code = 'GEN'",
       'GEN: scheme rsc is not in the module',
@@ -546,4 +670,262 @@ void main() {
       );
     });
   }
+
+  group('interlinear', () {
+    AuthorOutcome build({
+      List<AuthorVerse> verses = interlinearVerses,
+      Map<String, Object?>? json,
+    }) {
+      final settings = source(json ?? interlinearJson());
+
+      return buildAuthor(
+        settings,
+        AuthorArchive.read(
+          interlinearZip(verses: verses),
+          strongPrefix: settings.strongPrefix,
+          interlinear: settings.interlinear,
+        ),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+    }
+
+    test('words keep their translations and only the NT its numbers', () {
+      final outcome = build();
+
+      expect(outcome.glosses, 5);
+      expect(outcome.strong, 2);
+      expect(outcome.parts, 1);
+      expect(outcome.letters, {'GEN': 19, 'MAT': 10});
+      expect(outcome.summary, contains('glosses 5'));
+      expect(readModuleFormat(out()), formatVersion);
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(bible.meta.script, 'Grek');
+      expect(bible.meta.extraScripts, ['Ethi']);
+      expect(
+        [for (final verse in bible.chapter(10, 1)) (verse.label, verse.text)],
+        [
+          ('1', '<g t="дом">ὁ οἶκος</g> <g t="велик">μέγας,</g>'),
+          ('2', '<g t="сад">κῆπος</g>'),
+          ('2a', '<g t="мир">ሰላም</g>'),
+        ],
+      );
+      expect(
+        bible.chapter(470, 1).single.text,
+        '<g t="река"><w s="G4215">ποταμὸς</w></g> <w s="G5602">ὧδε</w>',
+      );
+    });
+
+    test('a text without footnotes is refused elsewhere', () {
+      expect(
+        () => AuthorArchive.read(interlinearZip()),
+        refuses(contains('must have a .SQLite3 and a .commentaries')),
+      );
+    });
+
+    test('the prefix of the archive is the one of the settings', () {
+      final none = {...defaultInfo}..remove('strong_numbers_prefix');
+      AuthorArchive read(Map<String, String> info, String prefix) =>
+          AuthorArchive.read(
+            interlinearZip(info: info),
+            strongPrefix: prefix,
+            interlinear: true,
+          );
+
+      expect(read(none, 'H').verses, hasLength(4));
+      expect(
+        () => read(none, 'G'),
+        refuses('strong_numbers_prefix is null, not G'),
+      );
+      expect(
+        () => read(defaultInfo, 'H'),
+        refuses('strong_numbers_prefix is G, not H'),
+      );
+    });
+
+    List<AuthorVerse> first(String text) => [
+      (10, 1, 1, text),
+      ...interlinearVerses.skip(1),
+    ];
+
+    test('refuses letters of a script the settings do not name', () {
+      expect(
+        () => build(verses: first('ὁ οἶκος <n>дом</n> house, <n>велик</n>')),
+        refuses(contains('GEN 1:1: letters of Latn')),
+      );
+      expect(
+        () => build(verses: first('ὁ οἶκος <n>dом</n> μέγας, <n>велик</n>')),
+        refuses(contains('GEN 1:1: letters of Latn')),
+      );
+      expectNoFiles();
+    });
+
+    test('refuses an extra script the text does not have', () {
+      final json = interlinearJson()..['extraScripts'] = ['Ethi', 'Copt'];
+
+      expect(
+        () => build(json: json),
+        refuses('extraScripts: no letters of Copt in the text'),
+      );
+    });
+
+    test('refuses a text that lost its translations', () {
+      expect(
+        () => build(verses: first('ὁ οἶκος μέγας, <n>велик</n>')),
+        refuses('4 glosses in the translation, 5 before'),
+      );
+    });
+
+    // Порча записанного подстрочника: команды SQL и причина отказа.
+    const damages = {
+      'another translation': (
+        "UPDATE verses SET text = replace(text, 'сад', 'дом')",
+        'GEN 1:2: translations of words differ',
+      ),
+      'a translation under other words': (
+        '''UPDATE verses SET text = replace(text, ' οἶκος</g> <g t="велик">', '</g> <g t="велик">οἶκος ')''',
+        'GEN 1:1: translations of words differ',
+      ),
+      'a Strong number of another word': (
+        '''UPDATE verses SET text = '<g t="река"><w s="G4215 G5602">ποταμὸς</w></g> ὧδε' WHERE book = 'MAT\'''',
+        'MAT 1:1: Strong numbers differ',
+      ),
+      'the format of a plain text': (
+        'PRAGMA user_version = 2',
+        'format 2 in the module, not 3',
+      ),
+    };
+    for (final MapEntry(key: name, value: (sql, reason)) in damages.entries) {
+      test('the check of the written module sees $name', () {
+        build();
+        sqlite3.open(out())
+          ..execute(sql)
+          ..close();
+
+        expect(
+          () => checkAuthorModule(
+            source(interlinearJson()),
+            AuthorArchive.read(interlinearZip(), interlinear: true),
+            out(),
+          ),
+          refuses(reason),
+        );
+      });
+    }
+
+    test('line breaks around a translation go away', () {
+      build(verses: first('ὁ οἶκος <n>\nдом (1а)\r</n> μέγας, <n>велик</n>\r'));
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).first.text,
+        '<g t="дом (1а)">ὁ οἶκος</g> <g t="велик">μέγας,</g>',
+      );
+    });
+
+    test('a label inside a translation is text', () {
+      build(verses: first('ὁ οἶκος <n>дом (1а)</n> μέγας, <n>велик</n>'));
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).first.text,
+        '<g t="дом (1а)">ὁ οἶκος</g> <g t="велик">μέγας,</g>',
+      );
+    });
+
+    test('notes stand at the words of the archive', () {
+      final json = interlinearJson();
+      (json['counts']! as Map)['footnotes'] = 3;
+      final settings = source(json);
+      buildAuthor(
+        settings,
+        AuthorArchive.read(
+          authorZip(
+            verses: first(
+              'ὁ <f>[1]</f> οἶκος <n>дом</n> <f>[2]</f> μέγας, <n>велик</n> '
+              '<f>[3]</f>',
+            ),
+            notes: const [
+              (10, 1, 1, '[1]', 'раз'),
+              (10, 1, 1, '[2]', 'два'),
+              (10, 1, 1, '[3]', 'три'),
+            ],
+            stories: const [(10, 1, 1, 'Начало')],
+            books: const [(10, 'Быт', 'Бытие', 10), (470, 'Мф', 'Матфей', 470)],
+          ),
+          interlinear: true,
+        ),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).first.text,
+        '<g t="дом">ὁ οἶκος</g><f id="1" c="1"/><f id="2" c="2"/> '
+        '<g t="велик">μέγας,</g><f id="3" c="3"/>',
+      );
+    });
+
+    test('Hebrew words get Hebrew numbers', () {
+      final json = interlinearJson()
+        ..['script'] = 'Hebr'
+        ..['direction'] = 'rtl'
+        ..['strongPrefix'] = 'H'
+        ..['strongBooks'] = 'all'
+        ..remove('extraScripts')
+        ..['counts'] = {
+          'headings': 1,
+          'parts': 0,
+          'footnotes': 0,
+          'strong': 2,
+          'glosses': 2,
+        }
+        ..['books'] = {
+          'GEN': {'scheme': 'org', 'letters': 5},
+        };
+      final settings = source(json);
+      buildAuthor(
+        settings,
+        AuthorArchive.read(
+          authorZip(
+            verses: const [
+              (
+                10,
+                1,
+                1,
+                'כָּל־<S>3605</S><n>весь</n>בַּיִת׃<S>1004</S><n>дом</n>',
+              ),
+            ],
+            notes: const [],
+            stories: const [(10, 1, 1, 'Начало')],
+            books: const [(10, 'Быт', 'Бытие', 10)],
+            info: {...defaultInfo, 'strong_numbers_prefix': 'H'},
+            without: const {'LXX.commentaries.SQLite3'},
+          ),
+          strongPrefix: settings.strongPrefix,
+          interlinear: true,
+        ),
+        out(),
+        version: '2026-12-24',
+        now: now,
+      );
+
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+      expect(
+        bible.chapter(10, 1).single.text,
+        // Пробела между группами нет и в архиве.
+        // ignore: missing_whitespace_between_adjacent_strings
+        '<g t="весь"><w s="H3605">כָּל</w>־</g>'
+        '<g t="дом"><w s="H1004">בַּיִת</w>׃</g>',
+      );
+    });
+  });
 }

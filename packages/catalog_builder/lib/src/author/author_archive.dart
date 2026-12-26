@@ -33,21 +33,36 @@ final class AuthorArchive {
   });
 
   /// Читает архив [zip]: ровно два файла — `*.SQLite3` с текстом
-  /// и `*.commentaries.SQLite3` со сносками.
+  /// и `*.commentaries.SQLite3` со сносками; у подстрочника ([interlinear])
+  /// второго может не быть.
+  ///
+  /// Номера Стронга в модуле — [strongPrefix]: `G` или `H`. Другая приставка
+  /// в самом модуле — [FormatException]; без приставки MyBible считает
+  /// номера Ветхого Завета еврейскими, поэтому такой модуль годен для `H`.
   ///
   /// Лишний или повторённый файл, чужая контрольная сумма, нет таблицы,
   /// представление вместо таблицы, значение другого типа, повтор стиха, нет
   /// даты в `history_of_changes` — [FormatException]. Файлы распаковываются
   /// во временную папку и удаляются.
-  factory AuthorArchive.read(List<int> zip) {
-    final (:text, :footnotes) = _unpack(zip);
+  factory AuthorArchive.read(
+    List<int> zip, {
+    String strongPrefix = 'G',
+    bool interlinear = false,
+  }) {
+    final (:text, :footnotes) = _unpack(zip, interlinear: interlinear);
     final dir = Directory.systemTemp.createTempSync('catalog_author');
     try {
       final verses = File(p.join(dir.path, 'text'))..writeAsBytesSync(text);
-      final notes = File(p.join(dir.path, 'notes'))
-        ..writeAsBytesSync(footnotes);
+      final notes = footnotes == null
+          ? null
+          : (File(p.join(dir.path, 'notes'))..writeAsBytesSync(footnotes));
 
-      return _read(crypto.sha256.convert(zip).toString(), verses, notes);
+      return _read(
+        crypto.sha256.convert(zip).toString(),
+        verses,
+        notes,
+        strongPrefix,
+      );
     } on SqliteException catch (e) {
       throw FormatException('the archive does not read: ${e.message}');
     } finally {
@@ -80,7 +95,10 @@ final class AuthorArchive {
   final String? chapterWordPsalms;
 }
 
-({List<int> text, List<int> footnotes}) _unpack(List<int> zip) {
+({List<int> text, List<int>? footnotes}) _unpack(
+  List<int> zip, {
+  required bool interlinear,
+}) {
   final decoder = ZipDecoder();
   final Archive archive;
   try {
@@ -106,7 +124,8 @@ final class AuthorArchive {
     for (final file in files)
       if (file.name.endsWith('.SQLite3') && !footnotes.contains(file)) file,
   ];
-  if (names.length != 2 || footnotes.length != 1 || text.length != 1) {
+  final whole = names.length == 2 && footnotes.length == 1 && text.length == 1;
+  if (!whole && !(interlinear && names.length == 1 && text.length == 1)) {
     throw FormatException(
       'the archive must have a .SQLite3 and a .commentaries.SQLite3, '
       'it has: ${names.join(', ')}',
@@ -119,20 +138,26 @@ final class AuthorArchive {
 
   return (
     text: zipFileContent(text.single),
-    footnotes: zipFileContent(footnotes.single),
+    footnotes: whole ? zipFileContent(footnotes.single) : null,
   );
 }
 
-AuthorArchive _read(String sha256, File text, File notes) {
+AuthorArchive _read(
+  String sha256,
+  File text,
+  File? notes,
+  String strongPrefix,
+) {
   final db = _open(text, const ['info', 'books', 'verses', 'stories']);
   try {
     final info = {
       for (final row in db.select('SELECT name, value FROM info'))
         _text(row, 'name'): _text(row, 'value'),
     };
-    if (info['strong_numbers_prefix'] != 'G') {
+    final prefix = info['strong_numbers_prefix'];
+    if (prefix != strongPrefix && !(prefix == null && strongPrefix == 'H')) {
       throw FormatException(
-        'strong_numbers_prefix is ${info['strong_numbers_prefix']}, not G',
+        'strong_numbers_prefix is $prefix, not $strongPrefix',
       );
     }
     final verses = <AuthorPlace, String>{};
@@ -172,7 +197,7 @@ AuthorArchive _read(String sha256, File text, File notes) {
       ],
       verses: verses,
       headings: headings,
-      footnotes: _readFootnotes(notes),
+      footnotes: notes == null ? const {} : _readFootnotes(notes),
       chapterWord: info['chapter_string'],
       chapterWordPsalms: info['chapter_string_ps'],
     );

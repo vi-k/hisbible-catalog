@@ -1,5 +1,4 @@
 import 'package:hisbible_format/hisbible_format.dart';
-import 'package:hisbible_format/src/versification/corrections_vrs.dart';
 import 'package:test/test.dart';
 
 final vs = Versification.standard;
@@ -8,8 +7,17 @@ VerseRef r(String code, int chapter, int verse) =>
     VerseRef(BookCatalog.bySilCode(code)!.number, chapter, verse);
 
 VerseRef open(VerseRef ref, VerseScheme from, VerseScheme to) =>
-    vs.between(ref, from, to) ??
-    vs.fromCanonical(vs.toCanonical(ref, from), to);
+    vs.between(ref, from, to) ?? _sameNumber(ref, from, to);
+
+// Как в приложении: тот же номер, если он ведёт в то же место канона.
+VerseRef _sameNumber(VerseRef ref, VerseScheme from, VerseScheme to) {
+  final canonical = vs.toCanonical(ref, from);
+  final last = vs.lastVerses(to, ref.book)[ref.chapter] ?? 0;
+
+  return ref.verse <= last && vs.toCanonical(ref, to) == canonical
+      ? ref
+      : vs.fromCanonical(canonical, to);
+}
 
 void main() {
   test('1 Esdras of OpenVertaling opens the same verse of the Synodal', () {
@@ -28,13 +36,15 @@ void main() {
       expect(open(ref, VerseScheme.dutch, VerseScheme.rso), ref);
       expect(open(ref, VerseScheme.rso, VerseScheme.dutch), ref);
     }
-    // 1:18 и 2:7 OpenVertaling вмещают и предыдущий стих Синодального.
+    // 1:18 и 2:7 OpenVertaling начинаются с конца предыдущего стиха, а почти
+    // весь их текст — под тем же номером.
     for (final (chapter, verse) in const [(1, 18), (2, 7)]) {
       final ref = r('1ES', chapter, verse);
+      expect(open(ref, VerseScheme.dutch, VerseScheme.rso), ref);
       expect(open(ref, VerseScheme.rso, VerseScheme.dutch), ref);
       expect(
-        open(ref, VerseScheme.dutch, VerseScheme.rso),
-        r('1ES', chapter, verse - 1),
+        vs.versesIn(ref, VerseScheme.dutch, VerseScheme.rso),
+        contains(r('1ES', chapter, verse - 1)),
       );
     }
   });
@@ -74,10 +84,9 @@ void main() {
     }
   });
 
-  // Свой перечень, а не сам [placesByText]: пропажу строки или другое место
-  // видно только рядом с ним.
+  // Места, прочитанные по текстам изданий, — какой бы дорогой к ним ни шли:
+  // поимённой строкой, таблицей или каноном.
   test('every place named by the text is where the text is', () {
-    var count = 0;
     for (final line in _named.trim().split('\n')) {
       final [from, to, book, ...places] = line.split(RegExp(',? '));
       final a = VerseScheme.values.byName(from);
@@ -86,14 +95,12 @@ void main() {
         final [verse, place] = pair.split('=');
         final there = place.contains('/') ? place : '$book/$place';
         expect(
-          vs.between(_at('$book/$verse'), a, b),
+          open(_at('$book/$verse'), a, b),
           _at(there),
           reason: '$from $to $book $pair',
         );
-        count++;
       }
     }
-    expect(count, placesByText.values.fold(0, (n, m) => n + m.length));
   });
 
   test('Jeremiah 25:13 opens the verse of the Septuagint with its text', () {
@@ -148,6 +155,17 @@ void main() {
         isNull,
       );
     }
+    // Канон привёл бы 2 Пар 36:29 и 37:6 к стиху 6, а их текст — в седьмом.
+    for (final (chapter, verse) in const [(36, 29), (37, 6)]) {
+      expect(
+        vs.between(
+          r('2CH', chapter, verse),
+          VerseScheme.rso,
+          VerseScheme.dutch,
+        ),
+        r('MAN', 1, 7),
+      );
+    }
   });
 }
 
@@ -169,13 +187,13 @@ dutch vul TOB 1:6=1:6, 1:16=1:16, 2:15=2:22, 5:6=5:6, 5:24=5:21, 6:20=6:19
 dutch vul TOB 10:10=10:9, 13:18=13:21
 vul dutch 1MA 1:22=1:22, 1:52=1:53, 1:54=1:55
 vul dutch BAR 6:11=6:11, 6:12=6:12
-vul dutch JDT 7:6=7:7, 9:14=9:12, 9:17=9:16, 11:11=11:10, 13:7=13:8
-vul dutch SIR 1:19=1:12, 1:22=1:18, 1:23=1:17, 13:9=13:10, 24:3=24:1
+vul dutch JDT 7:6=7:7, 9:14=9:12, 9:17=9:16, 11:11=11:10, 13:7=13:6
+vul dutch SIR 1:19=1:12, 1:22=1:18, 1:23=1:17, 13:9=13:9, 24:3=24:1
 vul dutch SIR 24:15=24:11, 31:23=31:22, 31:24=31:21, 31:33=31:31, 34:19=34:17
 vul dutch SIR 38:29=38:31, 38:30=38:32, 39:22=39:21, 44:12=44:12, 47:28=47:26
 vul dutch SIR 50:7=50:7, 51:8=51:8
 vul dutch TOB 1:6=1:6, 1:16=1:16, 1:18=1:17, 5:15=5:9, 5:19=5:16, 5:21=5:24
-vul dutch TOB 10:13=10:12, 11:17=11:15, 13:7=13:6, 13:8=13:7, 13:21=13:18
+vul dutch TOB 10:13=10:12, 11:17=11:12, 13:7=13:6, 13:8=13:7, 13:21=13:18
 dutch rso 2ES 9:16=9:16
 dutch rso SIR 13:17=13:18, 38:31=38:29, 47:27=47:29
 dutch rso TOB 11:15=11:14
@@ -184,9 +202,8 @@ rso dutch 2CH 36:29=MAN/1:7, 37:6=MAN/1:7
 rso dutch 2ES 9:16=9:16
 rso dutch SIR 3:19=3:21, 17:8=17:8, 28:25=28:25, 37:13=37:12, 38:30=38:32
 rso dutch SIR 39:19=39:19, 45:13=45:13, 47:28=47:26
-rso dutch TOB 1:14=1:16, 5:5=5:7
+rso dutch TOB 1:14=1:15, 5:5=5:7
 rsc dutch 2CH 36:29=MAN/1:7
-rsc dutch MAN 1:6=1:7
 dutch greek SIR 20:21=20:20, 22:22=22:16
 dutch greek TOB 10:9=10:7
 dutch greekalt TOB 6:22=6:18, 10:9=10:7
@@ -201,36 +218,41 @@ vul greek SIR 22:23=22:16
 greekalt rso SIR 41:20=41:24, 41:25=41:28
 greekalt vul JDT 4:11=4:12, 4:12=4:13, 4:13=4:14
 greekalt vul SIR 35:19=35:18
-greekalt vul TOB 10:12=10:12
+greekalt vul TOB 10:12=10:13
 rso eng 1ES 4:14=4:14
 rso eng TOB 8:10=8:10
 rso vul SIR 31:22=31:24, 31:23=31:23, 36:2=36:2
 vul rso SIR 31:23=31:23, 31:24=31:22, 36:2=36:2
-lxx dutch SIR 17:9=17:8, 41:20=41:24, 43:18=43:19
+lxx dutch SIR 43:18=43:19
 lxx dutch TOB 6:19=6:23
-eng dutch SIR 3:22=3:24, 38:28=38:31
-org dutch SIR 3:22=3:24, 38:28=38:31, 43:18=43:19
-greekalt dutch SIR 41:14=41:18, 41:20=41:24
+eng dutch SIR 3:22=3:23, 38:28=38:31
+org dutch SIR 3:22=3:23, 38:28=38:31, 43:18=43:19
+greekalt dutch SIR 41:14=41:17, 41:20=41:24
 greekalt dutch TOB 6:19=6:23
-dutch lxx SIR 17:8=17:9, 23:20=23:17
+dutch lxx SIR 23:20=23:17
 dutch lxx TOB 6:22=6:18
 dutch org SIR 23:20=23:17
 greek eng SIR 10:20=10:20
-lxx greek SIR 10:20=10:20, 17:9=17:8, 20:21=20:20, 29:17=29:17
+lxx greek SIR 10:20=10:20, 17:9=17:8, 20:21=20:20, 29:17=29:16
 eng greek SIR 10:20=10:20
 greek lxx JER 25:13=25:13
-greek lxx SIR 17:8=17:9
-greekalt org SIR 29:22=29:14
-greekalt greek SIR 29:22=29:14
+greek lxx SIR 17:8=17:10
 vul greekalt BAR 6:14=6:15
 vul greekalt DAN 14:42=14:42
 vul greekalt JDT 4:11=4:10, 4:12=4:11, 4:13=4:12, 4:14=4:13
-greek dutch SIR 36:16=36:13
-greek greekalt SIR 36:16=36:13
 rso eng SIR 23:23=23:17, 43:20=43:18
 eng rso SIR 23:17=23:23, 43:18=43:20
 org vul SIR 23:17=23:22, 43:18=43:19
 vul org SIR 23:22=23:17, 23:23=23:17, 43:18=43:17, 43:19=43:18
 lxx vul SIR 23:17=23:22, 43:18=43:19
 vul lxx SIR 23:22=23:17, 23:23=23:17, 43:18=43:17, 43:19=43:18
+eng dutch BAR 3:35=3:36, 3:36=3:37, 3:37=3:37
+org dutch BAR 3:37=3:37, 3:38=3:37
+dutch eng BAR 3:35=3:34, 3:36=3:35, 3:37=3:36
+rso dutch WIS 12:28=12:27
+rso dutch 3MA 5:35=5:35, 5:36=5:35
+eng dutch 3MA 5:20=5:12, 5:51=5:35
+org dutch SIR 20:2=20:1, 20:3=20:1, 20:4=20:2
+dutch rso SIR 20:7=20:2
+rso eng 1ES 4:13=4:13
 ''';

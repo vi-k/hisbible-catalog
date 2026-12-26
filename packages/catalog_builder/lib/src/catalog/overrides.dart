@@ -9,14 +9,16 @@ final class Overrides {
     this.abbreviations = const {},
     this.exclude = const {},
     this.schemes = const {},
+    this.copyrights = const {},
   });
 
   /// Читает `{"abbreviations": {"<id>": "<аббревиатура>"}, "exclude":
-  /// ["<id>"], "schemes": {"<id>": {"<код книги>": "<схема>"}}}`; все ключи
-  /// необязательны. Код книги — код SIL (`TOB`), схема — имя
-  /// [VerseScheme] (`org`).
+  /// ["<id>"], "schemes": {"<id>": {"<код книги>": "<схема>"}}, "copyrights":
+  /// {"<id>": "<строка о правах>"}}`; все ключи необязательны. Код книги — код
+  /// SIL (`TOB`), схема — имя [VerseScheme] (`org`).
   ///
-  /// Не JSON, другая форма, неизвестный код книги или схема —
+  /// Не JSON, другая форма, неизвестный код книги или схема, пустая строка
+  /// о правах —
   /// [FormatException].
   factory Overrides.parse(String json) {
     final root = jsonDecode(json);
@@ -26,6 +28,7 @@ final class Overrides {
     final abbreviations = root['abbreviations'] ?? const <String, Object?>{};
     final exclude = root['exclude'] ?? const <Object?>[];
     final schemes = root['schemes'] ?? const <String, Object?>{};
+    final copyrights = root['copyrights'] ?? const <String, Object?>{};
     if (abbreviations is! Map<String, Object?> ||
         abbreviations.values.any((value) => value is! String)) {
       throw const FormatException(
@@ -41,6 +44,14 @@ final class Overrides {
     if (schemes is! Map<String, Object?>) {
       throw const FormatException('overrides.json: schemes is not a map');
     }
+    if (copyrights is! Map<String, Object?> ||
+        copyrights.values.any(
+          (value) => value is! String || value.trim().isEmpty,
+        )) {
+      throw const FormatException(
+        'overrides.json: copyrights is not a map of non-empty strings',
+      );
+    }
 
     return Overrides(
       abbreviations: Map.unmodifiable(abbreviations.cast<String, String>()),
@@ -49,6 +60,7 @@ final class Overrides {
         for (final MapEntry(key: id, value: books) in schemes.entries)
           id: _bookSchemes(id, books),
       }),
+      copyrights: Map.unmodifiable(copyrights.cast<String, String>()),
     );
   }
 
@@ -82,4 +94,9 @@ final class Overrides {
   /// Схема нумерации книг, заданная руками: id перевода → номер книги →
   /// схема. Она побеждает схему, которую сборка распознала по длинам глав.
   final Map<String, Map<int, VerseScheme>> schemes;
+
+  /// Строка о правах вместо той, что даёт eBible.org: id перевода → строка.
+  /// Лицензия от неё не зависит: её по-прежнему решают `copr.htm` и строка
+  /// eBible.org.
+  final Map<String, String> copyrights;
 }

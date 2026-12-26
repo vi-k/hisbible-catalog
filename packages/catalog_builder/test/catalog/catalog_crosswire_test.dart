@@ -106,7 +106,7 @@ void main() {
     expect(module.sha256, sha256.convert(bytes).toString());
     expect(module.url, '$_release/build-2026-11-01/$id-2021-10-19.hb');
     expect(module.version, '2021-10-19');
-    expect(module.moduleFormat, formatVersion);
+    expect(module.moduleFormat, baseFormatVersion);
 
     expect(publisher.files('sources-2026-11-01'), ['$id-2021-10-19.zip']);
     expect(publisher.prerelease, {'sources-2026-11-01'});

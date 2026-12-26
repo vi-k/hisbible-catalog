@@ -10,7 +10,8 @@ export 'src/markup/plain_text.dart';
 export 'src/module/bible_module.dart';
 export 'src/module/commentary_module.dart';
 export 'src/module/crossref_module.dart';
-export 'src/module/module_check.dart' show checkModuleFile, readModuleMeta;
+export 'src/module/module_check.dart'
+    show checkModuleFile, readModuleFormat, readModuleMeta;
 export 'src/module/module_meta.dart';
 export 'src/module/module_version.dart';
 export 'src/module/module_writer.dart';
@@ -21,6 +22,7 @@ export 'src/module/schema.dart'
         HeadingKind,
         IntroKind,
         WritingDirection,
+        baseFormatVersion,
         formatApplicationId,
         formatVersion,
         maxChapterNumber,

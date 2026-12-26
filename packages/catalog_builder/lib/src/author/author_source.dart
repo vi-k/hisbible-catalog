@@ -33,6 +33,18 @@ final class AuthorBook {
   final int letters;
 }
 
+/// У каких книг модуля автора остаются номера Стронга.
+enum AuthorStrongBooks {
+  /// У всех.
+  all,
+
+  /// Только у Нового Завета.
+  nt,
+
+  /// Ни у одной.
+  none,
+}
+
 /// Настройки модуля автора: файл, который автор держит на своём сайте
 /// и сам обновляет, а каталог превращает в модуль.
 final class AuthorSource {
@@ -56,6 +68,10 @@ final class AuthorSource {
     required this.books,
     required this.settingsSha256,
     this.allowOlder,
+    this.interlinear = false,
+    this.strongPrefix = 'G',
+    this.strongBooks = AuthorStrongBooks.all,
+    this.extraScripts = const [],
   });
 
   /// Id модуля в каталоге.
@@ -114,6 +130,26 @@ final class AuthorSource {
   /// SHA-256 архива, который можно выпустить, хотя он старше выпущенного;
   /// `null` — такого нет.
   final String? allowOlder;
+
+  /// Подстрочник: за словами оригинала стоит их перевод (`<n>…</n>`).
+  final bool interlinear;
+
+  /// Чьи номера Стронга в модуле: `G` — греческие, `H` — еврейские.
+  final String strongPrefix;
+
+  /// У каких книг остаются номера Стронга.
+  final AuthorStrongBooks strongBooks;
+
+  /// Письменности букв стихов, кроме [script]: коды ISO 15924.
+  final List<String> extraScripts;
+
+  /// Остаются ли номера Стронга у книги [number].
+  bool keepsStrong(int number) => switch (strongBooks) {
+    AuthorStrongBooks.all => true,
+    AuthorStrongBooks.nt =>
+      BookCatalog.byNumber(number)?.testament == Testament.newTestament,
+    AuthorStrongBooks.none => false,
+  };
 }
 
 // Поля-строки файла настроек; нужны все.
@@ -134,6 +170,9 @@ const _textFields = {
   'archiveUrl',
 };
 
+// Код письменности ISO 15924.
+final _scriptCode = RegExp(r'^[A-Z][a-z]{3}$');
+
 // SHA-256 шестнадцатеричными строчными цифрами.
 final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 
@@ -144,13 +183,18 @@ final _chapterNumber = RegExp(r'^[1-9][0-9]*$');
 /// Стронга.
 const authorCountNames = {'headings', 'parts', 'footnotes', 'strong'};
 
+/// Ещё одно поле `counts` — у подстрочника: переводы слов.
+const authorGlossesCount = 'glosses';
+
 /// Читает настройки модуля автора из [file].
 ///
-/// Нужны все поля, кроме `allowOlder`; `id` — по имени файла, `archiveUrl` —
-/// адрес https. `counts` — объект с числами [authorCountNames]. `books` —
-/// объект: код книги → `scheme`, `letters`
-/// и необязательный `chapters` (номер главы → схема). Незнакомое поле,
-/// незнакомая или повторённая книга, незнакомая схема — [FormatException].
+/// Нужны все поля, кроме `allowOlder`, `interlinear`, `strongPrefix`,
+/// `strongBooks` и `extraScripts`; `id` — по имени файла, `archiveUrl` —
+/// адрес https. `counts` — объект с числами [authorCountNames],
+/// а у подстрочника ещё [authorGlossesCount]. `books` — объект: код книги →
+/// `scheme`, `letters` и необязательный `chapters` (номер главы → схема).
+/// Незнакомое поле, незнакомая или повторённая книга, незнакомая схема —
+/// [FormatException].
 AuthorSource readAuthorSource(File file) {
   final bytes = file.readAsBytesSync();
   Never fail(String problem) =>
@@ -173,6 +217,10 @@ AuthorSource readAuthorSource(File file) {
     'counts',
     'books',
     'allowOlder',
+    'interlinear',
+    'strongPrefix',
+    'strongBooks',
+    'extraScripts',
   });
   if (unknown.isNotEmpty) {
     fail('unknown fields: ${unknown.join(', ')}');
@@ -208,6 +256,20 @@ AuthorSource readAuthorSource(File file) {
       (allowOlder is! String || !_sha256.hasMatch(allowOlder))) {
     fail('allowOlder $allowOlder is not a sha256');
   }
+  final interlinear = json['interlinear'] ?? false;
+  if (interlinear is! bool) {
+    fail('interlinear $interlinear is not true or false');
+  }
+  final strongPrefix = json['strongPrefix'] ?? 'G';
+  if (strongPrefix != 'G' && strongPrefix != 'H') {
+    fail('strongPrefix $strongPrefix is not G or H');
+  }
+  final strongBooks = json['strongBooks'] ?? AuthorStrongBooks.all.name;
+  final extraScripts = json['extraScripts'] ?? const <Object?>[];
+  if (extraScripts is! List<Object?> ||
+      extraScripts.any((s) => s is! String || !_scriptCode.hasMatch(s))) {
+    fail('extraScripts $extraScripts is not a list of script codes');
+  }
 
   return AuthorSource(
     id: id,
@@ -224,28 +286,38 @@ AuthorSource readAuthorSource(File file) {
     copyright: field('copyright'),
     sourceUrl: field('sourceUrl'),
     archiveUrl: archiveUrl,
-    counts: _readCounts(json['counts'], fail),
+    counts: _readCounts(json['counts'], {
+      ...authorCountNames,
+      if (interlinear) authorGlossesCount,
+    }, fail),
     books: _readBooks(json['books'], text, fail),
     settingsSha256: crypto.sha256.convert(bytes).toString(),
     allowOlder: allowOlder as String?,
+    interlinear: interlinear,
+    strongPrefix: strongPrefix as String,
+    strongBooks:
+        AuthorStrongBooks.values.asNameMap()[strongBooks] ??
+        fail('strongBooks $strongBooks is not all, nt or none'),
+    extraScripts: List.unmodifiable(extraScripts.cast<String>()),
   );
 }
 
-// Числа из поля `counts` ([value]); о непонятном говорит [fail].
+// Числа [names] из поля `counts` ([value]); о непонятном говорит [fail].
 Map<String, int> _readCounts(
   Object? value,
+  Set<String> names,
   Never Function(String problem) fail,
 ) {
   if (value is! Map<String, Object?>) {
     fail('counts is not an object');
   }
-  final unknown = value.keys.toSet().difference(authorCountNames);
+  final unknown = value.keys.toSet().difference(names);
   if (unknown.isNotEmpty) {
     fail('counts: unknown fields: ${unknown.join(', ')}');
   }
 
   return Map.unmodifiable({
-    for (final name in authorCountNames)
+    for (final name in names)
       name: switch (value[name]) {
         final int count when count >= 0 => count,
         final other => fail('counts: $name $other is not a number'),

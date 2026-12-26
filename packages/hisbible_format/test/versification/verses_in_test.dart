@@ -95,6 +95,49 @@ void main() {
     expect(linked('DAN 3:52', rso, eng), containsAll(['S3Y 1:29', 'S3Y 1:30']));
   });
 
+  test('the Letter of Jeremiah has both addresses in schemes of the canon', () {
+    final letter = BookCatalog.numberOfCode('LJE')!;
+    final baruch = BookCatalog.numberOfCode('BAR')!;
+    List<VerseRef> links(int book, int verse, VerseScheme a, VerseScheme b) =>
+        vs.versesIn(VerseRef(book, book == baruch ? 6 : 1, verse), a, b);
+    // Послание у издания — глава Варуха или своя книга, а толкования
+    // в английском счёте хранят его то так, то этак.
+    for (final (scheme, books) in [
+      (VerseScheme.greek, [letter, baruch]),
+      (VerseScheme.greekalt, [letter, baruch]),
+      (VerseScheme.engalt, [baruch]),
+      (VerseScheme.engalt2, [letter, baruch]),
+      (VerseScheme.vul, [baruch]),
+    ]) {
+      for (var verse = 1; verse <= 72; verse++) {
+        for (final book in books) {
+          final found = links(book, verse, scheme, VerseScheme.eng);
+          final reason = '${scheme.name} $book $verse';
+          expect(found, isNotEmpty, reason: reason);
+          expect(
+            {
+              for (final ref in found)
+                if (ref.book == letter) ref.verse,
+            },
+            {
+              for (final ref in found)
+                if (ref.book == baruch) ref.verse,
+            },
+            reason: reason,
+          );
+          // И обратно: стих толкования с любым адресом ведёт сюда.
+          for (final ref in found) {
+            expect(
+              links(ref.book, ref.verse, VerseScheme.eng, scheme),
+              contains(VerseRef(book, book == baruch ? 6 : 1, verse)),
+              reason: '$reason ← ${ref.book}',
+            );
+          }
+        }
+      }
+    }
+  });
+
   test('an insertion shares its text only with the same insertion', () {
     // Сир 1:14 Синодального — по латинскому тексту, 1:13 его не вмещает.
     expect(linked('SIR 1:14', rso, org), isEmpty);
@@ -167,9 +210,10 @@ void main() {
     // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores», а «gloria
     // magna est sequi Dominum» — 23:38.
     expect(linked('SIR 23:28', eng, vul), ['SIR 23:38']);
-    // Файл `rsc` о Сирахе молчит, но места встречи нет и у него.
-    expect(linked('SIR 23:28', eng, rsc), isEmpty);
-    expect(linked('SIR 23:37', rso, rsc), isEmpty);
+    // Схема `rsc` этой главы — счёт Уиклифа, где стихов столько же, сколько
+    // у KJV.
+    expect(linked('SIR 23:28', eng, rsc), ['SIR 23:28']);
+    expect(linked('SIR 23:37', rso, rsc), ['SIR 23:28']);
     expect(linked('SIR 23:37', rso, vul), ['SIR 23:38']);
     expect(linked('SIR 23:28', vul, eng), isNot(contains('SIR 23:28')));
     expect(linked('SIR 23:37', rso, eng), ['SIR 23:28']);

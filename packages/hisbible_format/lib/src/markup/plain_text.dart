@@ -4,7 +4,8 @@ import 'package:hisbible_format/src/markup/markup_node.dart';
 ///
 /// Пробел ставится только между словами: в начале и в конце текста,
 /// а также рядом с другим пробелом его нет. Слово с номерами Стронга
-/// даёт свой текст.
+/// даёт свой текст, слово с переводом (`GlossedText`) — только оригинал;
+/// его перевод отдаёт [glossText].
 ///
 /// Номер части стиха по другой нумерации (`<va>`) пропускается, а с
 /// [verseParts] попадает в текст.
@@ -50,6 +51,7 @@ String plainText(List<MarkupNode> nodes, {bool verseParts = false}) {
         skipped = true;
       case StyledSpan(:final children) ||
           TaggedWord(:final children) ||
+          GlossedText(:final children) ||
           CrossrefLink(:final children):
         open.add(children.iterator);
       case LineBreak() || ParagraphBreak() || TableRow() || TableCell():
@@ -60,6 +62,42 @@ String plainText(List<MarkupNode> nodes, {bool verseParts = false}) {
   }
 
   return out.toString();
+}
+
+/// Переводы слов подстрочника [nodes] по порядку через пробел; `null` — слов
+/// с переводом нет.
+///
+/// Заголовок в тексте стиха (`<h>`) пропускается.
+String? glossText(List<MarkupNode> nodes) {
+  final glosses = <String>[];
+
+  final open = [nodes.iterator];
+  while (open.isNotEmpty) {
+    if (!open.last.moveNext()) {
+      open.removeLast();
+      continue;
+    }
+    final node = open.last.current;
+    switch (node) {
+      case GlossedText(:final gloss):
+        glosses.add(gloss);
+      case StyledSpan(style: MarkupStyle.heading):
+        break;
+      case StyledSpan(:final children) ||
+          TaggedWord(:final children) ||
+          CrossrefLink(:final children):
+        open.add(children.iterator);
+      case TextRun() ||
+          FootnoteRef() ||
+          LineBreak() ||
+          ParagraphBreak() ||
+          TableRow() ||
+          TableCell():
+        break;
+    }
+  }
+
+  return glosses.isEmpty ? null : glosses.join(' ');
 }
 
 bool _isSpace(String char) => char.trim().isEmpty;
