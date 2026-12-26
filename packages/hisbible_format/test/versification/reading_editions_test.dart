@@ -167,10 +167,15 @@ void main() {
       expect(read('$ends, EST 15:16'), isEmpty);
     });
 
-    test('Sirach 29 and Judith 4 of Douay-Rheims', () {
+    test('Sirach 29, Judith 4 and Tobit 7 of Douay-Rheims', () {
       expect(read('SIR 29:34, JDT 4:16', other: vul), {
         greekalt: 'JDT 4, SIR 29',
       });
+      expect(read('TOB 7:20, JDT 4:16', other: vul), {
+        greekalt: 'TOB 7, JDT 4',
+      });
+      expect(read('TOB 7:20, JDT 4:17', other: vul), isEmpty);
+      expect(read('TOB 7:20, JDT 4:16'), isEmpty);
       expect(read('SIR 29:35, JDT 4:17', other: vul), isEmpty);
       expect(read('SIR 29:34, JDT 4:16'), isEmpty);
     });

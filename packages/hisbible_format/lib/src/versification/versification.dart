@@ -102,23 +102,29 @@ final class Versification {
     named: namedVrs,
   );
 
-  /// Таблицы, по которым места переводила версия 0.31: главы, которые
-  /// перенумеровали после неё, — с прежними строками, и только через канон:
-  /// прямых путей мимо него тогда не было. Нужны месту,
-  /// записанному раньше в одном переводе, а показанному в другом: какой стих
-  /// видел читатель, говорят только они.
+  /// Таблицы, по которым места переводила версия 0.31, и только через канон:
+  /// прямых путей мимо него тогда не было. Нужны месту, записанному раньше
+  /// в одном переводе, а показанному в другом: какой стих видел читатель,
+  /// говорят только они.
+  ///
+  /// Составлены из строк той версии, а не из нынешних с поправкой: новая
+  /// строка `standard` сюда не попадает, и `former_test.dart` это сверяет.
+  /// Таблицы `greek` и `greekalt` — нынешние: места в главах, которых в той
+  /// версии не было, она и не записывала.
   static final Versification former = Versification.fromVrs(
     {
-      for (final MapEntry(key: scheme, value: text) in _standardFiles.entries)
-        scheme:
-            '${switch (scheme) {
-              VerseScheme.eng => formerEngVrs,
-              VerseScheme.org => formerOrgVrs,
-              VerseScheme.rso => formerRsoVrs,
-              VerseScheme.vul => formerVulVrs,
-              VerseScheme.lxx => formerLxxVrs,
-              _ => '',
-            }}\n$text',
+      VerseScheme.eng:
+          '$formerEngVrs\n$engDeuteroVrs\n$engNumbers26Vrs\n$engSplitVrs\n'
+          '$engActsVrs\n$_engFixed\n$engSameVerseVrs\n$engDeuteroLengths',
+      VerseScheme.org: orgVrs,
+      VerseScheme.rso:
+          '$formerRsoVrs\n$numbers26Vrs\n$_rsoIsaiah\n$rsoDanielVrs\n'
+          '$rsoDeuteroVrs',
+      VerseScheme.rsc: _standardFiles[VerseScheme.rsc]!,
+      VerseScheme.lxx: '$lxxDanielVrs\n$lxxVrs',
+      VerseScheme.vul: '$numbers26Vrs\n$vulMatthew17Vrs\n$_vulSong',
+      VerseScheme.greek: greekOrderVrs,
+      VerseScheme.greekalt: greekAltOrderVrs,
     },
     direct: _splitDirect,
     canonOnly: true,
@@ -133,7 +139,9 @@ final class Versification {
     VerseScheme.org: _orgFixed,
     VerseScheme.rso: '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
     VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
-    VerseScheme.lxx: '$lxxDanielVrs\n$lxxSongVrs\n$lxxJeremiahVrs\n$lxxVrs',
+    VerseScheme.lxx:
+        '$lxxDanielVrs\n$lxxDaniel6Vrs\n$lxxSongVrs\n$lxxJeremiahVrs\n'
+        '$lxxVrs',
     VerseScheme.vul:
         '$numbers26Vrs\n$vulMatthew17Vrs\n$vulEzraVrs\n'
         '$vulDanielVrs\n$_vulFixed',
@@ -158,17 +166,19 @@ final class Versification {
 
   // Опечатка `vul.vrs.txt`: `DAG 3:52-23` вместо `DAG 3:52-53` — та же
   // строка в `eng.vrs.txt` читается `S3Y 1:30-31 = DAG 3:52-53`.
+  static final String _vulSong = _fixed(
+    vulVrs,
+    'DAG 3:52-23 = S3Y 1:30-31',
+    'DAG 3:52-53 = S3Y 1:30-31',
+  );
+
   // А песни в Дан 3 SIL даёт счёт из 67 стихов, которого нет ни у кого.
   // Псалмы 115 и 147 издания считают с единицы, как у `rsc` и `lxx`, а не
   // продолжают английский.
   static final String _vulFixed = _fixed(
     _fixed(
       _fixed(
-        _fixed(
-          vulVrs,
-          'DAG 3:52-23 = S3Y 1:30-31',
-          'DAG 3:52-53 = S3Y 1:30-31',
-        ),
+        _vulSong,
         'PSA 115:10-19 = PSA 116:10-19',
         'PSA 115:0 = PSA 116:10\nPSA 115:1-10 = PSA 116:10-19',
       ),
@@ -193,13 +203,18 @@ S3Y 1:38-68 = DAG 3:60-90
 
   // Опечатка `rso.vrs.txt`: у той же строки в `rsc.vrs.txt` — `ISA 3:21-26`,
   // и 3:16-21 уже заняты своими стихами.
-  //
+  static final String _rsoIsaiah = _fixed(
+    rsoVrs,
+    'ISA 3:20-25 = ISA 3:16-21',
+    'ISA 3:20-25 = ISA 3:21-26',
+  );
+
   // Диапазон Пс 115 начат с нуля и сдвигал стихи на один; у `rsc` и `lxx`
   // начало псалма — отдельной строкой. А в Дан 3 у Синодального бездны (54)
   // стоят раньше престола (55), наоборот против греческого.
   static final String _rsoFixed = _fixed(
     _fixed(
-      _fixed(rsoVrs, 'ISA 3:20-25 = ISA 3:16-21', 'ISA 3:20-25 = ISA 3:21-26'),
+      _rsoIsaiah,
       'PSA 115:0-10 = PSA 116:10-19',
       'PSA 115:0 = PSA 116:10\nPSA 115:1-10 = PSA 116:10-19',
     ),
@@ -576,15 +591,14 @@ S3Y 1:38-68 = DAG 3:60-90
   /// на 5:8. Молитву Манассии ведут её дома, а не эта карта.
   VerseRef? between(VerseRef ref, VerseScheme from, VerseScheme to) {
     final code = _VrsTable._mappedCode(ref.book);
-    if (code == null || ref.verse == 0 || from == to) {
+    if (_canonOnly || code == null || ref.verse == 0 || from == to) {
       return null;
     }
     final verse = (code, ref.chapter, ref.verse);
     if (_namedOf(verse, from, to) case final named?) {
       return _refOf(named.place);
     }
-    if (_canonOnly ||
-        from == VerseScheme.eng ||
+    if (from == VerseScheme.eng ||
         _prayerToCanonical(verse, from, ManassehHome.book) != null) {
       return null;
     }
@@ -994,27 +1008,36 @@ S3Y 1:38-68 = DAG 3:60-90
   );
 
   /// Книга Библии со схемами [schemes], в чьей нумерации искать каноническое
-  /// место [ref]: его собственная, а для Варуха 6 у Библии без Варуха —
-  /// Послание Иеремии, если оно в ней есть. Дополнения к Есфири, которые
-  /// Библия держит в самой Есфири по счёту Вульгаты, — в ней, если книги
-  /// дополнений у Библии нет. Неемия у Библии, где она — главы 11–23 Ездры
-  /// (Брентон), — в Ездре; в сборнике эти главы бывают из другого перевода,
-  /// чем первые десять, и схему спрашивают у них. Версия 0.31 ([former])
-  /// искала в другой книге одно Послание: на прочих местах читатель видел,
-  /// что книги нет.
+  /// место [ref]: его собственная, а для Варуха 6 у Библии, где Варуха нет или
+  /// в нём пять глав, — Послание Иеремии, если оно в ней есть; и наоборот, для
+  /// Послания — Варух, если в нём есть шестая глава. Дополнения к Есфири,
+  /// которые Библия держит в самой Есфири по счёту Вульгаты, — в ней, если
+  /// книги дополнений у Библии нет. Неемия у Библии, где она — главы 11–23
+  /// Ездры (Брентон), — в Ездре; в сборнике эти главы бывают из другого
+  /// перевода, чем первые десять, и схему спрашивают у них. Версия 0.31
+  /// ([former]) искала в другой книге одно Послание, и то без Варуха: на прочих
+  /// местах читатель видел, что книги или главы нет.
   int bookOf(VerseRef ref, BookSchemes schemes) {
     final books = schemes.schemes;
     final book = ref.book;
-    if (books.containsKey(book)) {
+    // О главах Варуха Библия может и не говорить: тогда он с Посланием.
+    final letterApart =
+        !books.containsKey(_baruch) ||
+        !_canonOnly &&
+            !(schemes.lastVerses[_baruch]?.containsKey(_letterChapter) ?? true);
+    if (book == _baruch &&
+        ref.chapter == _letterChapter &&
+        letterApart &&
+        books.containsKey(_letter)) {
+      return _letter;
+    }
+    if (books.containsKey(book) || _canonOnly) {
       return book;
     }
-    if (book == _baruch) {
-      return ref.chapter == _letterChapter && books.containsKey(_letter)
-          ? _letter
+    if (book == _letter) {
+      return schemes.lastVerses[_baruch]?.containsKey(_letterChapter) ?? false
+          ? _baruch
           : book;
-    }
-    if (_canonOnly) {
-      return book;
     }
     if (book == _esg) {
       return ref.chapter >= _estherAdditions &&
@@ -1056,8 +1079,8 @@ S3Y 1:38-68 = DAG 3:60-90
   /// Место в Библии со схемами [schemes], которое ищут по схеме книги
   /// [book], а затем по схемам глав: правило — у [fromCanonicalIn]. [by] —
   /// это место по одной схеме. Место, которое схема оставила в Варухе 6,
-  /// у Библии без Варуха — тот же стих Послания Иеремии: так у схемы `eng`,
-  /// где Послание считает стихи, как эта глава.
+  /// когда Послание Иеремии там своей книгой, — тот же стих Послания: так
+  /// у схемы `eng`, где Послание считает стихи, как эта глава. И наоборот.
   VerseRef placeIn(
     BookSchemes schemes,
     int book,
@@ -1065,9 +1088,12 @@ S3Y 1:38-68 = DAG 3:60-90
   ) {
     VerseRef at(VerseScheme scheme) {
       final place = by(scheme);
+      if (book == _letter && bookOf(place, schemes) == _letter) {
+        return VerseRef(_letter, 1, place.verse, place.part);
+      }
 
-      return book == _letter && bookOf(place, schemes) == _letter
-          ? VerseRef(_letter, 1, place.verse, place.part)
+      return place.book == _letter && bookOf(place, schemes) == _baruch
+          ? _inBaruch(place, scheme)
           : place;
     }
 
@@ -1078,7 +1104,12 @@ S3Y 1:38-68 = DAG 3:60-90
     final place = at(scheme);
 
     if (place.book == book) {
-      return place;
+      // Глава, куда привёл счёт книги, считает по-своему, а стиха, который
+      // нужен, в издании нет: конец главы, где он стоял бы, — ближе, чем
+      // чужой стих с его номером. Версия 0.31 открывала чужой.
+      return _canonOnly || schemes.ofChapter(book, place.chapter) == scheme
+          ? place
+          : _byChapters(schemes, book, scheme, at, pastEnd: true) ?? place;
     }
     if (_byChapters(schemes, place.book, scheme, at) case final there?) {
       return there;
@@ -1088,6 +1119,17 @@ S3Y 1:38-68 = DAG 3:60-90
     return book == _ezra && place.book == _nehemiah
         ? _byChapters(schemes, book, scheme, at, pastEnd: true) ?? place
         : place;
+  }
+
+  // Стих [place] Послания Иеремии схемы [scheme] — в главе 6 её Варуха: по
+  // строкам схемы (`vul`), а где их нет, глава считает стихи, как канон.
+  VerseRef _inBaruch(VerseRef place, VerseScheme scheme) {
+    final canonical = toCanonical(place, scheme);
+    final own = fromCanonical(canonical, scheme);
+
+    return own.book == _baruch
+        ? own
+        : VerseRef(_baruch, _letterChapter, canonical.verse, place.part);
   }
 
   // Место по первой из схем глав книги [book], которая кладёт его в свою

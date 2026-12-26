@@ -393,6 +393,12 @@ void _vulgateChapters(
       put(_esther, chapter, vul);
     }
   }
+  // Товит 7 у Douay-Rheims той же длины, что у прочих изданий Вульгаты, но
+  // ответ «из колена Неффалимова» в нём свой стих; издание выдаёт Иудифь.
+  if (stored.of(_tobit) == vul &&
+      (end(_tobit, 7), end(_judith, 4)) == (20, 16)) {
+    put(_tobit, 7, VerseScheme.greekalt);
+  }
   for (final (book, chapter, last) in [(_sirach, 29, 34), (_judith, 4, 16)]) {
     if (stored.of(book) == vul && end(book, chapter) == last) {
       put(book, chapter, VerseScheme.greekalt);

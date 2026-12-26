@@ -22,6 +22,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.greekalt, VerseScheme.rso): _douay,
   (VerseScheme.greekalt, VerseScheme.vul): _douayLatin,
   (VerseScheme.lxx, VerseScheme.rso): _slothful,
+  (VerseScheme.eng, VerseScheme.rso): _repentance,
 };
 
 const _vulTobit = '''
@@ -73,9 +74,13 @@ JDT 8:9 = JDT 8:9-10
 JDT 8:10 = JDT 8:11
 JDT 9:9-10 = JDT 9:7
 JDT 9:6 = JDT 9:7
+JDT 9:11 = JDT 9:8
+JDT 9:10 = JDT 9:8
 JDT 10:20 = JDT 10:23
 JDT 10:17 = JDT 10:23
+JDT 11:14 = JDT 11:17
 JDT 11:15 = JDT 11:18-19
+JDT 11:15 = JDT 11:17
 JDT 11:16-17 = JDT 11:19
 JDT 12:6-7 = JDT 12:7
 JDT 12:13-14 = JDT 12:14
@@ -219,12 +224,18 @@ SIR 47:16 = SIR 47:16-17
 SIR 47:17 = SIR 47:17-18
 SIR 48:11-12 = SIR 48:11
 SIR 48:13 = SIR 48:12-13
+SIR 50:14 = SIR 50:14
 SIR 50:15 = SIR 50:15-16
+SIR 50:14 = SIR 50:15
 SIR 50:16-17 = SIR 50:17
 ''';
 
-// Главы Douay-Rheims, где стихов на один меньше, чем у Клементины.
+// Главы Douay-Rheims, где счёт свой: Иудифь 4 и Сирах 29 — на стих короче,
+// чем у Клементины, а Товит 7 в стихах 4–6 отстаёт на один.
 const _douay = '''
+TOB 7:11 = TOB 7:11
+TOB 7:10 = TOB 7:11
+TOB 7:14 = TOB 7:11
 JDT 4:14 = JDT 4:13
 SIR 29:18 = SIR 29:17
 SIR 29:22 = SIR 29:17
@@ -235,8 +246,14 @@ SIR 29:23-24 = SIR 29:20-21
 ''';
 
 // Те же главы рядом с Клементиной: письмо Елиакима, Иудифь 4:5–6, и «super
-// scutum… super lanceam», Сир 29:16–17, у Douay-Rheims — по одному стиху.
+// scutum… super lanceam», Сир 29:16–17, у Douay-Rheims — по одному стиху,
+// а «Unde estis?» и ответ, Тов 7:3, — по двум.
 const _douayLatin = '''
+TOB 7:3 = TOB 7:3
+TOB 7:4 = TOB 7:3
+TOB 7:5-6 = TOB 7:4-5
+TOB 7:7 = TOB 7:6-7
+TOB 7:8-20 = TOB 7:8-20
 JDT 4:5 = JDT 4:5-6
 JDT 4:6-16 = JDT 4:7-17
 SIR 29:16 = SIR 29:16-17
@@ -246,3 +263,10 @@ SIR 29:17-34 = SIR 29:18-35
 // «Ленивого низлагает страх»: в еврейском тексте этого стиха нет, и у прочих
 // схем под его номером — слова наушника.
 const _slothful = 'PRO 18:8 = PRO 18:8';
+
+// «Как хорошо обличённому показать раскаяние»: в греческом этого стиха нет,
+// и общий счёт сводил его с «гораздо лучше обличить».
+const _repentance = '''
+SIR 20:2 = SIR 20:1
+SIR 20:3 = SIR 20:2-3
+''';
