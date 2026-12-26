@@ -154,13 +154,20 @@ void main() {
 
     test('the Synodal letter is a verse behind the common one', () {
       // Стих → стих общего счёта; прочие — на один больше.
-      const others = {1: 2, 2: 2, 3: 3, 4: 4, 5: 5, 14: 15, 15: 17, 16: 17};
+      const others = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 14: 15, 15: 17, 16: 17};
       for (var v = 1; v <= 72; v++) {
         final expected = v >= 44 && v <= 50 || v == 43 ? v : others[v] ?? v + 1;
         expect(
           vs.toCanonical(r('LJE', 1, v), VerseScheme.rso),
           r('BAR', 6, expected),
           reason: '1:$v',
+        );
+      }
+      // Заглавие письма: «Список послания, которое послал Иеремия».
+      for (final v in [1, 2]) {
+        expect(
+          vs.fromCanonical(r('BAR', 6, v), VerseScheme.rso),
+          r('LJE', 1, v),
         );
       }
       for (final v in [11, 12, 40, 56, 62]) {
@@ -223,12 +230,116 @@ void main() {
       }
     });
 
+    // Издания каталога: Послание своей книгой, а в Варухе пять глав;
+    // Послание — шестая глава Варуха, и книги нет.
+    const five = {1: 22, 2: 35, 3: 38, 4: 37, 5: 9};
+    final apart = {
+      for (final (scheme, last) in [
+        (VerseScheme.eng, 73),
+        (VerseScheme.lxx, 72),
+        (VerseScheme.rso, 72),
+      ])
+        scheme.name: BookSchemes(
+          schemes: {n('LJE'): scheme, n('BAR'): scheme},
+          lastVerses: {
+            n('LJE'): {1: last},
+            n('BAR'): five,
+          },
+        ),
+    };
+    final inBaruch = {
+      for (final (scheme, last) in [
+        (VerseScheme.eng, 73),
+        (VerseScheme.vul, 72),
+        (VerseScheme.org, 73),
+      ])
+        '${scheme.name} BAR': BookSchemes(
+          schemes: {n('BAR'): scheme},
+          lastVerses: {
+            n('BAR'): {...five, 6: last},
+          },
+        ),
+    };
+
+    test('it opens where the Bible keeps it, with Baruch of five chapters', () {
+      final all = {...apart, ...inBaruch};
+      all.forEach((from, source) {
+        final (book, chapter) = apart.containsKey(from)
+            ? (n('LJE'), 1)
+            : (n('BAR'), 6);
+        all.forEach((to, target) {
+          for (var v = 0; v <= source.lastVerses[book]![chapter]!; v++) {
+            final verse = VerseRef(book, chapter, v);
+            final place = vs.fromCanonicalIn(
+              vs.toCanonicalIn(verse, source),
+              target,
+            );
+            expect(
+              place.verse,
+              lessThanOrEqualTo(
+                target.lastVerses[place.book]?[place.chapter] ?? -1,
+              ),
+              reason: '$from $verse → $to $place',
+            );
+          }
+        });
+      });
+    });
+
+    test('its verses are the same words in Baruch and in its own book', () {
+      for (final (from, verse, to, there) in [
+        // «Beholding the multitude before them and behind them».
+        ('eng', r('LJE', 1, 6), 'vul BAR', r('BAR', 6, 5)),
+        ('vul BAR', r('BAR', 6, 5), 'eng', r('LJE', 1, 6)),
+        ('eng', r('LJE', 1, 73), 'vul BAR', r('BAR', 6, 72)),
+        ('vul BAR', r('BAR', 6, 72), 'eng', r('LJE', 1, 73)),
+        ('rso', r('LJE', 1, 1), 'eng', r('LJE', 1, 1)),
+        ('lxx', r('LJE', 1, 72), 'eng', r('LJE', 1, 73)),
+      ]) {
+        expect(
+          vs.fromCanonicalIn(
+            vs.toCanonicalIn(verse, (apart[from] ?? inBaruch[from])!),
+            (apart[to] ?? inBaruch[to])!,
+          ),
+          there,
+          reason: '$from $verse in $to',
+        );
+      }
+      final part = VerseRef(n('LJE'), 1, 6, 'b');
+      expect(vs.fromCanonicalIn(part, inBaruch['eng BAR']!).part, 'b');
+    });
+
     test('Baruch 5 is not looked for in the letter', () {
       final schemes = bible(VerseScheme.lxx, {
         'LJE': {1: greek},
       });
       expect(vs.fromCanonicalIn(r('BAR', 5, 3), schemes), r('BAR', 5, 3));
     });
+  });
+
+  // Хорватское издание: Дан 3 — по Вульгате и без сотого стиха, прочее —
+  // по еврейскому счёту, где под 3:33 стоит «не можем открыть уст наших».
+  test('a verse the edition lacks is not the verse of another count', () {
+    final croatian = BookSchemes(
+      schemes: {n('DAN'): VerseScheme.org},
+      chapters: {
+        n('DAN'): const {3: VerseScheme.vul},
+      },
+      lastVerses: {
+        n('DAN'): const {2: 49, 3: 99, 4: 34},
+      },
+    );
+    for (final (canonical, there) in [
+      (r('DAN', 4, 2), r('DAN', 3, 99)),
+      (r('DAN', 4, 3), r('DAN', 3, 100)),
+      (r('DAN', 4, 4), r('DAN', 4, 1)),
+    ]) {
+      expect(vs.fromCanonicalIn(canonical, croatian), there);
+    }
+    expect(
+      Versification.former.fromCanonicalIn(r('DAN', 4, 3), croatian),
+      r('DAN', 3, 33),
+    );
   });
 
   group('segments of a range', () {

@@ -77,20 +77,28 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 }
 
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
-/// из `<code>.alt.tsv`, остальные — те же, что у `greek`. У `vul` и `lxx` —
-/// только главы своей таблицы.
+/// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха
+/// и Притчей их нет.
+/// У `vul`, `lxx`, `engalt` и `engalt2` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
     return _rows(code, folder: 'vulgate');
   }
-  if (scheme == VerseScheme.lxx) {
-    return _rows('$code.lxx');
+  if (const {
+    VerseScheme.lxx,
+    VerseScheme.engalt,
+    VerseScheme.engalt2,
+  }.contains(scheme)) {
+    return _rows('$code.${scheme.name}');
   }
   final rows = _rows(code);
   if (scheme == VerseScheme.greek) {
     return rows;
   }
   final own = _rows('$code.alt');
+  if (const {'SIR', 'PRO'}.contains(code)) {
+    return own;
+  }
   final chapters = {for (final row in own) row.verse.chapter};
 
   return [
@@ -112,14 +120,18 @@ void main() {
         (name.replaceAll('.alt', ''), VerseScheme.greekalt)
       else if (name.endsWith('.lxx'))
         (name.replaceAll('.lxx', ''), VerseScheme.lxx)
+      else if (name.endsWith('.engalt'))
+        (name.replaceAll('.engalt', ''), VerseScheme.engalt)
+      else if (name.endsWith('.engalt2'))
+        (name.replaceAll('.engalt2', ''), VerseScheme.engalt2)
       else
         (name, VerseScheme.greek),
     for (final name in namesIn('vulgate')) (name, VerseScheme.vul),
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(42));
-    expect(namesIn('vulgate'), hasLength(10));
+    expect(names, hasLength(56));
+    expect(namesIn('vulgate'), hasLength(12));
   });
 
   for (final (code, scheme) in tables) {
@@ -149,8 +161,14 @@ void main() {
             back.putIfAbsent(place, () => verse);
           }
         }
-        for (final (:verse, own: _, :part, :absent) in rows) {
-          for (final place in [...part, ...absent]) {
+        for (final (:verse, own: _, :part, absent: _) in rows) {
+          for (final place in part) {
+            back.putIfAbsent(place, () => verse);
+          }
+        }
+        // Стих, которого в каноне нет, — после всех, у кого текст общий.
+        for (final (:verse, own: _, part: _, :absent) in rows) {
+          for (final place in absent) {
             back.putIfAbsent(place, () => verse);
           }
         }
@@ -273,7 +291,7 @@ void main() {
             reason: '$start',
           );
           expect(
-            vs.fromCanonical(place, scheme).chapter,
+            vs.fromCanonical(place, scheme, within: book).chapter,
             chapter,
             reason: '$start',
           );
@@ -284,6 +302,13 @@ void main() {
         final book = BookCatalog.numberOfCode(code)!;
         final lasts = <int, int>{};
         for (final (:verse, own: _, part: _, absent: _) in rows) {
+          // У изданий, чья глава 10 по этой схеме, четырнадцатого стиха
+          // нет: строка о нём — для глав 10 другого счёта рядом с этой 11.
+          if (code == 'TOB' &&
+              scheme == VerseScheme.greek &&
+              (verse.chapter, verse.verse) == (10, 14)) {
+            continue;
+          }
           if (verse.verse > (lasts[verse.chapter] ?? 0)) {
             lasts[verse.chapter] = verse.verse;
           }

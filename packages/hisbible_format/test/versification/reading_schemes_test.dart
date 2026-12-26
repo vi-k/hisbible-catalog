@@ -10,6 +10,7 @@ const rso = VerseScheme.rso;
 const lxx = VerseScheme.lxx;
 const greek = VerseScheme.greek;
 const greekalt = VerseScheme.greekalt;
+const engalt2 = VerseScheme.engalt2;
 
 int n(String code) => BookCatalog.numberOfCode(code)!;
 
@@ -214,11 +215,31 @@ void main() {
         )[tob],
         {10: greekalt, 11: eng},
       );
+      // Счёт издания Ральфса: его выдаёт Тов 5:23.
+      for (final (fifth, expected) in [
+        (23, {5: org, 10: org, 11: engalt2}),
+        (22, {10: greekalt, 11: eng}),
+      ]) {
+        expect(
+          readingChapterSchemes(
+            BookSchemes(
+              schemes: {tob: lxx},
+              chapters: {
+                tob: const {10: eng, 11: eng},
+              },
+            ),
+            {
+              tob: {5: fifth, 10: 14, 11: 19},
+            },
+          )[tob],
+          expected,
+        );
+      }
       expect(tobit(rso, {10: 13, 11: 18}), isNull);
       expect(tobit(org, {10: 14, 11: 18}), isNull);
       expect(tobit(org, {10: 13, 11: 18}), {10: rso});
       expect(tobit(lxx, {10: 13, 11: 18}), {10: rso});
-      expect(tobit(org, {10: 14, 11: 19}), {11: greek});
+      expect(tobit(org, {10: 14, 11: 19}), {11: engalt2});
     });
 
     test('Daniel 3 with the Song', () {

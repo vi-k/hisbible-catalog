@@ -25,6 +25,37 @@ bool ownCanonical(VerseRef greek) => toOrgOf(greek) == greek;
 VerseRef toOrgOf(VerseRef greek) =>
     vs.fromCanonical(canonical(greek, VerseScheme.org), VerseScheme.org);
 
+/// Стихи, которые греческий делит иначе, чем Синодальный и английский вместе:
+/// они ведут в общий счёт мимо греческого (`rsoDirectVrs`,
+/// `rsoHalvesDirectVrs`).
+final direct = {
+  'LJE 1:1': r(320, 6, 1),
+  'LJE 1:11': r(320, 6, 12),
+  'TOB 6:1': r(170, 5, 22),
+  'SIR 20:2': r(280, 20, 3),
+  'SIR 20:3': r(280, 20, 3),
+  'SIR 23:23': r(280, 23, 17),
+  'SIR 23:37': r(280, 23, 28),
+  'SIR 36:2': r(280, 36, 2),
+  'SIR 41:6': r(280, 41, 4),
+  'SIR 41:7': r(280, 41, 4),
+  'SIR 41:25': r(280, 41, 20),
+  'SIR 43:20': r(280, 43, 18),
+  for (final (chapter, verse) in const [
+    (1, 11),
+    (1, 18),
+    (1, 52),
+    (2, 7),
+    (2, 20),
+    (2, 21),
+    (2, 23),
+    (2, 29),
+    (3, 15),
+    (6, 9),
+  ])
+    '1ES $chapter:$verse': r(165, chapter, verse),
+};
+
 /// Место таблицы `tool/rso_deutero`: `глава:стих`, `глава:стих-стих`
 /// или `глава:стих-глава:стих` в одной главе.
 List<(int, int)> _verses(String spec) {
@@ -76,16 +107,15 @@ void main() {
           for (final place in rest)
             ..._verses(place.substring(0, place.length - 1)),
         ];
-        // Синодальный стих и его греческий — одно каноническое место; Посл
-        // Иер 1:11 ведёт в общий счёт мимо греческого (`rsoDirectVrs`).
+        // Синодальный стих и его греческий — одно каноническое место, кроме
+        // тех, что ведут в общий счёт мимо греческого.
         expect(
           canonical(r(book, rus.$1, rus.$2), VerseScheme.rso),
-          code == 'LJE' && rus == (1, 11)
-              ? r(BookCatalog.numberOfCode('BAR')!, 6, 12)
-              : canonical(
-                  r(book, greek.first.$1, greek.first.$2),
-                  VerseScheme.org,
-                ),
+          direct['$code ${rus.$1}:${rus.$2}'] ??
+              canonical(
+                r(book, greek.first.$1, greek.first.$2),
+                VerseScheme.org,
+              ),
           reason: '$code ${cells[0]}',
         );
         for (final verse in greek) {

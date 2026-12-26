@@ -71,5 +71,5 @@ VerseRef reopenedPlace(VerseRef place, BookSchemes schemes) {
     return place;
   }
 
-  return versification.placeIn(schemes, home, by);
+  return versification.placeIn(schemes, home, by, canonical: canonical);
 }
