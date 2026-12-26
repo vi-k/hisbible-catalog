@@ -149,7 +149,9 @@ void main() {
     });
 
     test('Bel after Susanna of 65 verses', () {
-      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13, DAN 14'});
+      expect(read('DAN 13:65, DAN 14:42'), {vul: 'DAN 13, DAN 14'});
+      // Библия 1939 года.
+      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13', dutch: 'DAN 14'});
       expect(read('DAN 13:64, DAN 14:42', other: rso), isEmpty);
     });
 
@@ -209,13 +211,18 @@ void main() {
     });
 
     test('the Dutch Bible of 1939 goes by Sirach 16 and Baruch 6', () {
-      const ends = 'SIR 22:27, SIR 41:27, 2MA 8:36';
+      const ends =
+          'TOB 7:20, WIS 16:29, SIR 12:18, SIR 22:27, SIR 41:27, SIR 45:26, '
+          'SIR 47:25, 2MA 8:36';
       const stored = {'SIR': org};
       final found = read('$ends, SIR 16:31, BAR 6:73', stored: stored);
       expect(found.keys, [greekalt]);
       expect(
         sorted(found[greekalt]!),
-        sorted('SIR 16, SIR 22, SIR 41, BAR 6, 2MA 8'),
+        sorted(
+          'TOB 7, WIS 16, SIR 12, SIR 16, SIR 22, SIR 41, SIR 45, SIR 47, '
+          'BAR 6, 2MA 8',
+        ),
       );
       expect(read('$ends, SIR 16:30, BAR 6:73', stored: stored), isEmpty);
       expect(read('$ends, SIR 16:31, BAR 6:73'), isEmpty);
@@ -640,16 +647,17 @@ void main() {
     expect(Versification.isRenumbered(VerseRef(n('BEL'), 1, 1)), isTrue);
   });
 
+  VerseRef at(String place) {
+    final [code, numbers] = place.split(' ');
+    final [chapter, verse] = numbers.split(':').map(int.parse).toList();
+
+    return VerseRef(n(code), chapter, verse);
+  }
+
   test(
     'the deuterocanon of the Dutch and of Crampon opens on the same text',
     () {
       final vs = Versification.standard;
-      VerseRef at(String place) {
-        final [code, numbers] = place.split(' ');
-        final [chapter, verse] = numbers.split(':').map(int.parse).toList();
-
-        return VerseRef(n(code), chapter, verse);
-      }
 
       // Стих издания, схема его главы и стих KJV (в 3 Макк — WEB) с тем же
       // текстом; [file] — схема книги в файле.
@@ -684,6 +692,10 @@ void main() {
         (org, 'SIR 41:22', greekalt, 'SIR 41:21'),
         (eng, 'BAR 6:50', greekalt, 'BAR 6:49'),
         (eng, '2MA 8:33', greekalt, '2MA 8:30'),
+        (eng, 'BAR 6:16', greekalt, 'BAR 6:17'),
+        (org, 'SIR 12:18', greekalt, 'SIR 12:17'),
+        (org, 'SIR 47:25', greekalt, 'SIR 47:24'),
+        (eng, 'DAN 14:40', dutch, 'BEL 1:41'),
       ]) {
         final verse = at(own);
         final schemes = BookSchemes(
@@ -704,6 +716,54 @@ void main() {
       }
     },
   );
+
+  test('a verse opens where its text is: the Dutch of 1939 and Crampon', () {
+    final vs = Versification.standard;
+    for (final (scheme, common, own) in [
+      // Библия 1939 года: текст стоит в соседнем стихе.
+      (greekalt, 'TOB 7:4', 'TOB 7:4'),
+      (greekalt, 'TOB 7:7', 'TOB 7:7'),
+      (greekalt, 'TOB 7:18', 'TOB 7:20'),
+      (greekalt, 'WIS 16:17', 'WIS 16:16'),
+      (greekalt, 'SIR 12:16', 'SIR 12:16'),
+      (greekalt, 'SIR 12:17', 'SIR 12:18'),
+      (greekalt, 'SIR 45:21', 'SIR 45:20'),
+      (greekalt, 'SIR 47:23', 'SIR 47:23'),
+      (greekalt, 'SIR 47:24', 'SIR 47:25'),
+      (greekalt, 'BAR 6:16', 'BAR 6:15'),
+      (greekalt, 'BAR 6:17', 'BAR 6:16'),
+      (dutch, 'BEL 1:42', 'DAN 14:40'),
+      // Crampon.
+      (greek, 'SIR 10:19', 'SIR 10:19'),
+      (greek, 'SIR 10:20', 'SIR 10:20'),
+      (greek, 'SIR 13:22', 'SIR 13:21'),
+      (greek, 'SIR 13:23', 'SIR 13:22'),
+      (greek, 'SIR 17:9', 'SIR 17:8'),
+      (greek, 'SIR 20:3', 'SIR 20:3'),
+      (greek, 'SIR 20:4', 'SIR 20:3'),
+      (greek, 'SIR 20:20', 'SIR 20:19'),
+      (greek, 'SIR 22:18', 'SIR 22:16'),
+    ]) {
+      final verse = at(own);
+      expect(
+        vs.fromCanonical(at(common), scheme, within: verse.book),
+        verse,
+        reason: '$common, ${scheme.name}',
+      );
+    }
+    // И обратно: по первому из мест стиха.
+    for (final (scheme, own, common) in [
+      (greekalt, 'TOB 7:5', 'TOB 7:5'),
+      (greekalt, 'SIR 12:17', 'SIR 12:16'),
+      (greekalt, 'SIR 47:24', 'SIR 47:23'),
+      (greekalt, 'BAR 6:17', 'BAR 6:17'),
+      (greek, 'SIR 13:21', 'SIR 13:22'),
+      (greek, 'SIR 20:3', 'SIR 20:4'),
+      (greek, 'SIR 20:18', 'SIR 20:19'),
+    ]) {
+      expect(vs.toCanonical(at(own), scheme), at(common), reason: own);
+    }
+  });
 
   test('the Prayer of Manasseh of the Dutch meets the one in 2 Chronicles', () {
     final vs = Versification.standard;

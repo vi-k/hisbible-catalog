@@ -125,9 +125,9 @@ void main() {
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(44));
+    expect(names, hasLength(45));
     expect(namesIn('vulgate'), hasLength(10));
-    expect(namesIn('dutch'), hasLength(13));
+    expect(namesIn('dutch'), hasLength(14));
   });
 
   for (final (code, scheme) in tables) {
@@ -281,7 +281,8 @@ void main() {
             reason: '$start',
           );
           expect(
-            vs.fromCanonical(place, scheme).chapter,
+            // Вил у нидерландских есть и отдельной книгой.
+            vs.fromCanonical(place, scheme, within: book).chapter,
             chapter,
             reason: '$start',
           );

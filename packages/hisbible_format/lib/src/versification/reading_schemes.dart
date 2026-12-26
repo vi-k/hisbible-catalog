@@ -69,7 +69,7 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 /// - Crampon выдают Сир 35 из 26 стихов и Сир 36 из 28 у книги `eng`,
 ///   нидерландскую Библию 1939 года — Сир 16 из 31 стиха и Послание Иеремии
 ///   из 73: у обоих несколько глав неканонических книг — `greek`
-///   и `greekalt`;
+///   и `greekalt`, а Дан 14 из 41 стиха после Дан 13 из 65 — `dutch`;
 /// - прочие главы, где перевод считает не так, как его книга, — поимённо
 ///   и по длине ([_byLength]);
 /// - семь од, чьи стихи посчитаны с единицы, а не номерами источника, —
@@ -367,9 +367,14 @@ const _crampon = <(String, int, int, VerseScheme)>[
 
 // Главы нидерландской Библии 1939 года.
 const _dutch1939 = <(String, int, int, VerseScheme)>[
+  ('TOB', 7, 20, VerseScheme.greekalt),
+  ('WIS', 16, 29, VerseScheme.greekalt),
+  ('SIR', 12, 18, VerseScheme.greekalt),
   ('SIR', 16, 31, VerseScheme.greekalt),
   ('SIR', 22, 27, VerseScheme.greekalt),
   ('SIR', 41, 27, VerseScheme.greekalt),
+  ('SIR', 45, 26, VerseScheme.greekalt),
+  ('SIR', 47, 25, VerseScheme.greekalt),
   ('BAR', 6, 73, VerseScheme.greekalt),
   ('2MA', 8, 36, VerseScheme.greekalt),
 ];
@@ -493,7 +498,9 @@ void _vulgateChapters(
   }
   if (end(_daniel, 13) == 65) {
     put(_daniel, 13, vul);
-    put(_daniel, 14, vul);
+    // У нидерландской Библии 1939 года глава короче: стихи 40 и 41 Вульгаты
+    // в ней — один.
+    put(_daniel, 14, end(_daniel, 14) == 41 ? VerseScheme.dutch : vul);
   }
   if ((end(_esther, 11), end(_esther, 15)) case (12, 19)) {
     for (var chapter = 10; chapter <= 16; chapter++) {

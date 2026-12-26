@@ -35,7 +35,7 @@ DUTCH_TARGET = LIB / 'dutch_vrs.dart'
 BOOKS = [
     'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'NEH', 'JOB',
     'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN',
-    'TOB', 'JDT', 'SIR', 'BAR', '1ES', '2MA', 'LJE', 'JHN', 'ROM',
+    'TOB', 'JDT', 'WIS', 'SIR', 'BAR', '1ES', '2MA', 'LJE', 'JHN', 'ROM',
 ]
 VULGATE_BOOKS = [
     'EXO', 'NUM', 'EST', 'ISA', 'DAN', 'TOB', 'JDT', 'SIR', '1TH', '2TH',
@@ -46,7 +46,7 @@ VULGATE_BOOKS = [
 ALT_ALONE = {'SIR'}
 DUTCH_BOOKS = [
     'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'S3Y', 'BEL', '1MA', '3MA',
-    '1ES', '2ES', 'MAN',
+    '1ES', '2ES', 'MAN', 'DAN',
 ]
 # Последние стихи глав в изданиях: по ним приложение узнаёт конец главы. Глава,
 # которой здесь нет, кончается последним стихом своей таблицы.
@@ -67,7 +67,7 @@ ALT_LENGTHS = {
     '1KI': {**LENGTHS['1KI'], 11: 44},
     'DAN': LENGTHS['DAN'],
     'S3Y': LENGTHS['S3Y'],
-    'TOB': {**LENGTHS['TOB'], 10: 14, 11: 19},
+    'TOB': {**LENGTHS['TOB'], 7: 20, 10: 14, 11: 19},
 }
 PLACE = re.compile(r'(?:([A-Z0-9]{3}) )?(\d+):(\d+)(?:-(\d+))?')
 
@@ -255,7 +255,7 @@ def dutch():
         '// а не еврейское, как в файлах SIL.',
         '',
         '/// Таблица схемы `dutch`: неканонические главы OpenVertaling',
-        '/// и OpenWoord.',
+        '/// и OpenWoord и Дан 14 Библии 1939 года.',
         "const String dutchVrs = '''",
         *lines,
         "''';",
