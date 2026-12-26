@@ -553,9 +553,9 @@ S3Y 1:38-68 = DAG 3:60-90
   /// в 2 Пар 37 по карте молитвы, а для [ManassehHome.chronicles36] — дальше
   /// в 2 Пар 36 со сдвигом на 23 стиха; схема [to] тогда роли не играет.
   ///
-  /// Песнь трёх отроков схемы [VerseScheme.greek] и [VerseScheme.greekalt]
-  /// считают и отдельной книгой, и внутри Даниила; место — в отдельной,
-  /// а с [within] — в названной книге.
+  /// Песнь трёх отроков схемы [VerseScheme.greek] и [VerseScheme.greekalt],
+  /// а Вила — [VerseScheme.engalt] считают и отдельной книгой, и внутри
+  /// Даниила; место — в отдельной, а с [within] — в названной книге.
   VerseRef fromCanonical(
     VerseRef ref,
     VerseScheme to, {
@@ -1934,7 +1934,8 @@ final class _Pairs {
 
   // Пары [from] и [to] по индексу; лишние стихи длинной стороны идут
   // к последнему стиху короткой. Туда — первый стих, обратно — первый
-  // источник, но источник со стихом 0 уступает источнику с ненулевым.
+  // источник, но источник со стихом 0 уступает ненулевому из своей книги:
+  // начало Вила — в нём самом, а не в Дан 13:65 другого издания.
   // [linked] — делят ли стихи текст: у строки с `~` — нет.
   void _add(List<_SilRef> from, List<_SilRef> to, {required bool linked}) {
     final count = from.length > to.length ? from.length : to.length;
@@ -1943,7 +1944,7 @@ final class _Pairs {
       final b = to[i < to.length ? i : to.length - 1];
       forward.putIfAbsent(a, () => b);
       final known = inverse[b];
-      if (known == null || (known.$3 == 0 && a.$3 != 0)) {
+      if (known == null || (known.$1 == a.$1 && known.$3 == 0 && a.$3 != 0)) {
         inverse[b] = a;
       } else if (known.$1 != a.$1) {
         (others[b] ??= {}).putIfAbsent(a.$1, () => a);

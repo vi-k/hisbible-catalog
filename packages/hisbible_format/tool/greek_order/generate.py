@@ -30,12 +30,13 @@ VULGATE = HERE.parent / 'vulgate'
 VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
 DUTCH = HERE.parent / 'dutch'
 DUTCH_TARGET = LIB / 'dutch_vrs.dart'
-# S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его
-# ищут отдельно (`fromCanonical`, within).
+# S3Y и BEL — раньше DAN: место Песни трёх отроков и Вила — в их книгах, а
+# в Данииле его ищут отдельно (`fromCanonical`, within). Одна схема может
+# держать и книгу, и главу Даниила: это разные издания.
 BOOKS = [
     'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1SA', '1KI', 'EZR', 'NEH',
     'JOB', 'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'HAG', 'ZEC', 'S3Y',
-    'DAN', 'TOB', 'JDT', 'WIS', 'SIR', '1ES', '2MA', 'LJE', 'BAR', 'JHN',
+    'BEL', 'DAN', 'TOB', 'JDT', 'WIS', 'SIR', '1ES', '2MA', 'LJE', 'BAR', 'JHN',
     'ROM',
 ]
 # Послание Иеремии хорватский и сербский переводы держат шестой главой Варуха,
@@ -265,7 +266,7 @@ def generate():
 def own_chapters(scheme):
     """Строки таблиц `<КНИГА>.<схема>.tsv` по порядку книг [BOOKS]."""
     lines = []
-    for book in BOOKS + ['BEL']:
+    for book in BOOKS:
         path = HERE / f'{book}.{scheme}.tsv'
         if path.exists():
             lines += block(book, list(rows(path)), {})

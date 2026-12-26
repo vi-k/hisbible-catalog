@@ -1064,6 +1064,44 @@ void main() {
     expect(vs.toCanonical(psalm, greek), VerseRef(n('PSA'), 51, 1));
     expect(vs.fromCanonical(VerseRef(n('PSA'), 51, 1), greek), psalm);
   });
+
+  // Одна схема держит и книгу, и главу Даниила — у разных изданий: Вил
+  // меланезийского и хули и Дан 14 Библии 1939 года — оба `engalt`.
+  test('a book of its own opens in it, not in a chapter of Daniel', () {
+    final vs = Versification.standard;
+    final daniel = BookCatalog.numberOfCode('DAN')!;
+    final checked = <String>{};
+    for (final scheme in VerseScheme.values.where((s) => !s.inFiles)) {
+      for (final code in ['S3Y', 'BEL']) {
+        final book = BookCatalog.numberOfCode(code)!;
+        final own = vs.lastVerses(scheme, book);
+        if (own.isEmpty || vs.lastVerses(scheme, daniel).isEmpty) {
+          continue;
+        }
+        checked.add('${scheme.name} $code');
+        for (var verse = 1; verse <= own[1]!; verse++) {
+          final place = vs.fromCanonical(VerseRef(book, 1, verse), scheme);
+          expect(place.book, book, reason: '${scheme.name} $code 1:$verse');
+        }
+      }
+    }
+    expect(checked, containsAll(['engalt BEL', 'engalt S3Y', 'greek S3Y']));
+
+    final bel = BookCatalog.numberOfCode('BEL')!;
+    for (final (verse, own, chapter, inside) in const [
+      (0, 0, 13, 65),
+      (1, 1, 13, 65),
+      (2, 2, 14, 1),
+      (12, 11, 14, 11),
+    ]) {
+      final place = VerseRef(bel, 1, verse);
+      expect(vs.fromCanonical(place, engalt), VerseRef(bel, 1, own));
+      expect(
+        vs.fromCanonical(place, engalt, within: daniel),
+        VerseRef(daniel, chapter, inside),
+      );
+    }
+  });
 }
 
 List<String> sorted(String chapters) => chapters.split(', ')..sort();
