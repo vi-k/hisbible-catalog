@@ -271,6 +271,7 @@ void main() {
     const terms = {
       'ru': (
         copyright: 'Алексей Вячеславович Винокуров',
+        edition: 'Ральфса (Штутгарт, 1952)',
         ban:
             'Автор запрещает обучать модели ИИ на этом переводе и оценивать '
             'их по нему: https://www.bible.in.ua/underl/SUPP/use.htm',
@@ -278,6 +279,7 @@ void main() {
       ),
       'uk': (
         copyright: 'Олексій В’ячеславович Винокуров',
+        edition: 'Ральфса (Штутгарт, 1952)',
         ban:
             'Автор забороняє навчати моделі ШІ на цьому перекладі й '
             'оцінювати їх за ним: '
@@ -286,6 +288,7 @@ void main() {
       ),
       'en': (
         copyright: 'Oleksii Vynokurov',
+        edition: 'Rahlfs (Stuttgart, 1952)',
         ban:
             'The author forbids training AI models on this translation and '
             'evaluating them on it: '
@@ -295,7 +298,10 @@ void main() {
     };
     final greek = <AuthorSource>[];
     final hebrew = <AuthorSource>[];
-    for (final MapEntry(key: language, value: (:copyright, :ban, :source))
+    for (final MapEntry(
+          key: language,
+          value: (:copyright, edition: _, :ban, :source),
+        )
         in terms.entries) {
       final suffix = language == 'ru' ? '' : '-$language';
       for (final (list, text, archive) in [
@@ -349,10 +355,14 @@ void main() {
       expect(author.direction, WritingDirection.ltr, reason: reason);
       expect(author.extraScripts, ['Ethi'], reason: reason);
       expect(author.strongPrefix, 'G', reason: reason);
-      // Источники номеров Стронга, как их называет автор, и таблица Еноха.
+      // The editions of the text, the sources of the Strong's numbers as the
+      // author names them, and the table of Enoch.
       expect(
         author.description,
         allOf([
+          contains(terms[author.language]!.edition),
+          contains('UBS5'),
+          contains('NA28'),
           contains('STEPBible.org, CC BY 4.0'),
           contains('OpenScriptorium, CC BY 4.0'),
           contains('CATSS'),
