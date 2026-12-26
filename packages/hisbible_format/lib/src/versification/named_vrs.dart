@@ -19,30 +19,46 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 /// Вульгаты — снова «timenti Dominum bene erit», как 1:13.
 const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.vul, VerseScheme.rso):
-      '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach$_letter',
-  (VerseScheme.vul, VerseScheme.lxx): '$_letter$_vulHotSoul$_vulLastWords',
+      '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach$_letterVulgate'
+      '$_supper$_vulPsalm',
+  (VerseScheme.vul, VerseScheme.lxx):
+      '$_letter$_vulHotSoul$_vulLastWords$_supper$_vulStarts$_vulPsalm',
   (VerseScheme.vul, VerseScheme.org):
-      '$_vulGreek$_letter$_vulHotSoul$_holyName',
-  (VerseScheme.vul, VerseScheme.greek): '$_vulTobias$_letter',
+      '$_vulGreek$_letter$_vulHotSoul$_holyName$_supper$_vulStarts',
+  (VerseScheme.vul, VerseScheme.greek):
+      '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration',
+  (VerseScheme.vul, VerseScheme.eng): _vulEnglish,
   (VerseScheme.greekalt, VerseScheme.rso):
-      '$_douay$_shameSynodal$_healing$_farewell',
+      '$_douay$_shameSynodal$_healing$_farewell$_dutchSynodal'
+      '$_watch$_fool',
   (VerseScheme.greekalt, VerseScheme.vul):
-      '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon',
-  (VerseScheme.greekalt, VerseScheme.lxx): _court,
-  (VerseScheme.rso, VerseScheme.greek): '$_letterSynodal$_surety$_healed$_ark',
-  (VerseScheme.rsc, VerseScheme.rso): _healingHuli,
-  (VerseScheme.greekalt, VerseScheme.org): '$_departure$_tears',
-  (VerseScheme.greek, VerseScheme.rsc): '$_embrace$_ashes',
-  (VerseScheme.vul, VerseScheme.rsc): _power,
+      '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon$_dutchLatin'
+      '$_lxx2012Law',
+  (VerseScheme.greekalt, VerseScheme.lxx): '$_court$_roast',
+  (VerseScheme.rso, VerseScheme.greek):
+      '$_letterSynodal$_surety$_healed$_ark$_synodalCrampon',
+  (VerseScheme.rsc, VerseScheme.rso): '$_healingHuli$_watch',
+  (VerseScheme.greekalt, VerseScheme.org):
+      '$_departure$_tears$_roast$_garments',
+  (VerseScheme.greek, VerseScheme.rsc):
+      '$_embrace$_ashes$_garments$_oilGreek$_daughters',
+  (VerseScheme.vul, VerseScheme.rsc): '$_power$_vulLaw$_vulHuli',
   (VerseScheme.org, VerseScheme.rsc): _power,
   (VerseScheme.lxx, VerseScheme.rsc): '$_power$_ashesCroatian',
-  (VerseScheme.greek, VerseScheme.lxx): '$_greekLxx$_suretyApart',
-  (VerseScheme.greek, VerseScheme.eng): _suretyApart,
-  (VerseScheme.greek, VerseScheme.org): '$_suretyApart$_holyName',
+  (VerseScheme.greek, VerseScheme.lxx):
+      '$_greekLxx$_suretyApart$_shameAlone$_oilGreek$_daughters',
+  (VerseScheme.greek, VerseScheme.eng):
+      '$_suretyApart$_shameEnglish$_graveShi$_farewellGreek',
+  (VerseScheme.greek, VerseScheme.org):
+      '$_suretyApart$_holyName$_shameAlone$_garments$_oilGreek$_daughters',
+  (VerseScheme.greek, VerseScheme.greekalt): _shameSecrets,
   (VerseScheme.org, VerseScheme.rso):
-      '$_greekSynodal$_tearsDried$_holyNameSynodal',
-  (VerseScheme.eng, VerseScheme.org): _weeping,
-  (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_flame',
+      '$_greekSynodal$_tearsDried$_holyNameSynodal$_synodalStarts',
+  (VerseScheme.eng, VerseScheme.org): '$_weeping$_jonathan',
+  (VerseScheme.eng, VerseScheme.lxx): _jonathan,
+  (VerseScheme.eng, VerseScheme.rsc): _jonathanDouay,
+  (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_flame$_synodalStarts',
+  (VerseScheme.rsc, VerseScheme.greekalt): _lxx2012Moses,
   (VerseScheme.eng, VerseScheme.rso):
       '$_repentance$_question$_healing$_grave$_burial',
 };
@@ -388,6 +404,21 @@ const _power = '''
 SIR 33:20 = SIR 33:19-20
 ''';
 
+// Послание Иеремии у Синодального — своя книга, а делит стихи, как Вульгата;
+// только «итак, не бойтесь их» у него — конец стиха 14, а не начало 15.
+const _letterVulgate = '''
+BAR 6:14 = BAR 6:14
+BAR 6:15 = BAR 6:15
+BAR 6:15 = BAR 6:14
+BAR 6:16 = BAR 6:16
+BAR 6:43 = BAR 6:43
+BAR 6:14 = LJE 1:14
+BAR 6:15 = LJE 1:15
+BAR 6:15 = LJE 1:14
+BAR 6:16 = LJE 1:16
+BAR 6:43 = LJE 1:43
+''';
+
 // Послание Иеремии, Варух 6: «глаза полны пыли» и «досталась прохожему»
 // у греческого — стихи с теми же номерами.
 const _letter = '''
@@ -540,3 +571,192 @@ TOB 10:12 = TOB 10:13
 TOB 10:12 = TOB 10:12
 TOB 10:13 = TOB 10:11
 ''';
+
+// Ниже — стихи, чей текст начинается раньше стиха с тем же номером: другая
+// сторона делит его на несколько, и открыть надо первый из них.
+
+// «Озия взял его в дом свой», Иудифь 6: у Вульгаты ужин и ночная молитва —
+// ещё два стиха.
+const _supper = 'JDT 6:19-21 = JDT 6:21\n';
+
+const _vulStarts = '''
+NUM 15:17-18 = NUM 15:18
+NUM 27:7-8 = NUM 27:8
+SNG 6:12 = SNG 7:1
+SNG 7:1 = SNG 7:1-2
+TOB 6:6 = TOB 6:5-6
+JDT 12:6-7 = JDT 12:7
+JDT 12:13-14 = JDT 12:14
+SIR 7:33-35 = SIR 7:31
+SIR 12:15-16 = SIR 12:16
+SIR 16:2-4 = SIR 16:3
+SIR 16:16-17 = SIR 16:17
+SIR 18:12-13 = SIR 18:13
+SIR 22:10-12 = SIR 22:11
+SIR 33:31 = SIR 33:31-32
+SIR 33:32-33 = SIR 33:33
+SIR 44:27 = SIR 45:1
+SIR 45:1 = SIR 45:1
+''';
+
+const _vulPsalm = 'PSA 12:2-3 = PSA 12:3\n';
+
+// То же у Чисел и Песни рядом с Синодальным.
+const _vulLaw = '''
+NUM 15:17-18 = NUM 15:18
+NUM 27:7-8 = NUM 27:8
+SNG 6:12 = SNG 7:1
+SNG 7:1 = SNG 7:1-2
+''';
+
+// Раб, Сир 33, у перевода на хули.
+const _vulHuli = '''
+SIR 33:31 = SIR 33:30-31
+SIR 33:32-33 = SIR 33:32
+''';
+
+// Вульгата рядом с KJV. Раб, Сир 33: «как душа твоя» и «как брат» у неё —
+// один стих, а «если обидишь» и «уйдёт» — два. Прощание с Ионафаном, 1 Цар 20:
+// «и встал Давид» — 20:43.
+const _vulEnglish = '''
+1SA 20:42-43 = 1SA 20:42
+SIR 7:33-35 = SIR 7:31
+SIR 16:16-17 = SIR 16:17
+SIR 33:31 = SIR 33:30-31
+SIR 33:32-33 = SIR 33:31
+SIR 41:19-20 = SIR 41:16
+''';
+
+// Сир 33 у Брентона — конец главы 30.
+const _vulBrenton = '''
+SIR 33:31 = SIR 30:39-40
+SIR 33:32-33 = SIR 30:40
+''';
+
+const _vulCrampon = '''
+SIR 16:2-4 = SIR 16:3
+SIR 16:16-17 = SIR 16:15
+SIR 18:2-3 = SIR 18:3
+SIR 18:10-11 = SIR 18:11
+SIR 20:2-4 = SIR 20:3
+''';
+
+const _synodalCrampon = '''
+SIR 16:2-4 = SIR 16:3
+SIR 18:2-3 = SIR 18:3
+SIR 18:10-11 = SIR 18:11
+SIR 41:29 = SIR 42:1
+SIR 42:1 = SIR 42:1
+''';
+
+const _synodalStarts = '''
+SIR 1:9 = SIR 1:8-9
+SIR 11:21 = SIR 11:20-21
+SIR 12:17 = SIR 12:16-17
+SIR 16:3 = SIR 16:2-4
+SIR 16:17 = SIR 16:16-17
+SIR 18:13 = SIR 18:12-13
+SIR 22:13 = SIR 22:12-14
+SIR 23:9 = SIR 23:8-9
+SIR 33:20 = SIR 33:19-20
+SIR 44:17 = SIR 44:16-17
+SIR 45:1 = SIR 44:27
+SIR 45:1 = SIR 45:1
+''';
+
+// Нидерландская Библия 1939 года, Сир 16.
+const _dutchSynodal = '''
+SIR 16:3 = SIR 16:2-4
+SIR 16:17 = SIR 16:16-17
+''';
+
+// И Сир 22 у неё, Брентона и хорватского; раб, Сир 33, — у Crampon; хвала
+// Иерусалима, Тов 13, — у хорватского.
+const _dutchLatin = '''
+SIR 16:3 = SIR 16:2-4
+SIR 16:17 = SIR 16:16-17
+SIR 22:11 = SIR 22:10-12
+SIR 33:29-30 = SIR 33:31
+SIR 33:31 = SIR 33:32-33
+SIR 41:16 = SIR 41:19-20
+TOB 13:11-12 = TOB 13:12
+''';
+
+const _fool = 'SIR 22:13 = SIR 22:12-14\n';
+
+// «Я последний бодрственно потрудился», Сир 33: у Crampon и хули — один стих.
+const _watch = 'SIR 33:16 = SIR 33:15-16\n';
+
+// Рыбу испекли и съели ещё в стихе 5.
+const _roast = 'TOB 6:6 = TOB 6:5-6\n';
+
+// «Священные одежды Аарону» и «одежды сынам», Исх 35: у LXX2012 и греческой
+// каталога — два стиха.
+const _garments = '''
+EXO 35:14 = EXO 35:15
+EXO 35:18-19 = EXO 35:19
+EXO 35:19 = EXO 35:15
+''';
+
+const _oil = '''
+EXO 35:15 = EXO 35:14
+EXO 35:19 = EXO 35:18-19
+EXO 35:15 = EXO 35:19
+''';
+
+// Помазание Аарона, Лев 8: у Септуагинты — два стиха.
+const _consecration = 'LEV 8:30 = LEV 8:29-30\n';
+
+const _oilGreek = 'LEV 8:29-30 = LEV 8:30\n';
+
+// «И сынам Израилевым объяви», Чис 27, — свой стих.
+const _daughters = 'NUM 27:7-8 = NUM 27:8\n';
+
+// LXX2012: одежды и «заповедай Аарону», Лев 6.
+const _lxx2012Law = '''
+EXO 35:14 = EXO 35:15
+EXO 35:18-19 = EXO 35:19
+EXO 35:19 = EXO 35:15
+LEV 6:8-9 = LEV 6:9
+''';
+
+const _lxx2012Moses = '''
+EXO 35:15 = EXO 35:14
+EXO 35:19 = EXO 35:18-19
+EXO 35:15 = EXO 35:19
+LEV 6:9 = LEV 6:8-9
+''';
+
+// «Стыдись повторять слышанное»: у LXX2012 и Crampon это начало главы 42.
+const _shameAlone = '''
+SIR 42:1 = SIR 41:26-27
+SIR 42:1 = SIR 42:1
+''';
+
+const _shameSecrets = 'SIR 42:1 = SIR 41:26-27\n';
+
+const _shameEnglish = '''
+SIR 42:1 = SIR 41:23-24
+SIR 42:1 = SIR 42:1
+''';
+
+// «И оба спали в ту ночь», Тов 8: у перевода на ши — свой стих.
+const _graveShi = '''
+TOB 8:9-10 = TOB 8:9
+TOB 8:10 = TOB 8:10
+''';
+
+// «И встал Давид», 1 Цар 20:42 у KJV: в еврейском и греческом тексте это
+// уже 21:1, а у Синодального и Douay-Rheims — 20:43.
+const _jonathan = '''
+1SA 20:42 = 1SA 20:42
+1SA 20:42 = 1SA 21:1
+''';
+
+// Глава 21 греческой каталога считает по-своему, а двадцатая — как все.
+const _farewellGreek = '''
+1SA 20:42 ~ 1SA 20:42
+1SA 21:1 = 1SA 20:42
+''';
+
+const _jonathanDouay = '1SA 20:42 = 1SA 20:42-43\n';

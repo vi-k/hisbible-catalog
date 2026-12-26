@@ -465,6 +465,12 @@ void _ownChapters(
       put(book, chapter, scheme);
     }
   }
+  // Нидерландская Библия 1939 года: стихов 22:7–8 в ней нет, а под номерами
+  // 9–10 — KJV 7–8, как у Брентона.
+  if (stored.of(_sirach) == VerseScheme.org &&
+      (end(_sirach, 16), end(_sirach, 22)) == (31, 27)) {
+    put(_sirach, 22, VerseScheme.greekalt);
+  }
   // Глава 21 по счёту KJV — и конец главы 20 тоже: «и встал Давид» в ней.
   if (stored.of(_firstSamuel) == VerseScheme.org &&
       (end(_firstSamuel, 20), end(_firstSamuel, 21)) == (42, 15)) {

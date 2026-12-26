@@ -254,6 +254,14 @@ void main() {
       expect(read(ends, other: org), isEmpty);
     });
 
+    test('the Dutch Bible of 1939: Sirach 22 goes by Sirach 16', () {
+      const stored = {'SIR': org};
+      expect(read('SIR 16:31, SIR 22:27', stored: stored), {
+        greekalt: 'SIR 16, SIR 22',
+      });
+      expect(read('SIR 16:30, SIR 22:27', stored: stored), isEmpty);
+    });
+
     test('Hui and Tok Pisin: Tobit 5 and 9', () {
       const tobit = 'TOB 5:21, TOB 9:6';
       const stored = {'SIR': org};
