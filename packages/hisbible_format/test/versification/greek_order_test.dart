@@ -77,7 +77,8 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 }
 
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
-/// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха их нет.
+/// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха
+/// и Притчей их нет.
 /// У `vul` и `lxx` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
@@ -91,7 +92,7 @@ List<_Row> _table(String code, VerseScheme scheme) {
     return rows;
   }
   final own = _rows('$code.alt');
-  if (code == 'SIR') {
+  if (const {'SIR', 'PRO'}.contains(code)) {
     return own;
   }
   final chapters = {for (final row in own) row.verse.chapter};
@@ -293,6 +294,13 @@ void main() {
         final book = BookCatalog.numberOfCode(code)!;
         final lasts = <int, int>{};
         for (final (:verse, own: _, part: _, absent: _) in rows) {
+          // У изданий, чья глава 10 по этой схеме, четырнадцатого стиха
+          // нет: строка о нём — для глав 10 другого счёта рядом с этой 11.
+          if (code == 'TOB' &&
+              scheme == VerseScheme.greek &&
+              (verse.chapter, verse.verse) == (10, 14)) {
+            continue;
+          }
           if (verse.verse > (lasts[verse.chapter] ?? 0)) {
             lasts[verse.chapter] = verse.verse;
           }

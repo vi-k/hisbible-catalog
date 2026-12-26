@@ -53,10 +53,12 @@ const byLength = '''
 EXO 22:31 lxx eng
 EXO 40:36 eng vul
 LEV 14:57 rsc eng
+NUM 12:16 rsc eng
 NUM 17:28 rsc org
 DEU 5:30 org greek
 DEU 29:29 org,lxx eng
 JOS 21:43 eng vul
+JDG 5:32 eng vul
 1SA 21:15 org eng
 1SA 21:15 lxx greek
 1KI 22:54 eng org
@@ -65,7 +67,10 @@ NEH 3:37 eng org
 NEH 4:17 eng org
 JOB 16:23 rsc vul
 JOB 41:25 rsc vul
+PSA 2:13 lxx vul
+PSA 15:11 vul lxx
 PSA 101:9 org greek
+SNG 5:17 eng vul
 SNG 6:12 eng vul
 PRO 18:22 eng,rsc lxx
 JER 9:26 lxx eng
@@ -80,6 +85,7 @@ MIC 5:14 eng vul
 HAG 2:24 eng vul
 MAL 3:24 eng org
 2ES 7:70 eng rso
+2ES 10:60 lxx rso
 SIR 33:33 eng org
 SIR 35:26 eng vul
 SIR 36:28 eng vul
@@ -219,6 +225,33 @@ void main() {
         rsc: 'S3Y 1',
       });
       expect(read('S3Y 1:67, TOB 7:19', stored: const {'TOB': vul}), isEmpty);
+      // Главы Сираха длиной с KJV, а делит он их по Вульгате.
+      const own = 'S3Y 1:68, TOB 7:19';
+      const sirach = 'SIR 14:27, SIR 17:32, SIR 20:32, SIR 23:28';
+      expect(read('$own, $sirach', stored: const {'TOB': vul}), {
+        rsc: 'SIR 14, SIR 17, SIR 20, SIR 23, S3Y 1',
+      });
+      expect(read(sirach), isEmpty);
+    });
+
+    test('First Samuel 20 goes by the English chapter 21', () {
+      expect(read('1SA 20:42, 1SA 21:15', other: org), {eng: '1SA 20, 1SA 21'});
+      expect(read('1SA 20:42, 1SA 21:16', other: org), isEmpty);
+    });
+
+    test('Sirach 22 and 29, whose length the scheme of the book has', () {
+      const ends = 'SIR 22:27, SIR 29:28';
+      const croatian = 'PSA 51:20, PSA 52:10, PSA 54:8, PSA 60:13';
+      expect(read('$croatian, $ends', other: org), {
+        greek: 'PSA 51, PSA 52, PSA 54, PSA 60, SIR 29',
+        greekalt: 'SIR 22',
+      });
+      expect(read('DAN 13:64, DAN 14:41, $ends', other: org), {
+        rso: 'DAN 13',
+        greek: 'SIR 29, DAN 14',
+        greekalt: 'SIR 22',
+      });
+      expect(read(ends, other: org), isEmpty);
     });
 
     test('Hui and Tok Pisin: Tobit 5 and 9', () {
@@ -250,6 +283,7 @@ void main() {
         greek: 'TOB 8',
         greekalt: 'TOB 11',
       });
+      expect(read('$own, TOB 6:19', stored: stored)[greekalt], 'TOB 6, TOB 11');
     });
 
     test('Shi: Tobit 9, 11, 14 and Bel', () {
@@ -385,6 +419,20 @@ void main() {
         edition('JOS 8:29, JOS 9:33, SIR 29:28')[greek],
         contains('SIR 29'),
       );
+    });
+
+    test('chapters that do not begin with their first verse', () {
+      // Притч 31 у Брентона — с десятого стиха, Аггей 2 у LXX2012 — со второго.
+      const brenton = 'SIR 30:40, JOS 9:27, PRO 31:31';
+      expect(edition('$brenton, PRO 30:14')[greek], contains('PRO 31'));
+      expect(edition('$brenton, PRO 30:33')[greek], isNot(contains('PRO 31')));
+      const lxx2012 = '1KI 7:51, JOS 9:33';
+      expect(edition('$lxx2012, HAG 2:24')[greek], contains('HAG 2'));
+      expect(edition('$lxx2012, HAG 2:23')[greek], isNot(contains('HAG 2')));
+    });
+
+    test('Bel in a book of its own', () {
+      expect(edition('JOS 8:29, JOS 9:33, BEL 1:42')[rsc], 'BEL 1');
     });
 
     test('Psalm 12 with the title in its first verse', () {

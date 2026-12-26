@@ -214,6 +214,26 @@ void main() {
         )[tob],
         {10: greekalt, 11: eng},
       );
+      // Счёт издания Ральфса: его выдаёт Тов 5:23.
+      for (final (fifth, expected) in [
+        (23, {5: org, 10: org, 11: greek}),
+        (22, {10: greekalt, 11: eng}),
+      ]) {
+        expect(
+          readingChapterSchemes(
+            BookSchemes(
+              schemes: {tob: lxx},
+              chapters: {
+                tob: const {10: eng, 11: eng},
+              },
+            ),
+            {
+              tob: {5: fifth, 10: 14, 11: 19},
+            },
+          )[tob],
+          expected,
+        );
+      }
       expect(tobit(rso, {10: 13, 11: 18}), isNull);
       expect(tobit(org, {10: 14, 11: 18}), isNull);
       expect(tobit(org, {10: 13, 11: 18}), {10: rso});

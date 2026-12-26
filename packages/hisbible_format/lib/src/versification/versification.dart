@@ -1164,14 +1164,19 @@ S3Y 1:38-68 = DAG 3:60-90
   VerseRef _inBaruch(VerseRef place, VerseScheme scheme, VerseRef ref) {
     final own = fromCanonical(ref, scheme, within: _baruch);
 
-    return own.book == _baruch
-        ? own
-        : VerseRef(
-            _baruch,
-            _letterChapter,
-            toCanonical(place, scheme).verse,
-            place.part,
-          );
+    if (own.book == _baruch) {
+      // У греческого порядка строки обеих книг одни, а канон сводит стихи.
+      return scheme.inFiles
+          ? own
+          : VerseRef(_baruch, _letterChapter, place.verse, place.part);
+    }
+
+    return VerseRef(
+      _baruch,
+      _letterChapter,
+      toCanonical(place, scheme).verse,
+      place.part,
+    );
   }
 
   // Место по первой из схем глав книги [book], которая кладёт его в свою
@@ -1211,10 +1216,11 @@ S3Y 1:38-68 = DAG 3:60-90
       'GEN': {22, 37, 43},
       'EXO': {5, 6, 22, 25, 28, 35, 36, 37, 38, 39, 40},
       'LEV': {6, 7, 8, 14},
-      'NUM': {1, 15, 17, 26, 27},
+      'NUM': {1, 12, 15, 17, 26, 27},
       'DEU': {5, 24, 29},
       'JOS': {8, 9, 19, 20, 21, 24},
-      '1SA': {21},
+      'JDG': {5},
+      '1SA': {20, 21},
       '1KI': {7, 8, 11, 20, 21, 22},
       '1CH': {12},
       'EZR': {17},
@@ -1223,8 +1229,8 @@ S3Y 1:38-68 = DAG 3:60-90
       'JOB': {16, 39, 40, 41},
       // LXX2012 считает по-своему весь Псалтирь.
       'PSA': {for (var psalm = 1; psalm <= 151; psalm++) psalm},
-      'PRO': {13, 18, 24, 29},
-      'SNG': {6},
+      'PRO': {13, 18, 24, 29, 31},
+      'SNG': {5, 6},
       'ISA': {3, 9, 45, 46, 64},
       'JER': {9, 25, 29, 30, 32, 37, 46},
       'LAM': {3},
@@ -1241,10 +1247,10 @@ S3Y 1:38-68 = DAG 3:60-90
       'BEL': {1},
       'JDT': {for (var chapter = 1; chapter <= 16; chapter++) chapter},
       'TOB': {for (var chapter = 1; chapter <= 14; chapter++) chapter},
-      'WIS': {4, 5, 6, 9, 10, 19},
+      'WIS': {2, 4, 5, 6, 9, 10, 19},
       'SIR': {for (var chapter = 1; chapter <= 51; chapter++) chapter},
       '1ES': {1, 2, 3, 4, 5, 6, 8},
-      '2ES': {7, 8, 14, 16},
+      '2ES': {7, 8, 10, 14, 16},
       '1MA': {12},
       '2MA': {12},
       'MAT': {17},
@@ -1374,8 +1380,13 @@ S3Y 1:38-68 = DAG 3:60-90
     // Стихи куска по порядку их глав: глава → первый и последний.
     final segments = <({VerseRef first, VerseRef last})>[];
     final lasts = lastVerses(numbering, from.book);
+    final commons = lastVerses(VerseScheme.eng, from.book);
     for (var chapter = from.chapter; chapter <= to.chapter; chapter++) {
-      final end = chapter == to.chapter ? to.verse : lasts[chapter] ?? 0;
+      // О главе, которой в счёте нет, его таблицы молчат, и её стихи — те же,
+      // что в общем: у перевода на хули своё только Тов 11 и Сир 33.
+      final end = chapter == to.chapter
+          ? to.verse
+          : lasts[chapter] ?? commons[chapter] ?? 0;
       for (
         var verse = chapter == from.chapter ? from.verse : 1;
         verse <= end;

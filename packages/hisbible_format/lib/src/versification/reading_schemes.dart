@@ -14,11 +14,13 @@ final int _judith = BookCatalog.numberOfCode('JDT')!;
 final int _baruch = BookCatalog.numberOfCode('BAR')!;
 final int _exodus = BookCatalog.numberOfCode('EXO')!;
 final int _numbers = BookCatalog.numberOfCode('NUM')!;
+final int _firstSamuel = BookCatalog.numberOfCode('1SA')!;
 final int _joshua = BookCatalog.numberOfCode('JOS')!;
 final int _kings = BookCatalog.numberOfCode('1KI')!;
 final int _nehemiah = BookCatalog.numberOfCode('NEH')!;
 final int _isaiah = BookCatalog.numberOfCode('ISA')!;
 final int _ezekiel = BookCatalog.numberOfCode('EZK')!;
+final int _haggai = BookCatalog.numberOfCode('HAG')!;
 final int _hosea = BookCatalog.numberOfCode('HOS')!;
 final int _daniel = BookCatalog.numberOfCode('DAN')!;
 final int _tobit = BookCatalog.numberOfCode('TOB')!;
@@ -148,6 +150,17 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
       end(_tobit, 10) == 14) {
     found.putIfAbsent(_tobit, () => {})[10] = VerseScheme.greekalt;
   }
+  // Счёт издания Ральфса, у Винокурова: «и перестала плакать» — стих 5:23,
+  // отъезд — 10:14, а путь к Ниневии — 11:1, как у хорватского перевода.
+  // Схема `eng` в файле у глав 10 и 11 — только за их длину.
+  if (stored.of(_tobit) == VerseScheme.lxx &&
+      (end(_tobit, 5), end(_tobit, 10), end(_tobit, 11)) == (23, 14, 19)) {
+    found.putIfAbsent(_tobit, () => {}).addAll(const {
+      5: VerseScheme.org,
+      10: VerseScheme.org,
+      11: VerseScheme.greek,
+    });
+  }
   if (stored.of(_tobit) == VerseScheme.org && end(_tobit, 11) == 19) {
     put(_tobit, 11, VerseScheme.greek);
   }
@@ -245,6 +258,19 @@ void _songChapters(
   } else if (last == 68 && stored.of(_tobit) == VerseScheme.vul) {
     // Уиклиф переводил с Вульгаты: порядок стихов песни — её.
     put(_song, 1, VerseScheme.rsc);
+    // Эти главы той же длины, что у KJV, а стихи в них делятся, как у неё.
+    if (stored.of(_sirach) == VerseScheme.eng) {
+      for (final (chapter, last) in const [
+        (14, 27),
+        (17, 32),
+        (20, 32),
+        (23, 28),
+      ]) {
+        if (end(_sirach, chapter) == last) {
+          put(_sirach, chapter, VerseScheme.rsc);
+        }
+      }
+    }
   }
 }
 
@@ -255,10 +281,12 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('EXO', 22, 31, {VerseScheme.lxx}, VerseScheme.eng),
   ('EXO', 40, 36, {VerseScheme.eng}, VerseScheme.vul),
   ('LEV', 14, 57, {VerseScheme.rsc}, VerseScheme.eng),
+  ('NUM', 12, 16, {VerseScheme.rsc}, VerseScheme.eng),
   ('NUM', 17, 28, {VerseScheme.rsc}, VerseScheme.org),
   ('DEU', 5, 30, {VerseScheme.org}, VerseScheme.greek),
   ('DEU', 29, 29, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
   ('JOS', 21, 43, {VerseScheme.eng}, VerseScheme.vul),
+  ('JDG', 5, 32, {VerseScheme.eng}, VerseScheme.vul),
   ('1SA', 21, 15, {VerseScheme.org}, VerseScheme.eng),
   // 21:1 — конец 20:42, а 21:3 вмещает два стиха.
   ('1SA', 21, 15, {VerseScheme.lxx}, VerseScheme.greek),
@@ -268,7 +296,12 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('NEH', 4, 17, {VerseScheme.eng}, VerseScheme.org),
   ('JOB', 16, 23, {VerseScheme.rsc}, VerseScheme.vul),
   ('JOB', 41, 25, {VerseScheme.rsc}, VerseScheme.vul),
+  // Конец псалма у греческой Септуагинты каталога — свой стих, 2:13.
+  ('PSA', 2, 13, {VerseScheme.lxx}, VerseScheme.vul),
+  // Стих 11 Клементина держит в десятом, а Douay-Rheims — порознь.
+  ('PSA', 15, 11, {VerseScheme.vul}, VerseScheme.lxx),
   ('PSA', 101, 9, {VerseScheme.org}, VerseScheme.greek),
+  ('SNG', 5, 17, {VerseScheme.eng}, VerseScheme.vul),
   ('SNG', 6, 12, {VerseScheme.eng}, VerseScheme.vul),
   // Притч 18 Септуагинты: 18:8 в ней — «ленивцев повергает страх».
   ('PRO', 18, 22, {VerseScheme.eng, VerseScheme.rsc}, VerseScheme.lxx),
@@ -284,6 +317,7 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('HAG', 2, 24, {VerseScheme.eng}, VerseScheme.vul),
   ('MAL', 3, 24, {VerseScheme.eng}, VerseScheme.org),
   ('2ES', 7, 70, {VerseScheme.eng}, VerseScheme.rso),
+  ('2ES', 10, 60, {VerseScheme.lxx}, VerseScheme.rso),
   // Нидерландская Библия 1939 года: 16:29 — конец KJV 16:28.
   ('SIR', 16, 31, {VerseScheme.org}, VerseScheme.greekalt),
   ('SIR', 33, 33, {VerseScheme.eng}, VerseScheme.org),
@@ -362,6 +396,14 @@ void _ownChapters(
     }
   }
 
+  // Сир 29:16–18 делят, как Crampon: грешник и неблагодарный — один стих,
+  // а «разорило многих» и «изгнало из домов» — два. У KJV наоборот.
+  void surety() {
+    if (end(_sirach, 29) == 28) {
+      put(_sirach, 29, VerseScheme.greek);
+    }
+  }
+
   // Издания — прежде глав, которые узнают по одной длине: счёт у них свой.
   if (stored.of(_sirach) == VerseScheme.eng &&
       (end(_sirach, 35), end(_sirach, 36)) == (26, 28)) {
@@ -393,6 +435,11 @@ void _ownChapters(
     if (end(_sirach, 32) == 23) {
       put(_sirach, 32, VerseScheme.greekalt);
     }
+    // Сир 22:7–8 KJV стоят у него после 9–10.
+    if (end(_sirach, 22) == 27) {
+      put(_sirach, 22, VerseScheme.greekalt);
+    }
+    surety();
   }
   // Хули и ток-писин: в Тов 5 плач Анны кончается в стихе 21, а в Тов 9 дни
   // отец считает раньше клятвы Рагуила. Два стиха KJV в одном, Сир 23:16, они
@@ -404,6 +451,7 @@ void _ownChapters(
     if (end(_sirach, 23) == 27) {
       put(_sirach, 23, VerseScheme.eng);
     }
+    surety();
     // У хули свои ещё две главы: «отец бросился ему на шею» — в Тов 11:14,
     // а Сир 33 делит KJV 19 и 31 и держит в одном стихе 22 и 23.
     if (end(_tobit, 11) == 18 && end(_sirach, 33) == 32) {
@@ -416,6 +464,11 @@ void _ownChapters(
     if (end(book, chapter) == last && from.contains(stored.of(book))) {
       put(book, chapter, scheme);
     }
+  }
+  // Глава 21 по счёту KJV — и конец главы 20 тоже: «и встал Давид» в ней.
+  if (stored.of(_firstSamuel) == VerseScheme.org &&
+      (end(_firstSamuel, 20), end(_firstSamuel, 21)) == (42, 15)) {
+    put(_firstSamuel, 20, VerseScheme.eng);
   }
   // Нидерландские переводы со счётом Statenvertaling. Их выдаёт Исход:
   // еврейский 6:1 стоит последним стихом главы 5. Одной длины главы мало:
@@ -430,6 +483,11 @@ void _ownChapters(
     put(_tobit, 11, VerseScheme.greekalt);
     // Рафаил послан в 3:17, как у KJV, а не в 3:16.
     put(_tobit, 3, VerseScheme.eng);
+    // «И перестала она плакать» — первый стих главы 6, а последний —
+    // «Товия полюбил её».
+    if (end(_tobit, 6) == 19) {
+      put(_tobit, 6, VerseScheme.greekalt);
+    }
     if (end(_tobit, 8) == 21) {
       put(_tobit, 8, VerseScheme.greek);
     }
@@ -444,6 +502,11 @@ void _ownChapters(
   if (stored.of(_daniel) == VerseScheme.org &&
       (end(_daniel, 13), end(_daniel, 14)) == (64, 41)) {
     put(_daniel, 14, VerseScheme.greek);
+    // И Сир 22:7–8 KJV — после 9–10.
+    if (end(_sirach, 22) == 27) {
+      put(_sirach, 22, VerseScheme.greekalt);
+    }
+    surety();
   }
 }
 
@@ -523,6 +586,7 @@ void _editionChapters(
     all(greek, {
       'LEV': [8],
       'NUM': [27],
+      if (end(_haggai, 2) == 24) 'HAG': [2],
     });
     all(VerseScheme.greekalt, {
       ...common,
@@ -549,9 +613,11 @@ void _editionChapters(
       'NUM': [27],
       'JOS': [9, 19],
       'EZR': [17],
-      'PRO': [24],
+      if (end(_proverbs, 30) == 33) 'PRO': [24],
       'SIR': [30, 31, 32, 33, 34, 35, 36],
       if (end(_proverbs, 30) != 33) ...{
+        // Глава 31 начинается с десятого стиха.
+        'PRO': [24, 31],
         'LAM': [3],
         'TOB': [4, 13],
       },
@@ -559,6 +625,10 @@ void _editionChapters(
     // Два стиха, которые греческий счёт здесь ждёт порознь, у них — один.
     all(VerseScheme.eng, {
       'SIR': [23, 43],
+    });
+    // Сир 22:7–8 KJV — его 9–10, а стихов 7 и 8 у него нет.
+    all(VerseScheme.greekalt, {
+      'SIR': [22],
     });
     // Надписание и первый стих Пс 12 у греческого текста и обновлённого
     // Брентона — один стих. У прежнего они порознь; его выдаёт Притч 30
@@ -575,6 +645,8 @@ void _editionChapters(
       'NUM': [27],
       'ISA': [9],
       'JER': [25, 29, 30, 32],
+    });
+    all(VerseScheme.rsc, {
       'BEL': [1],
     });
     put(_joshua, 9, VerseScheme.lxx);

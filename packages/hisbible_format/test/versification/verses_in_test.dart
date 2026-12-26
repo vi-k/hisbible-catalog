@@ -167,9 +167,10 @@ void main() {
     // Сир 23:28 Вульгаты — «oculi Domini multo plus lucidiores», а «gloria
     // magna est sequi Dominum» — 23:38.
     expect(linked('SIR 23:28', eng, vul), ['SIR 23:38']);
-    // Файл `rsc` о Сирахе молчит, но места встречи нет и у него.
-    expect(linked('SIR 23:28', eng, rsc), isEmpty);
-    expect(linked('SIR 23:37', rso, rsc), isEmpty);
+    // Схема `rsc` этой главы — счёт Уиклифа, где стихов столько же, сколько
+    // у KJV.
+    expect(linked('SIR 23:28', eng, rsc), ['SIR 23:28']);
+    expect(linked('SIR 23:37', rso, rsc), ['SIR 23:28']);
     expect(linked('SIR 23:37', rso, vul), ['SIR 23:38']);
     expect(linked('SIR 23:28', vul, eng), isNot(contains('SIR 23:28')));
     expect(linked('SIR 23:37', rso, eng), ['SIR 23:28']);

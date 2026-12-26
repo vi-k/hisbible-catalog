@@ -314,6 +314,10 @@ void main() {
         'rso TOB 5:8',
         'rso TOB 14:11',
         'rso SIR 3:26',
+        // Послания отдельной книгой у Вульгаты нет, это Варух 6.
+        'vul LJE 1:15',
+        'vul LJE 1:16',
+        'vul LJE 1:43',
         'vul TOB 13:20',
         'vul WIS 6:1',
         'vul SIR 2:10',
@@ -484,6 +488,32 @@ void main() {
     expect(pieces('DAN 3:58', 'DAN 3:59'), [
       (first: at('S3Y 1:36'), last: at('S3Y 1:37')),
     ]);
+  });
+
+  test('a range keeps a chapter whose length its numbering does not know', () {
+    // Длины у `rsc` есть только у нескольких глав Сираха и Товита, а Сир 34
+    // и Тов 12 — общие: из диапазона они не выпадают.
+    for (final (from, to, first, last) in [
+      ('SIR 33:16', 'SIR 35:3', 'SIR 33:16', 'SIR 35:3'),
+      ('TOB 11:18', 'TOB 13:3', 'TOB 12:1', 'TOB 13:3'),
+    ]) {
+      final pieces = vs.segmentsIn(
+        at(from),
+        at(to),
+        BookSchemes(schemes: {at(from).book: eng}),
+        numbering: rsc,
+      );
+      expect(
+        pieces.any(
+          (piece) =>
+              (piece.first == at(first) ||
+                  piece.first.chapter < at(first).chapter) &&
+              piece.last == at(last),
+        ),
+        isTrue,
+        reason: '$from–$to: $pieces',
+      );
+    }
   });
 
   test('a range keeps its order in a book whose verses stand otherwise', () {

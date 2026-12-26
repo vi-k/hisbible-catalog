@@ -1,4 +1,5 @@
 import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/src/versification/named_vrs.dart';
 import 'package:test/test.dart';
 
 /// Стихи, связанные поимённо (`named_vrs.dart`), в обе стороны, как их делят
@@ -286,6 +287,22 @@ const reached = <(String, String, String, String)>[
   ('vul', 'SIR 3:28', 'rso', 'SIR 3:26'),
   ('greek', 'SIR 17:8', 'lxx', 'SIR 17:9'),
   ('org', 'SIR 35:12', 'rso', 'SIR 35:12'),
+  // «И восхвалят святое имя Его».
+  ('rso', 'SIR 17:8', 'org', 'SIR 17:10'),
+  ('org', 'SIR 17:10', 'rso', 'SIR 17:8'),
+  // Письмо Иеремии: пыль в глазах идолов и прохожий.
+  ('vul', 'BAR 6:16', 'greek', 'BAR 6:16'),
+  ('vul', 'BAR 6:43', 'greek', 'BAR 6:43'),
+  ('rso', 'LJE 1:43', 'greek', 'BAR 6:43'),
+  ('greek', 'BAR 6:43', 'rso', 'LJE 1:43'),
+  // «Сыны Израилевы пошли каждый в своё место», Нав 24.
+  ('greek', 'JOS 24:34', 'rso', 'JOS 24:35'),
+  ('greek', 'JOS 24:33', 'rso', 'JOS 24:33'),
+  ('rso', 'JOS 24:34', 'greek', 'JOS 24:33'),
+  ('rso', 'JOS 24:36', 'greek', 'JOS 24:34'),
+  // Слова царя о Боге Данииловом.
+  ('vul', 'DAN 14:42', 'greekalt', 'DAN 14:42'),
+  ('greekalt', 'DAN 14:42', 'vul', 'DAN 14:42'),
 ];
 
 void main() {
@@ -340,6 +357,42 @@ void main() {
         }
       }
     });
+  });
+
+  // Второй, обратный ключ молча не прочли бы.
+  test('a pair of schemes is named once', () {
+    expect({
+      for (final (from, to) in namedVrs.keys)
+        if (namedVrs.containsKey((to, from))) '$from $to',
+    }, isEmpty);
+  });
+
+  // Канон сводит слова царя в 14:41, а издания держат их своим стихом.
+  test('the words of the king keep their own verse', () {
+    final words = at('DAN 14:42');
+    for (final (from, to) in const [
+      (VerseScheme.vul, VerseScheme.greekalt),
+      (VerseScheme.greekalt, VerseScheme.vul),
+    ]) {
+      expect(vs.between(words, from, to), words);
+      expect(vs.versesIn(words, from, to), [words]);
+    }
+  });
+
+  // У LXX2012 под номером 29:1 — пророчество о филистимлянах, а письмо
+  // пленникам — глава 36.
+  test('a chapter of its own scheme does not take a verse by its number', () {
+    final jeremiah = BookCatalog.numberOfCode('JER')!;
+    final lxx2012 = BookSchemes(
+      schemes: {jeremiah: VerseScheme.lxx},
+      chapters: {
+        jeremiah: const {29: VerseScheme.greekalt},
+      },
+      lastVerses: {
+        jeremiah: const {29: 7, 36: 32},
+      },
+    );
+    expect(vs.fromCanonicalIn(at('JER 29:1'), lxx2012), at('JER 36:1'));
   });
 
   test('a verse opens its own words', () {

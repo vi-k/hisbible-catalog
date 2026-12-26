@@ -13,28 +13,38 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 ///
 /// Первая строка о стихе — его место: тот стих, где начинается его текст.
 /// Если там только последние слова, а всё остальное дальше, — следующий.
+/// Ключ у пары схем один, в любую сторону: второй, обратный, не прочтут.
 /// Строка с `~` — место без связи: вставка Вульгаты, которой на другой стороне
 /// нет. Вставка, которая повторяет соседний стих, связана с его парой: Сир 1:19
 /// Вульгаты — снова «timenti Dominum bene erit», как 1:13.
 const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.vul, VerseScheme.rso):
-      '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach',
-  (VerseScheme.vul, VerseScheme.org): _vulGreek,
-  (VerseScheme.vul, VerseScheme.greek): _vulTobias,
-  (VerseScheme.greekalt, VerseScheme.rso): '$_douay$_shameSynodal',
+      '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach$_letter',
+  (VerseScheme.vul, VerseScheme.lxx): '$_letter$_vulHotSoul$_vulLastWords',
+  (VerseScheme.vul, VerseScheme.org):
+      '$_vulGreek$_letter$_vulHotSoul$_holyName',
+  (VerseScheme.vul, VerseScheme.greek): '$_vulTobias$_letter',
+  (VerseScheme.greekalt, VerseScheme.rso):
+      '$_douay$_shameSynodal$_healing$_farewell',
   (VerseScheme.greekalt, VerseScheme.vul):
-      '$_douayLatin$_shameLatin$_lxx2012Latin',
+      '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon',
   (VerseScheme.greekalt, VerseScheme.lxx): _court,
-  (VerseScheme.greekalt, VerseScheme.org): _departure,
-  (VerseScheme.greek, VerseScheme.rsc): _embrace,
+  (VerseScheme.rso, VerseScheme.greek): '$_letterSynodal$_surety$_healed$_ark',
+  (VerseScheme.rsc, VerseScheme.rso): _healingHuli,
+  (VerseScheme.greekalt, VerseScheme.org): '$_departure$_tears',
+  (VerseScheme.greek, VerseScheme.rsc): '$_embrace$_ashes',
   (VerseScheme.vul, VerseScheme.rsc): _power,
   (VerseScheme.org, VerseScheme.rsc): _power,
-  (VerseScheme.lxx, VerseScheme.rsc): _power,
-  (VerseScheme.greek, VerseScheme.lxx): _greekLxx,
-  (VerseScheme.org, VerseScheme.rso): _greekSynodal,
+  (VerseScheme.lxx, VerseScheme.rsc): '$_power$_ashesCroatian',
+  (VerseScheme.greek, VerseScheme.lxx): '$_greekLxx$_suretyApart',
+  (VerseScheme.greek, VerseScheme.eng): _suretyApart,
+  (VerseScheme.greek, VerseScheme.org): '$_suretyApart$_holyName',
+  (VerseScheme.org, VerseScheme.rso):
+      '$_greekSynodal$_tearsDried$_holyNameSynodal',
   (VerseScheme.eng, VerseScheme.org): _weeping,
-  (VerseScheme.lxx, VerseScheme.rso): _slothful,
-  (VerseScheme.eng, VerseScheme.rso): _repentance,
+  (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_flame',
+  (VerseScheme.eng, VerseScheme.rso):
+      '$_repentance$_question$_healing$_grave$_burial',
 };
 
 const _vulTobit = '''
@@ -286,6 +296,33 @@ TOB 14:12 ~ TOB 14:10
 SIR 33:27 = SIR 33:27
 SIR 33:28 = SIR 33:27-28
 SIR 33:29 = SIR 33:28
+TOB 10:11 = TOB 10:11
+TOB 10:13 = TOB 10:12
+TOB 10:12 = TOB 10:12
+TOB 10:11 = TOB 10:13
+''';
+
+// «Душа горячая, как пылающий огонь»: в греческом — начало стиха 17.
+const _vulHotSoul = '''
+SIR 23:21 = SIR 23:16
+SIR 23:22-24 = SIR 23:17
+''';
+
+// «Да славят святое имя Его»: стиха 17:9 у греческих изданий нет.
+const _holyName = '''
+SIR 17:8 = SIR 17:10
+SIR 17:8 = SIR 17:9
+''';
+
+const _holyNameSynodal = '''
+SIR 17:10 = SIR 17:8
+SIR 17:9 = SIR 17:8
+''';
+
+// Последние слова Прем 2 и 9 в греческом — тоже отдельные стихи.
+const _vulLastWords = '''
+WIS 2:24-25 = WIS 2:24-25
+WIS 9:18-19 = WIS 9:18-19
 ''';
 
 // «Благословляю Тебя, Господи» — в греческом начало стиха 14.
@@ -331,11 +368,11 @@ HOS 6:3-4 = HOS 6:3
 
 // Завесы двора и смарагды, Исх 35: у Брентона и Винокурова они в стихе 12
 // вместе с ковчегом.
-const _court = 'EXO 35:11-14 = EXO 35:12';
+const _court = 'EXO 35:11-14 = EXO 35:12\n';
 
 // «Товия оставил дом Рагуила»: у перевода на ши это 10:13, а глава 11
 // начинается под Ниневией.
-const _departure = 'TOB 10:14 = TOB 10:14';
+const _departure = 'TOB 10:14 = TOB 10:14\n';
 
 // «Отец бросился ему на шею»: у перевода на хули — в стихе 14, а в 13
 // только спали бельма.
@@ -350,6 +387,40 @@ TOB 11:14 = TOB 11:14
 const _power = '''
 SIR 33:20 = SIR 33:19-20
 ''';
+
+// Послание Иеремии, Варух 6: «глаза полны пыли» и «досталась прохожему»
+// у греческого — стихи с теми же номерами.
+const _letter = '''
+BAR 6:14 = BAR 6:13-14
+BAR 6:15 = BAR 6:15
+BAR 6:15 = BAR 6:14
+BAR 6:16 = BAR 6:16
+BAR 6:16 = BAR 6:15
+BAR 6:43 = BAR 6:43
+BAR 6:14 = LJE 1:13-14
+BAR 6:15 = LJE 1:15
+BAR 6:15 = LJE 1:14
+BAR 6:16 = LJE 1:16
+BAR 6:16 = LJE 1:15
+BAR 6:43 = LJE 1:43
+''';
+
+// То же у Синодального: Послание у него — своя книга.
+const _letterSynodal = '''
+LJE 1:14 = BAR 6:13-14
+LJE 1:15 = BAR 6:15
+LJE 1:16 = BAR 6:16
+LJE 1:16 = BAR 6:15
+LJE 1:43 = BAR 6:43
+LJE 1:14 = LJE 1:13-14
+LJE 1:15 = LJE 1:15
+LJE 1:16 = LJE 1:16
+LJE 1:16 = LJE 1:15
+LJE 1:43 = LJE 1:43
+''';
+
+// «И она вытерла слёзы»: у Crampon — первый стих главы 6.
+const _tears = 'TOB 6:1 = TOB 5:23\n';
 
 const _greekLxx = '''
 TOB 11:1-2 = TOB 11:1
@@ -371,11 +442,101 @@ TOB 5:22 = TOB 5:22
 
 // «Ленивого низлагает страх»: в еврейском тексте этого стиха нет, и у прочих
 // схем под его номером — слова наушника.
-const _slothful = 'PRO 18:8 = PRO 18:8';
+const _slothful = 'PRO 18:8 = PRO 18:8\n';
 
 // «Как хорошо обличённому показать раскаяние»: в греческом этого стиха нет,
 // и общий счёт сводил его с «гораздо лучше обличить».
 const _repentance = '''
 SIR 20:2 = SIR 20:1
 SIR 20:3 = SIR 20:2-3
+''';
+
+// «Что это? для чего это?», Сир 39: у KJV и WEB вопрос открывает стих 17.
+const _question = '''
+SIR 39:16 = SIR 39:21
+SIR 39:17 = SIR 39:22-23
+''';
+
+// Исцеление Товита, Тов 11: «снялись бельма» — у Синодального стих 12,
+// «Ты наказал и помиловал меня» — стих 14.
+const _healing = '''
+TOB 11:12-15 = TOB 11:11-14
+''';
+
+const _healed = '''
+TOB 11:11-14 = TOB 11:12-15
+''';
+
+// Перевод на хули: «бросился ему на шею» у него — в стихе 14, со словами отца.
+const _healingHuli = '''
+TOB 11:12-13 = TOB 11:11-12
+TOB 11:14 = TOB 11:13
+TOB 11:14 = TOB 11:12
+TOB 11:15 = TOB 11:14
+''';
+
+// Царь поставил яства, Даниил велел принести пепел: в греческом Виле
+// каталога, у перевода на ши и у хорватского это два стиха, у KJV — один.
+const _ashes = '''
+DAN 14:12-13 = BEL 1:13-14
+''';
+
+const _ashesCroatian = '''
+DAN 14:13-14 = BEL 1:13-14
+''';
+
+// Навин 24, у Винокурова: ковчег — ещё в стихе 33, а в 34 «сыны Израилевы
+// пошли каждый в своё место». У Брентона всё это — конец стиха 33.
+const _ark = '''
+JOS 24:33-34 = JOS 24:33
+JOS 24:35-36 = JOS 24:34
+''';
+
+// «Не умер ли и этот?»
+const _grave = 'TOB 8:9-10 = TOB 8:9-10\n';
+
+// «Похорони меня прилично» — и у KJV начало стиха 14:10, а не конец 14:9.
+const _burial = 'TOB 14:9-10 = TOB 14:9-10\n';
+
+// «После того отправился Товия»: у Crampon это 10:14, а в 11:1 путники уже
+// под Ниневией.
+const _farewell = '''
+TOB 10:14 = TOB 10:13
+TOB 11:1 = TOB 10:13
+''';
+
+// «И перестала она плакать»: у хорватского — отдельный стих 5:23.
+const _tearsDried = 'TOB 5:22 = TOB 5:22\nTOB 5:23 = TOB 6:1\n';
+
+// «Поручительство привело в разорение… изгнало из домов», Сир 29: у Crampon
+// — два стиха, а в греческом тексте каталога оба стоят в 29:17.
+const _surety = '''
+SIR 29:20 = SIR 29:17
+SIR 29:21 = SIR 29:17-18
+''';
+
+// Те же стихи рядом с KJV: у него «грешник» и «неблагодарный» — два стиха,
+// а разорённые и изгнанные — один.
+const _suretyApart = '''
+SIR 29:16 = SIR 29:16-17
+SIR 29:17-18 = SIR 29:18
+''';
+
+// «Не овладеет он благочестивыми»: в греческом тексте каталога стих 28:22
+// стоит внутри 28:21.
+const _flame = '''
+SIR 28:21 = SIR 28:24-25
+SIR 28:22 = SIR 28:25
+''';
+
+// Поручение и прощание, Тов 9 и 10: у Crampon и Вульгаты они поделены иначе.
+const _crampon = '''
+TOB 9:1 = TOB 9:1
+TOB 9:2 = TOB 9:3
+TOB 9:2 = TOB 9:1
+TOB 9:3 = TOB 9:3
+TOB 10:11 = TOB 10:11
+TOB 10:12 = TOB 10:13
+TOB 10:12 = TOB 10:12
+TOB 10:13 = TOB 10:11
 ''';

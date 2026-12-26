@@ -221,8 +221,10 @@ EXO 40:7,11,28,30,32
 1KI 8:12-13
 1KI 11:3,23-24,39
 EZR 17:68
+PRO 31:1-9
 LAM 3:22-24,29
 DAN 3:67-70
+HAG 2:1
 ''',
   VerseScheme.greekalt: '''
 GEN 37:2
