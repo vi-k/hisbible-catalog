@@ -190,8 +190,8 @@ greekalt vul SIR 35:19=35:18
 greekalt vul TOB 10:12=10:12
 rso eng 1ES 4:14=4:14
 rso eng TOB 8:10=8:10
-rso vul SIR 36:2=36:2
-vul rso SIR 36:2=36:2
+rso vul SIR 31:22=31:24, 31:23=31:23, 36:2=36:2
+vul rso SIR 31:23=31:23, 31:24=31:22, 36:2=36:2
 lxx dutch SIR 17:9=17:8, 41:20=41:24, 43:18=43:19
 lxx dutch TOB 6:19=6:23
 eng dutch SIR 3:22=3:24, 38:28=38:31

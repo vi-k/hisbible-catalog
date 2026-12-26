@@ -347,8 +347,16 @@ placesByText = {
     ('SIR', 43, 20): ('SIR', 43, 18),
     ('TOB', 8, 10): ('TOB', 8, 10),
   },
-  (VerseScheme.rso, VerseScheme.vul): {('SIR', 36, 2): ('SIR', 36, 2)},
-  (VerseScheme.vul, VerseScheme.rso): {('SIR', 36, 2): ('SIR', 36, 2)},
+  (VerseScheme.rso, VerseScheme.vul): {
+    ('SIR', 31, 22): ('SIR', 31, 24),
+    ('SIR', 31, 23): ('SIR', 31, 23),
+    ('SIR', 36, 2): ('SIR', 36, 2),
+  },
+  (VerseScheme.vul, VerseScheme.rso): {
+    ('SIR', 31, 23): ('SIR', 31, 23),
+    ('SIR', 31, 24): ('SIR', 31, 22),
+    ('SIR', 36, 2): ('SIR', 36, 2),
+  },
   (VerseScheme.lxx, VerseScheme.dutch): {
     ('SIR', 17, 9): ('SIR', 17, 8),
     ('SIR', 41, 20): ('SIR', 41, 24),
