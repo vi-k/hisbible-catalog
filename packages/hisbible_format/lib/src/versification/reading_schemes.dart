@@ -405,7 +405,6 @@ const _dutchDeutero = <(String, int, int, VerseScheme)>[
   ('WIS', 6, 25, VerseScheme.eng),
   ('WIS', 9, 19, VerseScheme.vul),
   ('WIS', 12, 27, VerseScheme.eng),
-  ('SIR', 36, 28, VerseScheme.vul),
   ('SIR', 48, 28, VerseScheme.vul),
   ('SIR', 49, 19, VerseScheme.vul),
   ('1MA', 12, 54, VerseScheme.vul),

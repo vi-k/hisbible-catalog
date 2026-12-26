@@ -76,7 +76,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.engalt, VerseScheme.greek):
       '$_ownNameAlone$_ownCrampon$_ownSight$_ownLetter$_ownFarewell',
   (VerseScheme.engalt, VerseScheme.greekalt):
-      '$_ownDouay$_ownSight$_ownFarewell',
+      '$_ownDouay$_ownSight$_ownFarewell$_denCrampon',
   (VerseScheme.engalt, VerseScheme.engalt2):
       '$_ownWycliffe$_ownCroatian$_ownFarewell',
   (VerseScheme.engalt2, VerseScheme.vul): _wycliffeVulgate,
@@ -92,14 +92,17 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
       '$_dutchVulSirach',
   (VerseScheme.dutch, VerseScheme.rso): _dutchRso,
   (VerseScheme.dutch, VerseScheme.lxx):
-      '$_dutchHotSoul$_dutchSnow$_dutchDemon$_dutchReproof',
+      '$_dutchHotSoul$_dutchSnow$_dutchDemon$_dutchReproof$_dutchAngel',
   (VerseScheme.dutch, VerseScheme.org):
-      '$_dutchHotSoul$_dutchSnow$_dutchFarewell$_dutchReproof',
-  (VerseScheme.dutch, VerseScheme.greek): '$_letter$_dutchBrenton',
+      '$_dutchHotSoul$_dutchSnow$_dutchFarewell$_dutchReproof'
+      '$_dutchAngel',
+  (VerseScheme.dutch, VerseScheme.greek):
+      '$_letter$_dutchBrenton$_dutchAngelTokPisin$_dutchEcbatana',
   (VerseScheme.dutch, VerseScheme.greekalt):
-      '$_dutchFear$_dutchDemon$_dutchCamels$_dutchLeave$_dutchCovenant',
+      '$_dutchFear$_dutchDemon$_dutchCamels$_dutchLeave$_dutchCovenant'
+      '$_dutchAngel$_dutchTurn',
   (VerseScheme.dutch, VerseScheme.engalt):
-      '$_dutchFear$_dutchHotSoul$_dutchCovenant$_dutchHidden',
+      '$_dutchFear$_dutchHotSoul$_dutchCovenant$_dutchHidden$_dutchPasses',
   (VerseScheme.dutch, VerseScheme.engalt2): _dutchBlessed,
 };
 
@@ -1158,6 +1161,8 @@ TOB 7:12-13 = TOB 7:14
 ''';
 
 const _dutchVulJudith = '''
+JDT 3:10 = JDT 3:12
+JDT 3:11-12 = JDT 3:13
 JDT 6:17 = JDT 6:19-20
 JDT 6:18 = JDT 6:21
 JDT 7:7 = JDT 7:6
@@ -1197,12 +1202,17 @@ SIR 3:14-15 = SIR 3:15
 SIR 3:16 = SIR 3:16
 SIR 3:17 = SIR 3:17
 SIR 3:16 = SIR 3:17
+SIR 7:31-32 = SIR 7:34
+SIR 7:33 = SIR 7:35
+SIR 9:10-11 = SIR 9:12-13
 SIR 13:9-10 = SIR 13:10
 SIR 13:9 ~ SIR 13:9
 SIR 13:10 = SIR 13:11
 SIR 24:1-2 = SIR 24:1-2
 SIR 24:1-2 ~ SIR 24:3-4
 SIR 24:10-11 = SIR 24:14-15
+SIR 28:15-16 = SIR 28:16-17
+SIR 28:16 ~ SIR 28:18
 SIR 31:21 = SIR 31:22
 SIR 31:21 = SIR 31:24
 SIR 31:22 = SIR 31:23
@@ -1210,12 +1220,18 @@ SIR 31:30 = SIR 31:32
 SIR 31:31 = SIR 31:33
 SIR 31:31 = SIR 31:35
 SIR 31:31 ~ SIR 31:34
+SIR 33:30 = SIR 33:31
+SIR 33:31 = SIR 33:32-33
 SIR 34:16 = SIR 34:17-18
 SIR 34:17 = SIR 34:19
 SIR 34:18 = SIR 34:20
 SIR 34:17 = SIR 34:20
+SIR 36:18 = SIR 36:18
+SIR 36:19 = SIR 36:18-19
 SIR 38:28-30 = SIR 38:28
 SIR 38:31-33 = SIR 38:29-31
+SIR 38:38 = SIR 38:36-37
+SIR 38:39 = SIR 38:38
 SIR 39:18 = SIR 39:19
 SIR 39:18 = SIR 39:18
 SIR 39:19 = SIR 39:20
@@ -1252,6 +1268,8 @@ SIR 51:8 = SIR 51:8-9
 ''';
 
 const _dutchRso = '''
+1ES 3:17-18 = 1ES 3:17
+1ES 3:19 = 1ES 3:18
 2ES 9:14 = 2ES 9:14-15
 2ES 9:15 = 2ES 9:15
 2ES 9:16-17 = 2ES 9:16-17
@@ -1271,6 +1289,10 @@ SIR 17:5 ~ SIR 17:5
 SIR 17:7-8 = SIR 17:7-8
 SIR 17:7 = SIR 17:8
 SIR 20:7 = SIR 20:2-3
+SIR 22:10 = SIR 22:9
+SIR 22:11-12 = SIR 22:10
+SIR 36:17-18 = SIR 36:16-17
+SIR 36:19 = SIR 36:18-19
 SIR 37:12 = SIR 37:11-13
 SIR 37:13 = SIR 37:14-16
 SIR 38:28-29 = SIR 38:27
@@ -1312,6 +1334,47 @@ TOB 6:23 = TOB 6:19
 TOB 7:1-2 = TOB 7:1-2
 TOB 7:2 = TOB 7:1
 TOB 6:23 = TOB 7:1
+''';
+
+// «И не знал, что это ангел», Тов 5: у KJV — начало стиха 5, у греческого —
+// конец стиха 4.
+const _dutchAngel = '''
+TOB 5:5-6 = TOB 5:4
+TOB 5:7-8 = TOB 5:5
+''';
+
+// А у ток-писина и хули эти слова начинают стих 5, как у KJV, но там нет
+// и слов «это был ангел»: они тоже в стихе 5.
+const _dutchAngelTokPisin = '''
+TOB 5:5 = TOB 5:4
+TOB 5:6-8 = TOB 5:5
+''';
+
+// Любовь Товии и приход в Екбатаны, Тов 6–7: глава 7 у Винокурова — по счёту
+// Брентона, а любовь Товии — в главе 6.
+const _dutchEcbatana = '''
+TOB 6:23 = TOB 6:17
+TOB 6:23 = TOB 7:1
+TOB 7:1-2 = TOB 7:1-2
+TOB 7:2 = TOB 7:1
+''';
+
+// Обращение к Богу, Тов 13: у хорватского стих 6 KJV — три стиха.
+const _dutchTurn = '''
+TOB 13:4 = TOB 13:5-6
+TOB 13:5 = TOB 13:7
+TOB 13:6-7 = TOB 13:8
+''';
+
+// «Там вход в Иудею», Иудифь 4: у перевода на ши — свой стих 7.
+const _dutchPasses = '''
+JDT 4:5-6 = JDT 4:6-7
+''';
+
+// Враги Даниила во рву, Дан 14: у Crampon — свой стих.
+const _denCrampon = '''
+DAN 14:40 = DAN 14:40-41
+DAN 14:41 = DAN 14:42
 ''';
 
 // Просьба Товии отпустить его, Тов 10: у Брентона — свой стих 8.

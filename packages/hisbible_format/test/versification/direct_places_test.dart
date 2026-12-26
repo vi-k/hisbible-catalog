@@ -178,6 +178,23 @@ VerseRef _at(String place) {
 // Схемы, книга и пары «стих=место», прочитанные по текстам изданий.
 const _named = '''
 dutch vul 1MA 1:22=1:22
+vul dutch SIR 7:35=7:33, 9:13=9:11, 28:17=28:16, 33:32=33:31, 38:38=38:39
+vul dutch JDT 3:13=3:11
+dutch vul SIR 36:19=36:18
+dutch vul JDT 3:11=3:13
+dutch rso 1ES 3:19=3:18
+dutch rso SIR 22:11=22:10, 36:19=36:18
+rso dutch SIR 36:18=36:19
+eng dutch SIR 42:14=42:17
+eng dutch 1MA 1:35=1:37
+org dutch TOB 5:5=5:7
+lxx dutch TOB 5:5=5:7
+greekalt dutch TOB 5:5=5:7
+dutch greek TOB 5:6=5:5, 6:23=6:17
+dutch greekalt TOB 13:5=13:7, 13:6=13:8
+dutch engalt JDT 4:5=4:6, 4:6=4:7
+engalt greekalt DAN 14:41=14:42
+greekalt engalt DAN 14:42=14:41
 dutch vul BAR 6:11=6:11, 6:12=6:12, 6:13=6:13
 dutch vul JDT 6:18=6:21, 7:7=7:6, 11:16=11:15
 dutch vul SIR 1:18=1:22, 3:16=3:16, 13:10=13:10, 31:22=31:23, 31:31=31:33

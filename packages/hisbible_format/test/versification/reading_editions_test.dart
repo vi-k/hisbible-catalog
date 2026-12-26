@@ -392,7 +392,7 @@ void main() {
 
     test('OpenVertaling: the deuterocanon goes by Tobit 5 too', () {
       const other =
-          'WIS 5:24, WIS 6:25, WIS 9:19, SIR 36:28, SIR 48:28, SIR 49:19, '
+          'WIS 5:24, WIS 6:25, WIS 9:19, SIR 48:28, SIR 49:19, '
           'WIS 12:27, 1MA 12:54, 1MA 13:54, 2MA 12:46, 2MA 15:40, 1ES 4:63';
       const books = 'TOB JDT ESG WIS SIR BAR S3Y BEL 1MA 3MA 1ES 2ES MAN';
       const stored = {
@@ -406,7 +406,7 @@ void main() {
               in Versification.standard.lastVerses(dutch, n(code)).entries)
             '$code $key:$value',
       ];
-      expect(own, hasLength(100));
+      expect(own, hasLength(101));
       final ends = '$other, ${own.join(', ')}';
       final found = read('EXO 5:24, EXO 6:29, $ends', stored: stored);
       expect(found.keys, unorderedEquals([greek, dutch, vul, eng]));
@@ -416,10 +416,7 @@ void main() {
       );
       expect(
         sorted(found[vul]!),
-        sorted(
-          'WIS 5, WIS 9, SIR 36, SIR 48, SIR 49, 1MA 12, 1MA 13, 2MA 12, '
-          '2MA 15',
-        ),
+        sorted('WIS 5, WIS 9, SIR 48, SIR 49, 1MA 12, 1MA 13, 2MA 12, 2MA 15'),
       );
       expect(sorted(found[eng]!), sorted('WIS 6, WIS 12, 1ES 4'));
       // Без Товита 5 из 29 стихов — ни одной главы схемы `dutch`.
