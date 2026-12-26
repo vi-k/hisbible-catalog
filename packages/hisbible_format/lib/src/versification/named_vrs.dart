@@ -1,0 +1,248 @@
+// Стихи двух схем, связанные поимённо; тест —
+// `test/versification/named_verses_test.dart`.
+
+import 'package:hisbible_format/src/versification/book_schemes.dart';
+
+/// Пары схем и их строки `стих первой = стих второй`, прочитанные по тексту.
+///
+/// Общий стих иногда вмещает по нескольку стихов с обеих сторон, и какой
+/// с каким делит текст, таблицы схем не говорят: `Versification.versesIn`
+/// делит его поровну, а стороны делят его как придётся. Стих, названный
+/// здесь, берёт у этой пары схем и связи, и место только отсюда; строк о нём
+/// должно быть столько, сколько у него связей.
+///
+/// Первая строка о стихе — его место: тот стих, где начинается его текст.
+/// Если там только последние слова, а всё остальное дальше, — следующий.
+/// Строка с `~` — место без связи: вставка Вульгаты, которой на другой стороне
+/// нет. Вставка, которая повторяет соседний стих, связана с его парой: Сир 1:19
+/// Вульгаты — снова «timenti Dominum bene erit», как 1:13.
+const Map<(VerseScheme, VerseScheme), String> namedVrs = {
+  (VerseScheme.vul, VerseScheme.rso):
+      '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach',
+  (VerseScheme.greekalt, VerseScheme.rso): _douay,
+  (VerseScheme.greekalt, VerseScheme.vul): _douayLatin,
+  (VerseScheme.lxx, VerseScheme.rso): _slothful,
+};
+
+const _vulTobit = '''
+TOB 1:1 = TOB 1:1
+TOB 1:2 = TOB 1:2
+TOB 1:1 = TOB 1:2
+TOB 1:3 = TOB 1:3
+TOB 3:13 = TOB 3:11
+TOB 3:11 = TOB 3:11
+TOB 3:24 = TOB 3:16
+TOB 3:25 = TOB 3:16-17
+TOB 5:9 = TOB 5:7
+TOB 5:9 ~ TOB 5:8
+TOB 5:10 = TOB 5:9
+TOB 6:19 = TOB 6:17-18
+TOB 6:22 = TOB 6:18
+TOB 7:11 = TOB 7:11
+TOB 7:10 = TOB 7:11
+TOB 7:14 = TOB 7:11
+TOB 8:11 = TOB 8:9
+TOB 8:12 = TOB 8:10
+TOB 9:1 = TOB 9:1
+TOB 9:3 = TOB 9:2
+TOB 9:1 = TOB 9:2
+TOB 10:11 = TOB 10:11
+TOB 10:13 = TOB 10:12
+TOB 10:11-12 = TOB 10:12
+TOB 11:8 = TOB 11:7
+TOB 11:8 = TOB 11:6
+TOB 11:14 = TOB 11:11
+TOB 11:15 = TOB 11:12
+TOB 11:14 = TOB 11:12
+TOB 11:17 = TOB 11:13-14
+TOB 11:16 = TOB 11:13
+TOB 11:19 = TOB 11:14
+TOB 13:21 = TOB 13:16
+TOB 13:20 ~ TOB 13:16
+TOB 13:22 = TOB 13:17-18
+TOB 13:23 = TOB 13:18
+TOB 14:10-11 = TOB 14:9
+TOB 14:12 = TOB 14:10
+TOB 14:12-13 = TOB 14:8
+TOB 14:11 ~ TOB 14:11
+''';
+
+const _vulJudith = '''
+JDT 4:15 = JDT 4:13
+JDT 8:9 = JDT 8:9-10
+JDT 8:10 = JDT 8:11
+JDT 9:9-10 = JDT 9:7
+JDT 9:6 = JDT 9:7
+JDT 10:20 = JDT 10:23
+JDT 10:17 = JDT 10:23
+JDT 11:15 = JDT 11:18-19
+JDT 11:16-17 = JDT 11:19
+JDT 12:6-7 = JDT 12:7
+JDT 12:13-14 = JDT 12:14
+JDT 13:10 = JDT 13:8-9
+JDT 13:11 = JDT 13:9
+JDT 13:12 = JDT 13:10
+JDT 13:11 = JDT 13:10
+''';
+
+const _vulWisdom = '''
+WIS 4:8 = WIS 4:8-9
+WIS 4:9 = WIS 4:9
+WIS 5:24 = WIS 5:23-24
+WIS 6:2 = WIS 6:1
+WIS 6:1 ~ WIS 6:1
+WIS 6:24 = WIS 6:22-24
+WIS 9:18 = WIS 9:18
+WIS 9:19 = WIS 9:19
+WIS 10:1 = WIS 10:1
+WIS 10:2 = WIS 10:1-2
+WIS 19:12 = WIS 19:12
+WIS 19:13 = WIS 19:13
+''';
+
+const _vulSirach = '''
+SIR 1:2 = SIR 1:2-3
+SIR 1:3 = SIR 1:3
+SIR 1:10 = SIR 1:9-10
+SIR 1:13 = SIR 1:13
+SIR 1:19 = SIR 1:13
+SIR 1:14-15 = SIR 1:14
+SIR 1:31-32 = SIR 1:25
+SIR 1:26 = SIR 1:25
+SIR 2:11-12 = SIR 2:10
+SIR 2:10 ~ SIR 2:10
+SIR 7:19 = SIR 7:17
+SIR 7:19 = SIR 7:19
+SIR 7:33 = SIR 7:33
+SIR 7:34 = SIR 7:33-34
+SIR 7:35 = SIR 7:34
+SIR 10:23 = SIR 10:22-23
+SIR 11:12-13 = SIR 11:12-13
+SIR 13:16-18 = SIR 13:16-18
+SIR 15:3 = SIR 15:3-4
+SIR 15:4 = SIR 15:4-5
+SIR 15:5 = SIR 15:5
+SIR 15:16 = SIR 15:15
+SIR 15:15 ~ SIR 15:15
+SIR 16:20-22 = SIR 16:20-22
+SIR 16:22 = SIR 16:21
+SIR 17:1-2 = SIR 17:1
+SIR 17:2 = SIR 17:3
+SIR 17:1 = SIR 17:3
+SIR 17:11 = SIR 17:11-12
+SIR 17:12 = SIR 17:12
+SIR 17:29 = SIR 17:28-29
+SIR 19:16 = SIR 19:16-17
+SIR 19:17 = SIR 19:17-18
+SIR 19:18 = SIR 19:18
+SIR 20:1 = SIR 20:1
+SIR 20:4 = SIR 20:2-3
+SIR 20:17 = SIR 20:16
+SIR 20:18 = SIR 20:16-17
+SIR 20:19 ~ SIR 20:17
+SIR 22:10 = SIR 22:9
+SIR 22:11-12 = SIR 22:10
+SIR 22:21-22 = SIR 22:19-20
+SIR 22:23 = SIR 22:20
+SIR 23:27 = SIR 23:26
+SIR 23:28 = SIR 23:27-28
+SIR 24:14 = SIR 24:10-11
+SIR 24:15 = SIR 24:11-12
+SIR 25:13-14 = SIR 25:13-14
+SIR 25:15 = SIR 25:14
+SIR 26:15 = SIR 26:14-15
+SIR 26:21 = SIR 26:20-21
+SIR 27:26 = SIR 27:25-26
+SIR 28:6-7 = SIR 28:6
+SIR 28:8-11 = SIR 28:7-10
+SIR 28:12 = SIR 28:11-12
+SIR 28:25-26 = SIR 28:24-25
+SIR 28:28 = SIR 28:27
+SIR 28:29 = SIR 28:28-29
+SIR 28:28 = SIR 28:29
+SIR 29:19 = SIR 29:17
+SIR 29:23 = SIR 29:17
+SIR 29:20 = SIR 29:18
+SIR 29:22 = SIR 29:19
+SIR 29:21 ~ SIR 29:19
+SIR 29:24-25 = SIR 29:20-21
+SIR 30:11-12 = SIR 30:11-12
+SIR 31:24 = SIR 31:22
+SIR 31:23 = SIR 31:23
+SIR 31:32-33 = SIR 31:31-32
+SIR 31:35 = SIR 31:32
+SIR 31:34 ~ SIR 31:32
+SIR 33:20 = SIR 33:19-20
+SIR 33:27 = SIR 33:27
+SIR 33:28 = SIR 33:27-28
+SIR 33:29 = SIR 33:28
+SIR 33:31 = SIR 33:31-32
+SIR 33:32-33 = SIR 33:33
+SIR 34:19 = SIR 34:16
+SIR 34:20 = SIR 34:16-17
+SIR 35:5 = SIR 35:3
+SIR 35:3 = SIR 35:3
+SIR 36:18 = SIR 36:17-18
+SIR 36:19 = SIR 36:18-19
+SIR 37:12-13 = SIR 37:11-12
+SIR 37:14 = SIR 37:13-14
+SIR 38:7 = SIR 38:7-8
+SIR 38:8 = SIR 38:8
+SIR 38:28 = SIR 38:27-28
+SIR 38:36-37 = SIR 38:37
+SIR 38:38 = SIR 38:38
+SIR 38:37 = SIR 38:38
+SIR 39:18 = SIR 39:17
+SIR 39:19 = SIR 39:18-19
+SIR 39:20 = SIR 39:19-20
+SIR 39:22 = SIR 39:23
+SIR 39:26 = SIR 39:27
+SIR 39:26 = SIR 39:22
+SIR 40:4 = SIR 40:4-5
+SIR 40:5 = SIR 40:5
+SIR 41:25-26 = SIR 41:25
+SIR 41:27 = SIR 41:26-27
+SIR 41:26 = SIR 41:26
+SIR 41:28 = SIR 41:28
+SIR 42:18 = SIR 42:18
+SIR 42:19 = SIR 42:18-19
+SIR 43:32-33 = SIR 43:32
+SIR 43:34 = SIR 43:33
+SIR 45:8 = SIR 45:8
+SIR 45:9 = SIR 45:8-9
+SIR 45:10 = SIR 45:10
+SIR 45:11 = SIR 45:11
+SIR 45:10 = SIR 45:11
+SIR 45:12-13 = SIR 45:12-13
+SIR 47:15 = SIR 47:15-16
+SIR 47:16 = SIR 47:16-17
+SIR 47:17 = SIR 47:17-18
+SIR 48:11-12 = SIR 48:11
+SIR 48:13 = SIR 48:12-13
+SIR 50:15 = SIR 50:15-16
+SIR 50:16-17 = SIR 50:17
+''';
+
+// Главы Douay-Rheims, где стихов на один меньше, чем у Клементины.
+const _douay = '''
+JDT 4:14 = JDT 4:13
+SIR 29:18 = SIR 29:17
+SIR 29:22 = SIR 29:17
+SIR 29:19 = SIR 29:18
+SIR 29:21 = SIR 29:19
+SIR 29:20 ~ SIR 29:19
+SIR 29:23-24 = SIR 29:20-21
+''';
+
+// Те же главы рядом с Клементиной: письмо Елиакима, Иудифь 4:5–6, и «super
+// scutum… super lanceam», Сир 29:16–17, у Douay-Rheims — по одному стиху.
+const _douayLatin = '''
+JDT 4:5 = JDT 4:5-6
+JDT 4:6-16 = JDT 4:7-17
+SIR 29:16 = SIR 29:16-17
+SIR 29:17-34 = SIR 29:18-35
+''';
+
+// «Ленивого низлагает страх»: в еврейском тексте этого стиха нет, и у прочих
+// схем под его номером — слова наушника.
+const _slothful = 'PRO 18:8 = PRO 18:8';

@@ -265,7 +265,7 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('PSA', 101, 9, {VerseScheme.org}, VerseScheme.greek),
   ('SNG', 6, 12, {VerseScheme.eng}, VerseScheme.vul),
   // Притч 18 Септуагинты: 18:8 в ней — «ленивцев повергает страх».
-  ('PRO', 18, 22, {VerseScheme.rsc}, VerseScheme.lxx),
+  ('PRO', 18, 22, {VerseScheme.eng, VerseScheme.rsc}, VerseScheme.lxx),
   ('JER', 9, 26, {VerseScheme.lxx}, VerseScheme.eng),
   ('JER', 37, 20, {VerseScheme.eng}, VerseScheme.vul),
   ('EZK', 21, 37, {VerseScheme.eng}, VerseScheme.org),

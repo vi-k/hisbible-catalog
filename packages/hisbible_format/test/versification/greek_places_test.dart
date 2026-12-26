@@ -154,13 +154,20 @@ void main() {
 
     test('the Synodal letter is a verse behind the common one', () {
       // Стих → стих общего счёта; прочие — на один больше.
-      const others = {1: 2, 2: 2, 3: 3, 4: 4, 5: 5, 14: 15, 15: 17, 16: 17};
+      const others = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 14: 15, 15: 17, 16: 17};
       for (var v = 1; v <= 72; v++) {
         final expected = v >= 44 && v <= 50 || v == 43 ? v : others[v] ?? v + 1;
         expect(
           vs.toCanonical(r('LJE', 1, v), VerseScheme.rso),
           r('BAR', 6, expected),
           reason: '1:$v',
+        );
+      }
+      // Заглавие письма: «Список послания, которое послал Иеремия».
+      for (final v in [1, 2]) {
+        expect(
+          vs.fromCanonical(r('BAR', 6, v), VerseScheme.rso),
+          r('LJE', 1, v),
         );
       }
       for (final v in [11, 12, 40, 56, 62]) {

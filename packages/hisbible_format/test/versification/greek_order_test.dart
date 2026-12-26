@@ -149,8 +149,14 @@ void main() {
             back.putIfAbsent(place, () => verse);
           }
         }
-        for (final (:verse, own: _, :part, :absent) in rows) {
-          for (final place in [...part, ...absent]) {
+        for (final (:verse, own: _, :part, absent: _) in rows) {
+          for (final place in part) {
+            back.putIfAbsent(place, () => verse);
+          }
+        }
+        // Стих, которого в каноне нет, — после всех, у кого текст общий.
+        for (final (:verse, own: _, part: _, :absent) in rows) {
+          for (final place in absent) {
             back.putIfAbsent(place, () => verse);
           }
         }

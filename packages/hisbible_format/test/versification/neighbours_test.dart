@@ -226,9 +226,16 @@ void main() {
         (rso, 'SIR 47:21', vul, 'SIR 47:20'),
         (vul, 'TOB 14:10', rso, 'TOB 14:9'),
         (vul, 'JDT 16:10', rso, 'JDT 16:8'),
-        (rsc, 'PRO 13:14', rso, 'PRO 13:15'),
-        (rsc, 'PRO 18:8', rso, 'PRO 18:9'),
+        for (final from in [org, rsc, vul]) ...[
+          (from, 'PRO 13:14', rso, 'PRO 13:15'),
+          (from, 'PRO 18:8', rso, 'PRO 18:9'),
+        ],
         (lxx, 'PRO 13:14', rso, 'PRO 13:15'),
+        // «Ленивого низлагает страх» — у Септуагинты и Синодального.
+        (lxx, 'PRO 18:8', rso, 'PRO 18:8'),
+        (rso, 'PRO 18:8', lxx, 'PRO 18:8'),
+        // Прем 6:1 Вульгаты — «melior est sapientia quam vires», вставка.
+        (org, 'WIS 6:1', vul, 'WIS 6:2'),
       ]) {
         expect(vs.between(at(own), from, to), at(there), reason: '$from $own');
         expect(Versification.former.between(at(own), from, to), isNull);
@@ -236,12 +243,11 @@ void main() {
       // Прочие пути уже ведут верно.
       expect(vs.between(at('SIR 23:1'), vul, rso), isNull);
       expect(vs.between(at('PRO 13:13'), rsc, rso), isNull);
-      expect(vs.between(at('PRO 18:8'), lxx, rso), isNull);
     });
 
     // Канон делит свой стих между соседями, и номера верить нельзя.
     test('no verse of the Vulgate opens beside its own in Sirach', () {
-      final books = [n('TOB'), n('JDT'), n('SIR')];
+      final books = [n('TOB'), n('JDT'), n('WIS'), n('SIR')];
       for (final (from, to) in [(vul, rso), (rso, vul), (vul, org)]) {
         for (final book in books) {
           for (final MapEntry(key: chapter, value: last)
@@ -276,9 +282,11 @@ void main() {
       expect(vs.between(at('2CH 36:25'), rsc, org), isNull);
     });
 
-    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже.
+    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже. Стих,
+    // которого у другой стороны нет, открывается рядом: такие названы.
     test('answers with a verse of the same text', () {
       const schemes = [org, rso, rsc, lxx, vul];
+      final alone = <String>{};
       for (final from in schemes) {
         for (final to in schemes.where((to) => to != from)) {
           for (final info in BookCatalog.all) {
@@ -290,16 +298,28 @@ void main() {
                 if (there == null || there.verse == 0) {
                   continue;
                 }
-                expect(
-                  vs.versesIn(ref, from, to),
-                  contains(there),
-                  reason: '$from $ref in $to',
-                );
+                final links = vs.versesIn(ref, from, to);
+                if (links.isEmpty) {
+                  alone.add('${from.name} ${info.silCode} $chapter:$verse');
+                  continue;
+                }
+                expect(links, contains(there), reason: '$from $ref in $to');
               }
             }
           }
         }
       }
+      expect(alone, {
+        'rso TOB 5:8',
+        'rso TOB 14:11',
+        'vul TOB 13:20',
+        'vul WIS 6:1',
+        'vul SIR 2:10',
+        'vul SIR 15:15',
+        'vul SIR 20:19',
+        'vul SIR 29:21',
+        'vul SIR 31:34',
+      });
     });
 
     test('a verse the common numbering loses is named by its own', () {
