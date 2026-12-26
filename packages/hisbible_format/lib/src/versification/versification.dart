@@ -819,34 +819,40 @@ S3Y 1:38-68 = DAG 3:60-90
       }
       found.removeWhere((place) => _canonicalOf(to, place) != null);
     }
-    // Остальное ведёт сразу в канон: общий стих — его.
-    final canonical = switch (own) {
-      final own? => own.rightsOf(verse),
-      null when from == VerseScheme.eng => [verse],
-      null => _versesIn(verse, from, VerseScheme.eng),
+    // Остальное ведёт сразу в канон: общий стих — его. У Послания Иеремии
+    // в каноне два адреса ([_canonicalAddresses]), и стихи берутся по обоим.
+    final canonical = {
+      ...switch (own) {
+        final own? => own.rightsOf(verse),
+        null when from == VerseScheme.eng => [verse],
+        null => _versesIn(verse, from, VerseScheme.eng),
+      }.map(_common),
     };
     for (final common in canonical) {
+      final addresses = _canonicalAddresses(common);
       found.addAll(
         _shares(
           verse,
           from == VerseScheme.eng
-              ? [common]
-              : own?.leftsOf(common) ??
-                    _versesIn(common, VerseScheme.eng, from),
+              ? addresses
+              : own == null
+              ? _versesIn(common, VerseScheme.eng, from)
+              : {for (final address in addresses) ...own.leftsOf(address)},
           switch (to) {
-            VerseScheme.eng => [common],
+            VerseScheme.eng => addresses,
             // Из файла стихи схемы [to] уже взяты, если они там.
             _ when own != null && to.inFiles => _versesIn(
               common,
               VerseScheme.eng,
               to,
             ),
-            _ => [
-              for (final place in (_chapters[to] ?? _tables[to]!).leftsOf(
-                common,
-              ))
-                if (_canonicalOf(to, place) != null) place,
-            ],
+            _ => {
+              for (final address in addresses)
+                for (final place in (_chapters[to] ?? _tables[to]!).leftsOf(
+                  address,
+                ))
+                  if (_canonicalOf(to, place) != null) place,
+            },
           },
         ),
       );
@@ -854,6 +860,12 @@ S3Y 1:38-68 = DAG 3:60-90
 
     return found;
   }
+
+  // Послание Иеремии в каноне — и глава 6 Варуха, и своя книга, стих в стих.
+  static List<_SilRef> _canonicalAddresses(_SilRef common) => [
+    common,
+    if (common case ('BAR', _letterChapter, final verse)) ('LJE', 1, verse),
+  ];
 
   // Связи через общий стих файлов SIL.
   Set<_SilRef> _versesByFiles(_SilRef verse, VerseScheme from, VerseScheme to) {
