@@ -370,6 +370,14 @@ const reached = <(String, String, String, String)>[
   // Праведные Сираха: вставки Вульгаты остаются на своём месте.
   ('eng', 'SIR 15:4', 'vul', 'SIR 15:4'),
   ('eng', 'SIR 44:20', 'vul', 'SIR 44:20'),
+  // Свои стихи Септуагинты 2012 года в английском счёте.
+  ('eng', 'SIR 44:24', 'vul', 'SIR 44:27'),
+  ('eng', 'SIR 44:24', 'rso', 'SIR 44:27'),
+  ('eng', 'JOS 5:16', 'rso', 'JOS 5:15'),
+  ('eng', 'JOS 5:16', 'rsc', 'JOS 5:15'),
+  ('vul', 'SIR 44:27', 'eng', 'SIR 45:1'),
+  ('rso', 'SIR 44:27', 'eng', 'SIR 45:1'),
+  ('rso', 'JOS 5:15', 'eng', 'JOS 5:15'),
   ('eng', 'SIR 47:24', 'vul', 'SIR 47:29'),
   ('eng', 'SIR 25:11', 'vul', 'SIR 25:14'),
   ('vul', 'SIR 3:28', 'rso', 'SIR 3:26'),

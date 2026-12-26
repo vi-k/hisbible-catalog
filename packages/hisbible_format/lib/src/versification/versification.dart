@@ -149,7 +149,7 @@ final class Versification {
         '$lxxVrs',
     VerseScheme.vul:
         '$numbers26Vrs\n$vulMatthew17Vrs\n$vulEzraVrs\n'
-        '$vulDanielVrs\n$_vulFixed',
+        '$vulDanielVrs\n$_vulFixed\n$_vulPsalmLengths',
     VerseScheme.greek: greekOrderVrs,
     VerseScheme.greekalt: greekAltOrderVrs,
     VerseScheme.engalt: engAltVrs,
@@ -195,6 +195,9 @@ final class Versification {
     'DAN 3:24-90 = S3Y 1:1-67',
     vulSongVrs.trim(),
   );
+
+  // Последние стихи этих псалмов: SIL считает их до 19 и 20.
+  static const _vulPsalmLengths = 'PSA 115:10 147:9';
 
   // Песнь из 67 стихов у SIL посчитана как у KJV, где их 68 ([orgSongVrs]).
   static final String _orgFixed = _fixed(orgVrs, '''
@@ -1314,9 +1317,9 @@ S3Y 1:38-68 = DAG 3:60-90
   }
 
   /// Ставит ли схема [scheme] стихи канонической книги [book] в другом
-  /// порядке: у Синодального Рим 16:25–27 — это 14:24–26, у Вульгаты Сир
-  /// 12:6–7 — это 12:7 и 12:5. О схемах, которых нет в файлах,
-  /// ответ всегда — да.
+  /// порядке или в другой книге: у Синодального Рим 16:25–27 — это 14:24–26,
+  /// у Вульгаты Сир 12:6–7 — это 12:7 и 12:5, у обоих Дан 3:24 — Песнь трёх
+  /// отроков. О схемах, которых нет в файлах, ответ всегда — да.
   bool shuffles(VerseScheme scheme, int book) =>
       !scheme.inFiles ||
       scheme != VerseScheme.eng &&
@@ -1324,24 +1327,43 @@ S3Y 1:38-68 = DAG 3:60-90
 
   final Map<(VerseScheme, int), bool> _shuffled = {};
 
+  // Порядок смотрят с обеих сторон. Сир 7:16–19 Синодального — это 7:16, 17,
+  // 16 и 17 канона: канон ведёт к первым двум, и перестановки в нём не видно.
+  // А Дан 3:24–90 — другая книга канона, Песнь трёх отроков.
   bool _isShuffled(VerseScheme scheme, int book) {
     VerseRef? previous;
-    for (final MapEntry(key: chapter, value: last) in lastVerses(
-      VerseScheme.eng,
-      book,
-    ).entries) {
-      for (var verse = 1; verse <= last; verse++) {
-        final place = fromCanonical(VerseRef(book, chapter, verse), scheme);
-        if (previous != null &&
-            place.book == previous.book &&
-            _before(place, previous)) {
-          return true;
-        }
-        previous = place;
+    for (final verse in _versesOf(VerseScheme.eng, book)) {
+      final place = fromCanonical(verse, scheme);
+      if (previous != null &&
+          place.book == previous.book &&
+          _before(place, previous)) {
+        return true;
       }
+      previous = place;
+    }
+    previous = null;
+    for (final verse in _versesOf(scheme, book)) {
+      final canonical = toCanonical(verse, scheme);
+      if (previous != null &&
+          (canonical.book != previous.book || _before(canonical, previous))) {
+        return true;
+      }
+      previous = canonical;
     }
 
     return false;
+  }
+
+  // Стихи книги [book] в схеме [scheme] по порядку, без начал глав.
+  Iterable<VerseRef> _versesOf(VerseScheme scheme, int book) sync* {
+    for (final MapEntry(key: chapter, value: last) in lastVerses(
+      scheme,
+      book,
+    ).entries) {
+      for (var verse = 1; verse <= last; verse++) {
+        yield VerseRef(book, chapter, verse);
+      }
+    }
   }
 
   /// Диапазон от [from] до [to] счёта [numbering] в Библии со схемами
@@ -1354,8 +1376,9 @@ S3Y 1:38-68 = DAG 3:60-90
   /// сливаются куски соседних глав: Исх 35–40 — один кусок в любом порядке.
   ///
   /// Счёт — тот, которым диапазон назван: Дан 3:57–58 Синодального — стихи 35
-  /// и 37 английской песни, а 36-й между ними — его 3:59. Схемы, которых нет
-  /// в файлах, счётом диапазона не бывают.
+  /// и 37 английской песни, а 36-й между ними — его 3:59. Номера, которых
+  /// в счёте нет, — Иер 46:4–13 Септуагинты — в куски не идут. Схемы, которых
+  /// нет в файлах, счётом диапазона не бывают.
   ///
   /// Место стиха диапазона в этой Библии даёт [placeOf], а стих диапазона, где
   /// стоит её место, — [sourceOf]; без них — [fromCanonicalIn]
@@ -1374,8 +1397,11 @@ S3Y 1:38-68 = DAG 3:60-90
         fromCanonicalIn(toCanonical(ref, numbering), schemes);
     final whole = [(first: there(from), last: there(to))];
     final canonical = toCanonical(from, numbering);
+    // Дан 13:64–14:1 Синодального — конец Сусанны и начало Вила: концы в разных
+    // книгах канона кусок не составляют.
     if (from.book != to.book ||
-        !shuffles(numbering, canonical.book) &&
+        canonical.book == toCanonical(to, numbering).book &&
+            !shuffles(numbering, canonical.book) &&
             !isReordered(canonical, schemes)) {
       return whole;
     }
@@ -1398,15 +1424,17 @@ S3Y 1:38-68 = DAG 3:60-90
     for (var chapter = from.chapter; chapter <= to.chapter; chapter++) {
       // О главе, которой в счёте нет, его таблицы молчат, и её стихи — те же,
       // что в общем: у перевода на хули своё только Тов 11 и Сир 33.
-      final end = chapter == to.chapter
-          ? to.verse
-          : lasts[chapter] ?? commons[chapter] ?? 0;
-      for (
-        var verse = chapter == from.chapter ? from.verse : 1;
-        verse <= end;
-        verse++
-      ) {
-        final place = there(VerseRef(from.book, chapter, verse));
+      final last = lasts[chapter] ?? commons[chapter] ?? 0;
+      final start = chapter == from.chapter ? from.verse : 1;
+      // Начало диапазона бывает и дальше последнего стиха своей таблицы:
+      // Сир 44:24 у Септуагинты 2012 года.
+      final end = chapter == to.chapter ? to.verse : max(last, start);
+      for (var verse = start; verse <= end; verse++) {
+        final ref = VerseRef(from.book, chapter, verse);
+        if (_isSkipped(ref, numbering)) {
+          continue;
+        }
+        final place = there(ref);
         _join(segments, (first: place, last: place), fills);
       }
     }
@@ -1414,6 +1442,19 @@ S3Y 1:38-68 = DAG 3:60-90
 
     return segments.isEmpty ? whole : segments;
   }
+
+  // Номера, которых у Септуагинты нет, — в файле SIL это примечания «do not
+  // exist»: Иер 32 начата с 13-го стиха, а 46:4–13 она не переводит. Таблицы
+  // о них молчат, и по номеру они встали бы на чужой текст.
+  static bool _isSkipped(VerseRef ref, VerseScheme scheme) =>
+      scheme == VerseScheme.lxx &&
+      ref.book == _jeremiah &&
+      switch ((ref.chapter, ref.verse)) {
+        (32, < 13 || 14) || (46, >= 4 && <= 13) => true,
+        _ => false,
+      };
+
+  static final int _jeremiah = BookCatalog.numberOfCode('JER')!;
 
   static bool _before(VerseRef a, VerseRef b) =>
       a.chapter < b.chapter || a.chapter == b.chapter && a.verse < b.verse;

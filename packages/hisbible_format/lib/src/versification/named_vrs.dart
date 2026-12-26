@@ -28,7 +28,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
       '$_vulGreek$_letter$_vulHotSoul$_holyName$_supper$_vulStarts',
   (VerseScheme.vul, VerseScheme.greek):
       '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration',
-  (VerseScheme.vul, VerseScheme.eng): _vulEnglish,
+  (VerseScheme.vul, VerseScheme.eng): '$_vulEnglish$_mercifulLatin',
   (VerseScheme.greekalt, VerseScheme.rso):
       '$_douay$_shameSynodal$_farewell$_dutchSynodal$_watch$_fool'
       '$_leave$_sightCrampon',
@@ -60,11 +60,12 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
       '$_greekSynodal$_tearsDried$_holyNameSynodal$_synodalStarts',
   (VerseScheme.eng, VerseScheme.org): '$_weeping$_jonathan',
   (VerseScheme.eng, VerseScheme.lxx): _jonathan,
-  (VerseScheme.eng, VerseScheme.rsc): _jonathanDouay,
+  (VerseScheme.eng, VerseScheme.rsc): '$_jonathanDouay$_captain',
   (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_synodalStarts$_belSynodal',
   (VerseScheme.rsc, VerseScheme.greekalt): _lxx2012Moses,
   (VerseScheme.eng, VerseScheme.rso):
-      '$_repentance$_question$_healing$_grave$_burial',
+      '$_repentance$_question$_healing$_grave$_burial$_captain'
+      '$_merciful',
   (VerseScheme.engalt, VerseScheme.vul): _ownVulgate,
   (VerseScheme.engalt, VerseScheme.rso): _ownSynodal,
   (VerseScheme.engalt, VerseScheme.org):
@@ -754,6 +755,25 @@ const _jonathan = '''
 const _farewellGreek = '''
 1SA 20:42 ~ 1SA 20:42
 1SA 21:1 = 1SA 20:42
+''';
+
+// Септуагинта 2012 года продолжает английский счёт своими стихами: «сними
+// обувь твою» у неё — Нав 5:16, а «мужа милости» — Сир 44:24.
+const _captain = '''
+JOS 5:15 = JOS 5:15
+JOS 5:16 = JOS 5:15
+''';
+
+const _merciful = '''
+SIR 45:1 = SIR 44:27
+SIR 45:1 = SIR 45:1
+SIR 44:24 = SIR 44:27
+''';
+
+const _mercifulLatin = '''
+SIR 44:27 = SIR 45:1
+SIR 45:1 = SIR 45:1
+SIR 44:27 = SIR 44:24
 ''';
 
 const _jonathanDouay = '1SA 20:42 = 1SA 20:42-43\n';

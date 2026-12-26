@@ -22,6 +22,9 @@ VerseRef at(String text) {
   return VerseRef(n(code), chapter, verse);
 }
 
+String show(VerseRef ref) =>
+    '${BookCatalog.codeOf(ref.book)} ${ref.chapter}:${ref.verse}';
+
 /// Стихи `24-52 53` по порядку.
 List<int> span(String text) => [
   for (final part in text.split(' '))
@@ -534,6 +537,94 @@ void main() {
     // Книга, где порядок тот же, — два конца.
     expect(pieces('ROM 16:20', 'ROM 16:27', eng), ['16:20-16:27']);
     expect(pieces('GEN 1:1', 'GEN 50:26', rso), ['1:1-50:26']);
+  });
+
+  test('a range named by an edition keeps all its verses and no others', () {
+    List<String> pieces(
+      String from,
+      String to,
+      VerseScheme numbering, [
+      BookSchemes schemes = const BookSchemes(),
+    ]) => [
+      for (final (:first, :last) in vs.segmentsIn(
+        at(from),
+        at(to),
+        schemes,
+        numbering: numbering,
+      ))
+        '${show(first)}-${show(last)}',
+    ];
+    // Синодальные 7:16–19 — это 16, 17, 16 и 17 английские.
+    expect(pieces('SIR 7:16', 'SIR 7:18', rso), ['SIR 7:16-SIR 7:17']);
+    expect(pieces('SIR 7:17', 'SIR 7:18', rso), ['SIR 7:16-SIR 7:17']);
+    // Песнь трёх отроков у KJV — своя книга.
+    for (final scheme in [rso, vul]) {
+      expect(pieces('DAN 3:23', 'DAN 3:91', scheme), [
+        'DAN 3:23-DAN 3:24',
+        'S3Y 1:1-S3Y 1:68',
+      ]);
+    }
+    // Сусанна и Вил — тоже.
+    expect(pieces('DAN 13:64', 'DAN 14:2', rso), [
+      'SUS 1:64-SUS 1:64',
+      'BEL 1:1-BEL 1:2',
+    ]);
+    // Псалмы 115 и 147 Вульгаты кончаются стихами 10 и 9.
+    for (final scheme in [eng, lxx, rso]) {
+      final schemes = BookSchemes(schemes: {n('PSA'): scheme});
+      final own = scheme != eng;
+      expect(pieces('PSA 115:10', 'PSA 116:1', vul, schemes), [
+        if (own) 'PSA 115:10-PSA 116:1' else 'PSA 116:19-PSA 117:1',
+      ]);
+      expect(pieces('PSA 147:9', 'PSA 148:1', vul, schemes), [
+        if (own) 'PSA 147:9-PSA 148:1' else 'PSA 147:20-PSA 148:1',
+      ]);
+    }
+    // Стих дальше последнего в своей таблице начинает диапазон, а не выпадает.
+    expect(pieces('SIR 19:29', 'SIR 20:1', rso), [
+      'SIR 19:29-SIR 19:29',
+      'SIR 20:2-SIR 20:2',
+    ]);
+    // Номеров 32:1–12, 32:14 и 46:4–13 у Септуагинты нет.
+    expect(pieces('JER 46:1', 'JER 46:16', lxx), [
+      'JER 39:1-JER 39:3',
+      'JER 39:14-JER 39:16',
+    ]);
+    expect(pieces('JER 31:44', 'JER 32:16', lxx), [
+      'JER 48:44-JER 48:44',
+      'JER 25:13-JER 25:13',
+      'JER 25:15-JER 25:16',
+    ]);
+  });
+
+  test('no range named by an edition runs backwards', () {
+    for (final numbering in [org, rso, rsc, lxx, vul]) {
+      for (final book in [for (final info in BookCatalog.all) info.number]) {
+        VerseRef? previous;
+        for (final MapEntry(key: chapter, value: last)
+            in vs.lastVerses(numbering, book).entries) {
+          for (var verse = 1; verse <= last; verse++) {
+            final ref = VerseRef(book, chapter, verse);
+            for (final (:first, :last) in vs.segmentsIn(
+              previous ?? ref,
+              ref,
+              const BookSchemes(),
+              numbering: numbering,
+            )) {
+              expect(
+                first.book == last.book &&
+                    (first.chapter < last.chapter ||
+                        first.chapter == last.chapter &&
+                            first.verse <= last.verse),
+                isTrue,
+                reason: '$numbering $previous–$ref: $first–$last',
+              );
+            }
+            previous = ref;
+          }
+        }
+      }
+    }
   });
 
   test('no range of a chapter runs backwards', () {
