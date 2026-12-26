@@ -32,6 +32,7 @@ final class Versification {
     this._direct,
     this._chapters, {
     required this._canonOnly,
+    required this._places,
   });
 
   /// Разбирает файлы `.vrs`; схема без файла переводится тождественно.
@@ -40,12 +41,17 @@ final class Versification {
   /// их файлов. [canonical] — целые главы схем, сверенные сразу
   /// с канонической: и места, и связи этих глав — только отсюда. При
   /// [canonOnly] места ведёт только канон, без прямых путей ([between],
-  /// [secondBetween], [lostMainVerse]).
+  /// [secondBetween], [lostMainVerse]). [places] — места, названные поимённо:
+  /// в [between] они сильнее таблиц и верны только для тех таблиц, по которым
+  /// их сверяли.
   factory Versification.fromVrs(
     Map<VerseScheme, String> files, {
     Map<VerseScheme, String> direct = const {},
     Map<VerseScheme, String> canonical = const {},
     bool canonOnly = false,
+    Map<(VerseScheme, VerseScheme), Map<(String, int, int), (String, int, int)>>
+        places =
+        const {},
   }) {
     return Versification._(
       {
@@ -69,6 +75,7 @@ final class Versification {
           key: _VrsTable.parse(value, canonical: true),
       },
       canonOnly: canonOnly,
+      places: places,
     );
   }
 
@@ -89,6 +96,7 @@ final class Versification {
       VerseScheme.vul: vulgateVrs,
       VerseScheme.lxx: lxxJoshuaVrs,
     },
+    places: placesByText,
   );
 
   /// Таблицы, по которым места переводила версия 0.31: главы, которые
@@ -230,6 +238,9 @@ S3Y 1:38-68 = DAG 3:60-90
 
   // Ведёт ли места только канон, как в версии 0.31 ([former]).
   final bool _canonOnly;
+
+  // Места, названные по тексту: схемы, стих и место ([between]).
+  final Map<(VerseScheme, VerseScheme), Map<_SilRef, _SilRef>> _places;
 
   // Пары вторых книг в каноне: книга → её место → место основной, и обратно;
   // `toCommon` и `fromCommon` — то же с общим стихом вместо канонического.
@@ -541,8 +552,7 @@ S3Y 1:38-68 = DAG 3:60-90
       return null;
     }
     final verse = (code, ref.chapter, ref.verse);
-    if (_canonOnly ? null : placesByText[(from, to)]?[verse]
-        case final place?) {
+    if (_places[(from, to)]?[verse] case final place?) {
       return _refOf(place);
     }
     if (!from.inFiles || !to.inFiles) {
