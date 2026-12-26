@@ -209,6 +209,63 @@ void main() {
       }
     });
 
+    // Общий стих вмещает по нескольку стихов с обеих сторон, а номер чужого
+    // стиха совпадает.
+    test('opens the verse the tables link in the Vulgate and Proverbs', () {
+      for (final (from, own, to, there) in [
+        (vul, 'SIR 23:12', rso, 'SIR 23:11'),
+        (vul, 'SIR 23:13', rso, 'SIR 23:12'),
+        (vul, 'SIR 23:14', rso, 'SIR 23:13'),
+        (vul, 'SIR 26:26', rso, 'SIR 26:25'),
+        (vul, 'SIR 26:27', rso, 'SIR 26:26'),
+        (rso, 'SIR 31:13', vul, 'SIR 31:12'),
+        (rso, 'SIR 31:14', vul, 'SIR 31:13'),
+        (rso, 'SIR 38:34', vul, 'SIR 38:33'),
+        (rso, 'SIR 38:35', vul, 'SIR 38:34'),
+        (rso, 'SIR 47:20', vul, 'SIR 47:19'),
+        (rso, 'SIR 47:21', vul, 'SIR 47:20'),
+        (vul, 'TOB 14:10', rso, 'TOB 14:9'),
+        (vul, 'JDT 16:10', rso, 'JDT 16:8'),
+        (rsc, 'PRO 13:14', rso, 'PRO 13:15'),
+        (rsc, 'PRO 18:8', rso, 'PRO 18:9'),
+        (lxx, 'PRO 13:14', rso, 'PRO 13:15'),
+      ]) {
+        expect(vs.between(at(own), from, to), at(there), reason: '$from $own');
+        expect(Versification.former.between(at(own), from, to), isNull);
+      }
+      // Прочие пути уже ведут верно.
+      expect(vs.between(at('SIR 23:1'), vul, rso), isNull);
+      expect(vs.between(at('PRO 13:13'), rsc, rso), isNull);
+      expect(vs.between(at('PRO 18:8'), lxx, rso), isNull);
+    });
+
+    // Канон делит свой стих между соседями, и номера верить нельзя.
+    test('no verse of the Vulgate opens beside its own in Sirach', () {
+      final books = [n('TOB'), n('JDT'), n('SIR')];
+      for (final (from, to) in [(vul, rso), (rso, vul), (vul, org)]) {
+        for (final book in books) {
+          for (final MapEntry(key: chapter, value: last)
+              in vs.lastVerses(from, book).entries) {
+            for (var verse = 1; verse <= last; verse++) {
+              final ref = VerseRef(book, chapter, verse);
+              final links = vs.versesIn(ref, from, to);
+              if (links.isEmpty) {
+                continue;
+              }
+              final canonical = vs.toCanonical(ref, from);
+              final kept =
+                  verse <= (vs.lastVerses(to, book)[chapter] ?? 0) &&
+                  vs.toCanonical(ref, to) == canonical;
+              final there =
+                  vs.between(ref, from, to) ??
+                  (kept ? ref : vs.fromCanonical(canonical, to));
+              expect(links, contains(there), reason: '$from $ref in $to');
+            }
+          }
+        }
+      }
+    });
+
     test('leaves every other verse to the common numbering', () {
       expect(vs.between(at('TOB 5:10'), org, rso), isNull);
       expect(vs.between(at('GEN 1:1'), org, rso), isNull);

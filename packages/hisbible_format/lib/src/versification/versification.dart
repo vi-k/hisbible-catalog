@@ -525,6 +525,11 @@ S3Y 1:38-68 = DAG 3:60-90
   /// канон, — там, где канон стих теряет; прочие места — `null`, их ведут
   /// [toCanonical] и [fromCanonical].
   ///
+  /// Так же — там, где стих канона вмещает по нескольку стихов с обеих сторон
+  /// или совпавший номер у [to] держит другой текст: в Сирахе, Товите
+  /// и Иудифи Вульгаты и в Притчах. Место — стих, связанный таблицами
+  /// ([versesIn]).
+  ///
   /// Английский Тов 5:8 вмещает общие 5:8 и 5:9, и место из канона
   /// возвращается первым из них: греческий 5:9 открылся бы в Синодальном
   /// на 5:8. Молитву Манассии ведут её дома, а не эта карта.
@@ -534,13 +539,55 @@ S3Y 1:38-68 = DAG 3:60-90
       return null;
     }
     final verse = (code, ref.chapter, ref.verse);
-    if (_directOf(from)?.forward[verse] != null ||
-        _prayerToCanonical(verse, from, ManassehHome.book) != null) {
+    if (_prayerToCanonical(verse, from, ManassehHome.book) != null) {
+      return null;
+    }
+    if (_linkedBetween(ref.whole, verse, from, to) case final linked?) {
+      return linked;
+    }
+    if (_directOf(from)?.forward[verse] != null) {
       return null;
     }
 
     return _fromCommon(_tables[from]!.forward[verse] ?? verse, to);
   }
+
+  // Стих схемы [to], связанный таблицами со стихом [ref] схемы [from]
+  // ([versesIn]), когда другие пути приводят к соседу; `null` — не приводят.
+  //
+  // Стих канона вмещает по нескольку стихов с обеих сторон: Сир 23:11 —
+  // это 23:12–14 Вульгаты и 23:11–13 Синодального. Канон вернул бы первый
+  // из них, а совпавший номер — чужой. То же в Притчах: 13:14 — это 13:15
+  // Синодального, хотя 13:14 есть и у него. Но 18:8 Септуагинты («ленивцев
+  // повергает страх») — и есть 18:8 Синодального, а не 18:9, как у прочих.
+  VerseRef? _linkedBetween(
+    VerseRef ref,
+    _SilRef verse,
+    VerseScheme from,
+    VerseScheme to,
+  ) {
+    final linked = verse.$1 == 'PRO'
+        ? to == VerseScheme.rso &&
+              (from != VerseScheme.lxx || ref.chapter != 18)
+        : _vulgateSplit.contains(verse.$1) &&
+              (_canonicalOf(from, verse) != null || to == VerseScheme.vul);
+    if (!linked) {
+      return null;
+    }
+    final links = versesIn(ref, from, to);
+    if (links.isEmpty) {
+      return null;
+    }
+    final canonical = toCanonical(ref, from);
+    final sameNumber =
+        _inChapter(to, verse) && toCanonical(ref, to) == canonical;
+    final other = sameNumber ? ref : fromCanonical(canonical, to);
+
+    return links.contains(other) ? null : links.first;
+  }
+
+  // Книги, чьи стихи Вульгата делит иначе, чем Синодальный и греческий.
+  static const _vulgateSplit = {'TOB', 'JDT', 'SIR'};
 
   /// Общий стих места [ref] схемы [from], когда канон его теряет: стих канона
   /// вмещает несколько общих, и [ref] — не первый из них. Иначе `null`. Два
@@ -1044,7 +1091,7 @@ S3Y 1:38-68 = DAG 3:60-90
       'JOB': {16, 39, 40, 41},
       // LXX2012 считает по-своему весь Псалтирь.
       'PSA': {for (var psalm = 1; psalm <= 151; psalm++) psalm},
-      'PRO': {24},
+      'PRO': {13, 18, 24},
       'SNG': {6},
       'ISA': {3, 9, 45, 46, 64},
       'JER': {9, 25, 29, 30, 32, 37},

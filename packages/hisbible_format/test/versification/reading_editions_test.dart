@@ -66,6 +66,7 @@ JOB 16:23 rsc vul
 JOB 41:25 rsc vul
 PSA 101:9 org greek
 SNG 6:12 eng vul
+PRO 18:22 rsc lxx
 JER 9:26 lxx eng
 JER 37:20 eng vul
 EZK 21:37 eng org
