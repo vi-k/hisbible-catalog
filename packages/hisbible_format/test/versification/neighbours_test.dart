@@ -22,6 +22,9 @@ VerseRef at(String text) {
   return VerseRef(n(code), chapter, verse);
 }
 
+String show(VerseRef ref) =>
+    '${BookCatalog.codeOf(ref.book)} ${ref.chapter}:${ref.verse}';
+
 /// Стихи `24-52 53` по порядку.
 List<int> span(String text) => [
   for (final part in text.split(' '))
@@ -209,6 +212,69 @@ void main() {
       }
     });
 
+    // Общий стих вмещает по нескольку стихов с обеих сторон, а номер чужого
+    // стиха совпадает.
+    test('opens the verse the tables link in the Vulgate and Proverbs', () {
+      for (final (from, own, to, there) in [
+        (vul, 'SIR 23:12', rso, 'SIR 23:11'),
+        (vul, 'SIR 23:13', rso, 'SIR 23:12'),
+        (vul, 'SIR 23:14', rso, 'SIR 23:13'),
+        (vul, 'SIR 26:26', rso, 'SIR 26:25'),
+        (vul, 'SIR 26:27', rso, 'SIR 26:26'),
+        (rso, 'SIR 31:13', vul, 'SIR 31:12'),
+        (rso, 'SIR 31:14', vul, 'SIR 31:13'),
+        (rso, 'SIR 38:34', vul, 'SIR 38:33'),
+        (rso, 'SIR 38:35', vul, 'SIR 38:34'),
+        (rso, 'SIR 47:20', vul, 'SIR 47:19'),
+        (rso, 'SIR 47:21', vul, 'SIR 47:20'),
+        (vul, 'TOB 14:10', rso, 'TOB 14:9'),
+        (vul, 'JDT 16:10', rso, 'JDT 16:8'),
+        for (final from in [org, rsc, vul]) ...[
+          (from, 'PRO 13:14', rso, 'PRO 13:15'),
+          (from, 'PRO 18:8', rso, 'PRO 18:9'),
+        ],
+        (lxx, 'PRO 13:14', rso, 'PRO 13:15'),
+        // «Ленивого низлагает страх» — у Септуагинты и Синодального.
+        (lxx, 'PRO 18:8', rso, 'PRO 18:8'),
+        (rso, 'PRO 18:8', lxx, 'PRO 18:8'),
+        // Прем 6:1 Вульгаты — «melior est sapientia quam vires», вставка.
+        (org, 'WIS 6:1', vul, 'WIS 6:2'),
+      ]) {
+        expect(vs.between(at(own), from, to), at(there), reason: '$from $own');
+        expect(Versification.former.between(at(own), from, to), isNull);
+      }
+      // Прочие пути уже ведут верно.
+      expect(vs.between(at('SIR 23:1'), vul, rso), isNull);
+      expect(vs.between(at('PRO 13:13'), rsc, rso), isNull);
+    });
+
+    // Канон делит свой стих между соседями, и номера верить нельзя.
+    test('no verse of the Vulgate opens beside its own in Sirach', () {
+      final books = [n('TOB'), n('JDT'), n('WIS'), n('SIR')];
+      for (final (from, to) in [(vul, rso), (rso, vul), (vul, org)]) {
+        for (final book in books) {
+          for (final MapEntry(key: chapter, value: last)
+              in vs.lastVerses(from, book).entries) {
+            for (var verse = 1; verse <= last; verse++) {
+              final ref = VerseRef(book, chapter, verse);
+              final links = vs.versesIn(ref, from, to);
+              if (links.isEmpty) {
+                continue;
+              }
+              final canonical = vs.toCanonical(ref, from);
+              final kept =
+                  verse <= (vs.lastVerses(to, book)[chapter] ?? 0) &&
+                  vs.toCanonical(ref, to) == canonical;
+              final there =
+                  vs.between(ref, from, to) ??
+                  (kept ? ref : vs.fromCanonical(canonical, to));
+              expect(links, contains(there), reason: '$from $ref in $to');
+            }
+          }
+        }
+      }
+    });
+
     test('leaves every other verse to the common numbering', () {
       expect(vs.between(at('TOB 5:10'), org, rso), isNull);
       expect(vs.between(at('GEN 1:1'), org, rso), isNull);
@@ -219,9 +285,11 @@ void main() {
       expect(vs.between(at('2CH 36:25'), rsc, org), isNull);
     });
 
-    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже.
+    // Каждый ответ делит текст с вопросом, и в обратную сторону — тоже. Стих,
+    // которого у другой стороны нет, открывается рядом: такие названы.
     test('answers with a verse of the same text', () {
       const schemes = [org, rso, rsc, lxx, vul];
+      final alone = <String>{};
       for (final from in schemes) {
         for (final to in schemes.where((to) => to != from)) {
           for (final info in BookCatalog.all) {
@@ -233,16 +301,35 @@ void main() {
                 if (there == null || there.verse == 0) {
                   continue;
                 }
-                expect(
-                  vs.versesIn(ref, from, to),
-                  contains(there),
-                  reason: '$from $ref in $to',
-                );
+                final links = vs.versesIn(ref, from, to);
+                if (links.isEmpty) {
+                  alone.add('${from.name} ${info.silCode} $chapter:$verse');
+                  continue;
+                }
+                expect(links, contains(there), reason: '$from $ref in $to');
               }
             }
           }
         }
       }
+      expect(alone, {
+        'org TOB 14:10',
+        'rso TOB 5:8',
+        'rso TOB 14:11',
+        'rso SIR 3:26',
+        // Послания отдельной книгой у Вульгаты нет, это Варух 6.
+        'vul LJE 1:15',
+        'vul LJE 1:16',
+        'vul LJE 1:43',
+        'vul TOB 13:20',
+        'vul WIS 6:1',
+        'vul SIR 2:10',
+        'vul SIR 3:28',
+        'vul SIR 15:15',
+        'vul SIR 20:19',
+        'vul SIR 29:21',
+        'vul SIR 31:34',
+      });
     });
 
     test('a verse the common numbering loses is named by its own', () {
@@ -406,6 +493,32 @@ void main() {
     ]);
   });
 
+  test('a range keeps a chapter whose length its numbering does not know', () {
+    // Длины у `rsc` есть только у нескольких глав Сираха и Товита, а Сир 34
+    // и Тов 12 — общие: из диапазона они не выпадают.
+    for (final (from, to, first, last) in [
+      ('SIR 33:16', 'SIR 35:3', 'SIR 33:16', 'SIR 35:3'),
+      ('TOB 11:18', 'TOB 13:3', 'TOB 12:1', 'TOB 13:3'),
+    ]) {
+      final pieces = vs.segmentsIn(
+        at(from),
+        at(to),
+        BookSchemes(schemes: {at(from).book: eng}),
+        numbering: rsc,
+      );
+      expect(
+        pieces.any(
+          (piece) =>
+              (piece.first == at(first) ||
+                  piece.first.chapter < at(first).chapter) &&
+              piece.last == at(last),
+        ),
+        isTrue,
+        reason: '$from–$to: $pieces',
+      );
+    }
+  });
+
   test('a range keeps its order in a book whose verses stand otherwise', () {
     List<String> pieces(String from, String to, VerseScheme scheme) => [
       for (final (:first, :last) in vs.segmentsIn(
@@ -424,6 +537,94 @@ void main() {
     // Книга, где порядок тот же, — два конца.
     expect(pieces('ROM 16:20', 'ROM 16:27', eng), ['16:20-16:27']);
     expect(pieces('GEN 1:1', 'GEN 50:26', rso), ['1:1-50:26']);
+  });
+
+  test('a range named by an edition keeps all its verses and no others', () {
+    List<String> pieces(
+      String from,
+      String to,
+      VerseScheme numbering, [
+      BookSchemes schemes = const BookSchemes(),
+    ]) => [
+      for (final (:first, :last) in vs.segmentsIn(
+        at(from),
+        at(to),
+        schemes,
+        numbering: numbering,
+      ))
+        '${show(first)}-${show(last)}',
+    ];
+    // Синодальные 7:16–19 — это 16, 17, 16 и 17 английские.
+    expect(pieces('SIR 7:16', 'SIR 7:18', rso), ['SIR 7:16-SIR 7:17']);
+    expect(pieces('SIR 7:17', 'SIR 7:18', rso), ['SIR 7:16-SIR 7:17']);
+    // Песнь трёх отроков у KJV — своя книга.
+    for (final scheme in [rso, vul]) {
+      expect(pieces('DAN 3:23', 'DAN 3:91', scheme), [
+        'DAN 3:23-DAN 3:24',
+        'S3Y 1:1-S3Y 1:68',
+      ]);
+    }
+    // Сусанна и Вил — тоже.
+    expect(pieces('DAN 13:64', 'DAN 14:2', rso), [
+      'SUS 1:64-SUS 1:64',
+      'BEL 1:1-BEL 1:2',
+    ]);
+    // Псалмы 115 и 147 Вульгаты кончаются стихами 10 и 9.
+    for (final scheme in [eng, lxx, rso]) {
+      final schemes = BookSchemes(schemes: {n('PSA'): scheme});
+      final own = scheme != eng;
+      expect(pieces('PSA 115:10', 'PSA 116:1', vul, schemes), [
+        if (own) 'PSA 115:10-PSA 116:1' else 'PSA 116:19-PSA 117:1',
+      ]);
+      expect(pieces('PSA 147:9', 'PSA 148:1', vul, schemes), [
+        if (own) 'PSA 147:9-PSA 148:1' else 'PSA 147:20-PSA 148:1',
+      ]);
+    }
+    // Стих дальше последнего в своей таблице начинает диапазон, а не выпадает.
+    expect(pieces('SIR 19:29', 'SIR 20:1', rso), [
+      'SIR 19:29-SIR 19:29',
+      'SIR 20:2-SIR 20:2',
+    ]);
+    // Номеров 32:1–12, 32:14 и 46:4–13 у Септуагинты нет.
+    expect(pieces('JER 46:1', 'JER 46:16', lxx), [
+      'JER 39:1-JER 39:3',
+      'JER 39:14-JER 39:16',
+    ]);
+    expect(pieces('JER 31:44', 'JER 32:16', lxx), [
+      'JER 48:44-JER 48:44',
+      'JER 25:13-JER 25:13',
+      'JER 25:15-JER 25:16',
+    ]);
+  });
+
+  test('no range named by an edition runs backwards', () {
+    for (final numbering in [org, rso, rsc, lxx, vul]) {
+      for (final book in [for (final info in BookCatalog.all) info.number]) {
+        VerseRef? previous;
+        for (final MapEntry(key: chapter, value: last)
+            in vs.lastVerses(numbering, book).entries) {
+          for (var verse = 1; verse <= last; verse++) {
+            final ref = VerseRef(book, chapter, verse);
+            for (final (:first, :last) in vs.segmentsIn(
+              previous ?? ref,
+              ref,
+              const BookSchemes(),
+              numbering: numbering,
+            )) {
+              expect(
+                first.book == last.book &&
+                    (first.chapter < last.chapter ||
+                        first.chapter == last.chapter &&
+                            first.verse <= last.verse),
+                isTrue,
+                reason: '$numbering $previous–$ref: $first–$last',
+              );
+            }
+            previous = ref;
+          }
+        }
+      }
+    }
   });
 
   test('no range of a chapter runs backwards', () {
@@ -485,6 +686,7 @@ void main() {
       expect(vs.toCanonical(at(verse), own), at(common), reason: verse);
     }
     expect(vs.fromCanonical(at('TOB 10:9'), own), at('TOB 10:9'));
-    expect(vs.fromCanonical(at('TOB 11:1'), own), at('TOB 11:1'));
+    // «Товия отправился» — 10:14, а в 11:1 путники уже под Ниневией.
+    expect(vs.fromCanonical(at('TOB 11:1'), own), at('TOB 10:14'));
   });
 }

@@ -179,10 +179,13 @@ Notes:
     Septuagint. Exodus 36–40, Numbers 1 and 26, 1 Kings 7, 11, 20 and 21 and
     some other chapters stand there in the Greek order; they get `greek` or
     `greekalt`, two schemes of `hisbible_format` whose tables
-    (`greek_order_vrs.dart`) map a chapter straight to `eng`. These two names
-    never stand in a file: a writer refuses them, and a reader takes them there
-    for a scheme it does not know. Numbers 25 with 18 verses gets `greek` next
-    to such a chapter 26: the Hebrew 25:19 is the beginning of 26:1.
+    (`greek_order_vrs.dart`) map a chapter straight to `eng`. Two more,
+    `engalt` and `engalt2`, are for editions that have as many verses in a
+    chapter as others but divide its text their own way, such as Tobit 11 in
+    the Croatian Bible. These four names never stand in a file: a writer
+    refuses them, and a reader takes them there for a scheme it does not
+    know. Numbers 25 with 18 verses gets `greek` next to such a chapter 26: the
+    Hebrew 25:19 is the beginning of 26:1.
   - Odes 5–9, 11 and 13 (`H245`) have the verse numbers of their sources: Ode 5
     is Isaiah 26:9–20, so its verses are 9–20. When the first verse with text
     of any of these odes stands before the start of its song, the book counts
@@ -286,8 +289,9 @@ Notes:
   draw tables in the preface treats the tags as "Markup" says. A book
   introduction has no tables.
 - A commentary may have a preface too: its `intros` holds only rows with `book`
-  `FRT`, without footnotes, links to places and tables. A reader of an earlier
-  version ignores the table.
+  `FRT`, without footnotes and tables. Links to places in it are in the
+  numbering of the commentary, `meta.numbering`. A reader of an earlier version
+  ignores the table.
 - Footnotes of the preface are rows of `footnotes` with `book` `FRT`,
   `chapter` 0 and `verse` 0; the `<f id>` in the preface refers to them. Their
   `id` differs from the ids of footnotes of books. A reader that does not know

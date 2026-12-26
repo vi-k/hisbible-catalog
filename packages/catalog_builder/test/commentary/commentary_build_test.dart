@@ -267,6 +267,25 @@ void main() {
               'parts': [
                 {'kind': 'paragraph', 'text': 'Срок < 70 лет & права'},
                 {'kind': 'item', 'text': 'Псалтирь'},
+                {
+                  'kind': 'item',
+                  'text': [
+                    {'text': 'П', 'bold': true},
+                    ' — «1» → «',
+                    {'text': 'Пс. 1, 2', 'ref': 'PSA.1.2'},
+                    '»',
+                  ],
+                },
+                {
+                  'kind': 'item',
+                  'text': [
+                    '<i> & ',
+                    {'text': '<b>', 'bold': true},
+                    ' ',
+                    // Стих есть в rso, а в eng псалом кончается восьмым.
+                    {'text': '<x>', 'ref': 'PSA.3.1-PSA.3.9'},
+                  ],
+                },
               ],
             },
           ],
@@ -284,10 +303,48 @@ void main() {
       [
         (IntroKind.paragraph, 'Срок < 70 лет & права'),
         (IntroKind.item, 'Псалтирь'),
+        (IntroKind.item, 'П — «1» → «Пс. 1, 2»'),
+        (IntroKind.item, '<i> & <b> <x>'),
       ],
     );
+    expect(
+      article.parts[2].text,
+      '<b>П</b> — «1» → «<x r="PSA.1.2">Пс. 1, 2</x>»',
+    );
+    expect(
+      article.parts.last.text,
+      '&lt;i&gt; &amp; <b>&lt;b&gt;</b> '
+      '<x r="PSA.3.1-PSA.3.9">&lt;x&gt;</x>',
+    );
 
+    Object? part(Object? text) => [
+      {
+        'title': 'Т',
+        'parts': [
+          {'kind': 'item', 'text': text},
+        ],
+      },
+    ];
     for (final wrong in <Object?>[
+      part(<Object?>[]),
+      part(['']),
+      part(['  ']),
+      part([1]),
+      part([
+        {'text': 'x', 'bold': false},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'нет'},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'PSA.1.99'},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'PSA.1.1-PSA.1.99'},
+      ]),
+      part([
+        {'text': 'x', 'ref': 'PSA.1.1', 'bold': true},
+      ]),
       'text',
       [
         {'title': 'Т', 'parts': <Object?>[]},
@@ -317,6 +374,23 @@ void main() {
         ),
         fails('preface'),
         reason: '$wrong',
+      );
+    }
+    for (final ref in ['PSA.1', 'PSA.1.2-PSA.1.1']) {
+      expect(
+        () => buildCommentary(
+          commentaryZip(
+            {'PSA': _psalms},
+            about: {
+              'preface': part([
+                {'text': 'x', 'ref': ref},
+              ]),
+            },
+          ),
+          p.join(dir.path, 'wrong.hb'),
+          now: now,
+        ),
+        fails('link $ref is not a place'),
       );
     }
   });
