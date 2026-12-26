@@ -19,8 +19,20 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.vul, VerseScheme.rso):
       '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach',
-  (VerseScheme.greekalt, VerseScheme.rso): _douay,
-  (VerseScheme.greekalt, VerseScheme.vul): _douayLatin,
+  (VerseScheme.vul, VerseScheme.org): _vulGreek,
+  (VerseScheme.vul, VerseScheme.greek): _vulTobias,
+  (VerseScheme.greekalt, VerseScheme.rso): '$_douay$_shameSynodal',
+  (VerseScheme.greekalt, VerseScheme.vul):
+      '$_douayLatin$_shameLatin$_lxx2012Latin',
+  (VerseScheme.greekalt, VerseScheme.lxx): _court,
+  (VerseScheme.greekalt, VerseScheme.org): _departure,
+  (VerseScheme.greek, VerseScheme.rsc): _embrace,
+  (VerseScheme.vul, VerseScheme.rsc): _power,
+  (VerseScheme.org, VerseScheme.rsc): _power,
+  (VerseScheme.lxx, VerseScheme.rsc): _power,
+  (VerseScheme.greek, VerseScheme.lxx): _greekLxx,
+  (VerseScheme.org, VerseScheme.rso): _greekSynodal,
+  (VerseScheme.eng, VerseScheme.org): _weeping,
   (VerseScheme.lxx, VerseScheme.rso): _slothful,
   (VerseScheme.eng, VerseScheme.rso): _repentance,
 };
@@ -116,6 +128,7 @@ SIR 1:31-32 = SIR 1:25
 SIR 1:26 = SIR 1:25
 SIR 2:11-12 = SIR 2:10
 SIR 2:10 ~ SIR 2:10
+SIR 3:28 ~ SIR 3:26
 SIR 7:19 = SIR 7:17
 SIR 7:19 = SIR 7:19
 SIR 7:33 = SIR 7:33
@@ -247,7 +260,8 @@ SIR 29:23-24 = SIR 29:20-21
 
 // Те же главы рядом с Клементиной: письмо Елиакима, Иудифь 4:5–6, и «super
 // scutum… super lanceam», Сир 29:16–17, у Douay-Rheims — по одному стиху,
-// а «Unde estis?» и ответ, Тов 7:3, — по двум.
+// а «Unde estis?» и ответ, Тов 7:3, — по двум. Слова царя, Дан 14:42, есть
+// только у Вульгаты и у Crampon, и общего стиха у них нет.
 const _douayLatin = '''
 TOB 7:3 = TOB 7:3
 TOB 7:4 = TOB 7:3
@@ -258,6 +272,101 @@ JDT 4:5 = JDT 4:5-6
 JDT 4:6-16 = JDT 4:7-17
 SIR 29:16 = SIR 29:16-17
 SIR 29:17-34 = SIR 29:18-35
+DAN 14:42 = DAN 14:42
+''';
+
+// Клементина рядом с греческим счётом хорватского перевода и WEB.
+const _vulGreek = '''
+TOB 5:27 = TOB 5:22
+TOB 5:28 = TOB 5:23
+TOB 14:10-11 = TOB 14:9
+TOB 14:12 = TOB 14:9
+TOB 14:12-13 = TOB 14:8
+TOB 14:12 ~ TOB 14:10
+SIR 33:27 = SIR 33:27
+SIR 33:28 = SIR 33:27-28
+SIR 33:29 = SIR 33:28
+''';
+
+// «Благословляю Тебя, Господи» — в греческом начало стиха 14.
+const _vulTobias = '''
+TOB 11:16 = TOB 11:14
+TOB 11:17 = TOB 11:14-15
+''';
+
+// «Стыдитесь», Сир 41: Брентон, хорватский и другие переводы делят перечень
+// мельче, чем Клементина и Синодальный.
+const _shameLatin = '''
+SIR 41:19 = SIR 41:23
+SIR 41:20 = SIR 41:24
+SIR 41:19 = SIR 41:24
+SIR 41:21 = SIR 41:24-25
+SIR 41:22 = SIR 41:25-26
+SIR 41:23 = SIR 41:26-27
+SIR 41:24 = SIR 41:27
+SIR 41:25 = SIR 41:28
+''';
+
+const _shameSynodal = '''
+SIR 41:19 = SIR 41:23
+SIR 41:20 = SIR 41:24
+SIR 41:21 = SIR 41:24-25
+SIR 41:22 = SIR 41:25
+SIR 41:23 = SIR 41:26
+SIR 41:24 = SIR 41:26-27
+SIR 41:25 = SIR 41:28
+SIR 41:26-27 = SIR 41:29
+''';
+
+// LXX2012 рядом с Вульгатой: надписание Пс 10 у неё — отдельный стих, а Осия 6
+// у обеих начинается раньше, чем в еврейском, но делится по-разному.
+const _lxx2012Latin = '''
+PSA 10:1 = PSA 10:2
+PSA 10:2 = PSA 10:2
+PSA 10:1 ~ PSA 10:1
+HOS 6:1 = HOS 6:1-2
+HOS 6:2 = HOS 6:2
+HOS 6:3-4 = HOS 6:3
+''';
+
+// Завесы двора и смарагды, Исх 35: у Брентона и Винокурова они в стихе 12
+// вместе с ковчегом.
+const _court = 'EXO 35:11-14 = EXO 35:12';
+
+// «Товия оставил дом Рагуила»: у перевода на ши это 10:13, а глава 11
+// начинается под Ниневией.
+const _departure = 'TOB 10:14 = TOB 10:14';
+
+// «Отец бросился ему на шею»: у перевода на хули — в стихе 14, а в 13
+// только спали бельма.
+const _embrace = '''
+TOB 11:12 = TOB 11:12-13
+TOB 11:13 = TOB 11:14
+TOB 11:14 = TOB 11:14
+''';
+
+// «Жене и другу не давай власти… и имения» у перевода на хули — два стиха,
+// и второй носит тот же номер.
+const _power = '''
+SIR 33:20 = SIR 33:19-20
+''';
+
+const _greekLxx = '''
+TOB 11:1-2 = TOB 11:1
+SIR 17:8 = SIR 17:9-10
+''';
+
+const _greekSynodal = '''
+SIR 35:11 = SIR 35:11
+SIR 35:12 = SIR 35:12
+SIR 35:12 = SIR 35:11
+''';
+
+// «И перестала она плакать».
+const _weeping = '''
+TOB 5:21 = TOB 5:22
+TOB 5:22 = TOB 5:23
+TOB 5:22 = TOB 5:22
 ''';
 
 // «Ленивого низлагает страх»: в еврейском тексте этого стиха нет, и у прочих

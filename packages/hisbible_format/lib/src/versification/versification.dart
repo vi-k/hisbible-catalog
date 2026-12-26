@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:hisbible_format/src/books/book_catalog.dart';
 import 'package:hisbible_format/src/books/book_info.dart';
 import 'package:hisbible_format/src/refs/verse_ref.dart';
@@ -97,7 +99,8 @@ final class Versification {
     },
     canonical: const {
       VerseScheme.vul: vulgateVrs,
-      VerseScheme.lxx: lxxJoshuaVrs,
+      VerseScheme.lxx: lxxOwnVrs,
+      VerseScheme.rsc: rscOwnVrs,
     },
     named: namedVrs,
   );
@@ -132,7 +135,8 @@ final class Versification {
 
   static final Map<VerseScheme, String> _standardFiles = {
     VerseScheme.eng:
-        '$engDeuteroVrs\n$engNumbers26Vrs\n$engKings22Vrs\n$engSplitVrs\n'
+        '$engDeuteroVrs\n$engNumbers26Vrs\n$engKings22Vrs\n'
+        '$engChronicles12Vrs\n$engSplitVrs\n'
         '$engActsVrs\n$engCorinthiansVrs\n'
         '$_engFixed\n'
         '$engSameVerseVrs\n$engDeuteroLengths',
@@ -554,11 +558,8 @@ S3Y 1:38-68 = DAG 3:60-90
     }
 
     return _translate(ref, (r) {
-      // Послание Иеремии со схемой `eng` само себе канон; счёт в нём тот же,
-      // что в Варухе 6.
-      final (code, chapter, verse) = r;
       final direct = _directOf(to)?.inverseOf(
-        code == 'LJE' && chapter == 1 ? ('BAR', _letterChapter, verse) : r,
+        _common(r),
         within: within == null ? null : _VrsTable._mappedCode(within),
       );
       if (direct != null || !to.inFiles) {
@@ -1005,7 +1006,36 @@ S3Y 1:38-68 = DAG 3:60-90
     schemes,
     bookOf(ref, schemes),
     (scheme) => fromCanonical(ref, scheme, manasseh: schemes.manasseh),
+    canonical: ref,
   );
+
+  // Послание Иеремии со схемой `eng` само себе канон; счёт в нём тот же, что
+  // в Варухе 6, и таблицы говорят о нём.
+  static _SilRef _common(_SilRef canonical) => switch (canonical) {
+    ('LJE', 1, final verse) => ('BAR', _letterChapter, verse),
+    _ => canonical,
+  };
+
+  /// Совпал ли у места [place] схемы [scheme] с каноническим местом
+  /// [canonical] один только номер: главы схем `greek` и `greekalt`
+  /// записаны в таблице стих за стихом, и о месте, которого в ней нет, номер
+  /// ничего не говорит. Иер 29:1 общего счёта — письмо пленникам, а 29:1
+  /// греческой главы — слово о филистимлянах; письмо стоит в 36:1.
+  bool isNumberOnly(VerseRef canonical, VerseRef place, VerseScheme scheme) {
+    final code = _VrsTable._mappedCode(canonical.book);
+    if (_canonOnly ||
+        scheme.inFiles ||
+        code == null ||
+        place.whole != canonical.whole) {
+      return false;
+    }
+    final chapter = canonical.chapter;
+    final verse = max(canonical.verse, 1);
+    final table = _tables[scheme]!;
+
+    return table.chapters.contains((code, chapter)) &&
+        table.inverse[_common((code, chapter, verse))] == null;
+  }
 
   /// Книга Библии со схемами [schemes], в чьей нумерации искать каноническое
   /// место [ref]: его собственная, а для Варуха 6 у Библии, где Варуха нет или
@@ -1081,11 +1111,15 @@ S3Y 1:38-68 = DAG 3:60-90
   /// это место по одной схеме. Место, которое схема оставила в Варухе 6,
   /// когда Послание Иеремии там своей книгой, — тот же стих Послания: так
   /// у схемы `eng`, где Послание считает стихи, как эта глава. И наоборот.
+  ///
+  /// [canonical] — само место: у главы, где с ним совпал один только номер
+  /// ([isNumberOnly]), его не берут.
   VerseRef placeIn(
     BookSchemes schemes,
     int book,
-    VerseRef Function(VerseScheme scheme) by,
-  ) {
+    VerseRef Function(VerseScheme scheme) by, {
+    required VerseRef canonical,
+  }) {
     VerseRef at(VerseScheme scheme) {
       final place = by(scheme);
       if (book == _letter && bookOf(place, schemes) == _letter) {
@@ -1093,12 +1127,12 @@ S3Y 1:38-68 = DAG 3:60-90
       }
 
       return place.book == _letter && bookOf(place, schemes) == _baruch
-          ? _inBaruch(place, scheme)
+          ? _inBaruch(place, scheme, canonical)
           : place;
     }
 
     final scheme = schemes.of(book);
-    if (_byChapters(schemes, book, scheme, at) case final there?) {
+    if (_byChapters(canonical, schemes, book, scheme, at) case final there?) {
       return there;
     }
     final place = at(scheme);
@@ -1109,34 +1143,43 @@ S3Y 1:38-68 = DAG 3:60-90
       // чужой стих с его номером. Версия 0.31 открывала чужой.
       return _canonOnly || schemes.ofChapter(book, place.chapter) == scheme
           ? place
-          : _byChapters(schemes, book, scheme, at, pastEnd: true) ?? place;
+          : _byChapters(canonical, schemes, book, scheme, at, pastEnd: true) ??
+                place;
     }
-    if (_byChapters(schemes, place.book, scheme, at) case final there?) {
+    if (_byChapters(canonical, schemes, place.book, scheme, at)
+        case final there?) {
       return there;
     }
 
     // Неемию ищут в Ездре, а стиха в её главе нет.
     return book == _ezra && place.book == _nehemiah
-        ? _byChapters(schemes, book, scheme, at, pastEnd: true) ?? place
+        ? _byChapters(canonical, schemes, book, scheme, at, pastEnd: true) ??
+              place
         : place;
   }
 
-  // Стих [place] Послания Иеремии схемы [scheme] — в главе 6 её Варуха: по
-  // строкам схемы (`vul`), а где их нет, глава считает стихи, как канон.
-  VerseRef _inBaruch(VerseRef place, VerseScheme scheme) {
-    final canonical = toCanonical(place, scheme);
-    final own = fromCanonical(canonical, scheme);
+  // Стих [place] Послания Иеремии схемы [scheme] — место [ref] канона —
+  // в главе 6 её Варуха: по строкам схемы (`vul`, `greek`), а где их нет,
+  // глава считает стихи, как канон.
+  VerseRef _inBaruch(VerseRef place, VerseScheme scheme, VerseRef ref) {
+    final own = fromCanonical(ref, scheme, within: _baruch);
 
     return own.book == _baruch
         ? own
-        : VerseRef(_baruch, _letterChapter, canonical.verse, place.part);
+        : VerseRef(
+            _baruch,
+            _letterChapter,
+            toCanonical(place, scheme).verse,
+            place.part,
+          );
   }
 
   // Место по первой из схем глав книги [book], которая кладёт его в свою
   // главу и в стих, который в ней есть; [scheme] — схема книги, её среди них
   // не пробуют. С [pastEnd] годится и стих за концом главы: так Неем 4:6
   // у Брентона, где этого стиха нет, — конец Езд 13, и в сборнике тоже.
-  static VerseRef? _byChapters(
+  VerseRef? _byChapters(
+    VerseRef canonical,
     BookSchemes schemes,
     int book,
     VerseScheme scheme,
@@ -1148,6 +1191,7 @@ S3Y 1:38-68 = DAG 3:60-90
       final last = schemes.lastVerses[book]?[there.chapter];
       if (there.book == book &&
           schemes.ofChapter(book, there.chapter) == other &&
+          !isNumberOnly(canonical, there, other) &&
           (last == null || pastEnd || there.verse <= last)) {
         return there;
       }
@@ -1179,7 +1223,7 @@ S3Y 1:38-68 = DAG 3:60-90
       'JOB': {16, 39, 40, 41},
       // LXX2012 считает по-своему весь Псалтирь.
       'PSA': {for (var psalm = 1; psalm <= 151; psalm++) psalm},
-      'PRO': {13, 18, 24},
+      'PRO': {13, 18, 24, 29},
       'SNG': {6},
       'ISA': {3, 9, 45, 46, 64},
       'JER': {9, 25, 29, 30, 32, 37, 46},
@@ -1201,6 +1245,8 @@ S3Y 1:38-68 = DAG 3:60-90
       'SIR': {for (var chapter = 1; chapter <= 51; chapter++) chapter},
       '1ES': {1, 2, 3, 4, 5, 6, 8},
       '2ES': {7, 8, 14, 16},
+      '1MA': {12},
+      '2MA': {12},
       'MAT': {17},
       'JHN': {1, 6},
       'ROM': {7},

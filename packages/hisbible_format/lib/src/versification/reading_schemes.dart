@@ -6,12 +6,12 @@ import 'package:hisbible_format/src/versification/versification.dart';
 final int _psalms = BookCatalog.numberOfCode('PSA')!;
 final int _proverbs = BookCatalog.numberOfCode('PRO')!;
 final int _malachi = BookCatalog.numberOfCode('MAL')!;
-final int _matthew = BookCatalog.numberOfCode('MAT')!;
 final int _firstThessalonians = BookCatalog.numberOfCode('1TH')!;
 final int _secondThessalonians = BookCatalog.numberOfCode('2TH')!;
 final int _esther = BookCatalog.numberOfCode('EST')!;
 final int _sirach = BookCatalog.numberOfCode('SIR')!;
 final int _judith = BookCatalog.numberOfCode('JDT')!;
+final int _baruch = BookCatalog.numberOfCode('BAR')!;
 final int _exodus = BookCatalog.numberOfCode('EXO')!;
 final int _numbers = BookCatalog.numberOfCode('NUM')!;
 final int _joshua = BookCatalog.numberOfCode('JOS')!;
@@ -19,6 +19,7 @@ final int _kings = BookCatalog.numberOfCode('1KI')!;
 final int _nehemiah = BookCatalog.numberOfCode('NEH')!;
 final int _isaiah = BookCatalog.numberOfCode('ISA')!;
 final int _ezekiel = BookCatalog.numberOfCode('EZK')!;
+final int _hosea = BookCatalog.numberOfCode('HOS')!;
 final int _daniel = BookCatalog.numberOfCode('DAN')!;
 final int _tobit = BookCatalog.numberOfCode('TOB')!;
 final int _firstEsdras = BookCatalog.numberOfCode('1ES')!;
@@ -241,6 +242,9 @@ void _songChapters(
       51 => VerseScheme.greekalt,
       _ => null,
     });
+  } else if (last == 68 && stored.of(_tobit) == VerseScheme.vul) {
+    // Уиклиф переводил с Вульгаты: порядок стихов песни — её.
+    put(_song, 1, VerseScheme.rsc);
   }
 }
 
@@ -255,7 +259,9 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('DEU', 5, 30, {VerseScheme.org}, VerseScheme.greek),
   ('DEU', 29, 29, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
   ('JOS', 21, 43, {VerseScheme.eng}, VerseScheme.vul),
-  ('1SA', 21, 15, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
+  ('1SA', 21, 15, {VerseScheme.org}, VerseScheme.eng),
+  // 21:1 — конец 20:42, а 21:3 вмещает два стиха.
+  ('1SA', 21, 15, {VerseScheme.lxx}, VerseScheme.greek),
   ('1KI', 22, 54, {VerseScheme.eng}, VerseScheme.org),
   ('1CH', 12, 40, {VerseScheme.org}, VerseScheme.eng),
   ('NEH', 3, 37, {VerseScheme.eng}, VerseScheme.org),
@@ -278,10 +284,13 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('HAG', 2, 24, {VerseScheme.eng}, VerseScheme.vul),
   ('MAL', 3, 24, {VerseScheme.eng}, VerseScheme.org),
   ('2ES', 7, 70, {VerseScheme.eng}, VerseScheme.rso),
+  // Нидерландская Библия 1939 года: 16:29 — конец KJV 16:28.
+  ('SIR', 16, 31, {VerseScheme.org}, VerseScheme.greekalt),
   ('SIR', 33, 33, {VerseScheme.eng}, VerseScheme.org),
   ('SIR', 35, 26, {VerseScheme.eng}, VerseScheme.vul),
   ('SIR', 36, 28, {VerseScheme.eng}, VerseScheme.vul),
-  ('SIR', 41, 24, {VerseScheme.org}, VerseScheme.eng),
+  ('SIR', 41, 24, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
+  ('SIR', 41, 27, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.greekalt),
   ('BAR', 6, 72, {VerseScheme.org}, VerseScheme.vul),
   ('MAT', 17, 26, {VerseScheme.eng}, VerseScheme.vul),
   ('JHN', 6, 72, {VerseScheme.eng}, VerseScheme.vul),
@@ -303,12 +312,105 @@ const _dutch = <(String, int, int, VerseScheme)>[
   ('ROM', 7, 26, VerseScheme.greek),
 ];
 
+// Главы Crampon: у него в Сирахе свои и те главы, чья длина обычная.
+const _crampon = <(String, int, int, VerseScheme)>[
+  // Глава той же длины, что у KJV, а стихи 14 и 15 — один.
+  ('MAT', 17, 27, VerseScheme.vul),
+  ('DAN', 14, 42, VerseScheme.greekalt),
+  ('TOB', 5, 22, VerseScheme.greekalt),
+  ('TOB', 6, 19, VerseScheme.greekalt),
+  ('TOB', 8, 21, VerseScheme.eng),
+  // Счёт Синайского списка, как и у перевода на ши.
+  ('TOB', 9, 6, VerseScheme.greekalt),
+  ('TOB', 14, 15, VerseScheme.greekalt),
+  ('1MA', 12, 54, VerseScheme.vul),
+  ('2MA', 12, 46, VerseScheme.vul),
+  ('SIR', 3, 29, VerseScheme.greek),
+  ('SIR', 10, 30, VerseScheme.greek),
+  ('SIR', 11, 32, VerseScheme.greek),
+  ('SIR', 13, 25, VerseScheme.greek),
+  ('SIR', 16, 28, VerseScheme.greek),
+  ('SIR', 17, 27, VerseScheme.greek),
+  ('SIR', 18, 32, VerseScheme.greek),
+  ('SIR', 19, 27, VerseScheme.greek),
+  ('SIR', 20, 30, VerseScheme.greek),
+  ('SIR', 22, 25, VerseScheme.greek),
+  ('SIR', 24, 32, VerseScheme.greek),
+  ('SIR', 25, 25, VerseScheme.greek),
+  ('SIR', 26, 20, VerseScheme.greek),
+  ('SIR', 29, 28, VerseScheme.greek),
+  ('SIR', 32, 23, VerseScheme.greekalt),
+  ('SIR', 33, 31, VerseScheme.greekalt),
+  ('SIR', 35, 26, VerseScheme.greekalt),
+  ('SIR', 42, 25, VerseScheme.greek),
+  ('SIR', 50, 29, VerseScheme.greek),
+];
+
 // Главы [_byLength] и те, кому одной своей длины мало.
 void _ownChapters(
   BookSchemes stored,
   int? Function(int book, int chapter) end,
   void Function(int book, int chapter, VerseScheme? scheme) put,
 ) {
+  // Главы издания, которое уже узнали: ставит те, чья длина та же.
+  void all(List<(String, int, int, VerseScheme)> chapters) {
+    for (final (code, chapter, last, scheme) in chapters) {
+      final book = BookCatalog.numberOfCode(code)!;
+      if (end(book, chapter) == last) {
+        put(book, chapter, scheme);
+      }
+    }
+  }
+
+  // Издания — прежде глав, которые узнают по одной длине: счёт у них свой.
+  if (stored.of(_sirach) == VerseScheme.eng &&
+      (end(_sirach, 35), end(_sirach, 36)) == (26, 28)) {
+    all(_crampon);
+  }
+  // Хорватский и перевод на ши: Варух 6 той же длины, что у Вульгаты, а стихи
+  // делит, как греческий. Издание выдаёт Иудифь: у Вульгаты в её главе 5
+  // 29 стихов.
+  if (stored.of(_baruch) == VerseScheme.org &&
+      (end(_baruch, 6), end(_judith, 5)) == (72, 24)) {
+    put(_baruch, 6, VerseScheme.greek);
+  }
+  // Хорватский: надписание этих псалмов — один стих, а не два.
+  if (stored.of(_psalms) == VerseScheme.org &&
+      (end(_psalms, 51), end(_psalms, 52), end(_psalms, 54)) == (20, 10, 8) &&
+      end(_psalms, 60) == 13) {
+    for (final psalm in const [51, 52, 54, 60]) {
+      put(_psalms, psalm, VerseScheme.greek);
+    }
+    // В Виле у него 14:11 вмещает два стиха, а 14:14 — конец прежнего.
+    if (end(_daniel, 14) == 42) {
+      put(_daniel, 14, VerseScheme.lxx);
+    }
+    // И Товит 13 у него по счёту Ральфса.
+    if (end(_tobit, 13) == 18) {
+      put(_tobit, 13, VerseScheme.greekalt);
+    }
+    // А Сирах 32 — той же длины, что у Crampon, и делит стихи, как он.
+    if (end(_sirach, 32) == 23) {
+      put(_sirach, 32, VerseScheme.greekalt);
+    }
+  }
+  // Хули и ток-писин: в Тов 5 плач Анны кончается в стихе 21, а в Тов 9 дни
+  // отец считает раньше клятвы Рагуила. Два стиха KJV в одном, Сир 23:16, они
+  // не делят, хотя книга и записана греческим счётом.
+  if (stored.of(_tobit) == VerseScheme.eng &&
+      (end(_tobit, 5), end(_tobit, 9)) == (21, 6)) {
+    put(_tobit, 5, VerseScheme.greek);
+    put(_tobit, 9, VerseScheme.greek);
+    if (end(_sirach, 23) == 27) {
+      put(_sirach, 23, VerseScheme.eng);
+    }
+    // У хули свои ещё две главы: «отец бросился ему на шею» — в Тов 11:14,
+    // а Сир 33 делит KJV 19 и 31 и держит в одном стихе 22 и 23.
+    if (end(_tobit, 11) == 18 && end(_sirach, 33) == 32) {
+      put(_tobit, 11, VerseScheme.rsc);
+      put(_sirach, 33, VerseScheme.rsc);
+    }
+  }
   for (final (code, chapter, last, from, scheme) in _byLength) {
     final book = BookCatalog.numberOfCode(code)!;
     if (end(book, chapter) == last && from.contains(stored.of(book))) {
@@ -319,40 +421,29 @@ void _ownChapters(
   // еврейский 6:1 стоит последним стихом главы 5. Одной длины главы мало:
   // в Ин 1 и у амхарского 52 стиха, а делит он её иначе.
   if ((end(_exodus, 5), end(_exodus, 6)) case (24, 29)) {
-    for (final (code, chapter, last, scheme) in _dutch) {
-      final book = BookCatalog.numberOfCode(code)!;
-      if (end(book, chapter) == last) {
-        put(book, chapter, scheme);
-      }
-    }
-  }
-  // Crampon: Мф 17 той же длины, что у KJV, а стихи 14 и 15 — один.
-  if (stored.of(_matthew) == VerseScheme.eng &&
-      (end(_sirach, 35), end(_sirach, 36), end(_matthew, 17)) == (26, 28, 27)) {
-    put(_matthew, 17, VerseScheme.vul);
+    all(_dutch);
   }
   // Перевод на ши: Тов 11 той же длины, что у Синодального. От него
   // отличает Малахия, у которого три главы.
   if (stored.of(_tobit) == VerseScheme.rso &&
       (end(_tobit, 11), end(_malachi, 3)) == (18, 24)) {
-    put(_tobit, 11, VerseScheme.eng);
+    put(_tobit, 11, VerseScheme.greekalt);
+    // Рафаил послан в 3:17, как у KJV, а не в 3:16.
+    put(_tobit, 3, VerseScheme.eng);
+    if (end(_tobit, 8) == 21) {
+      put(_tobit, 8, VerseScheme.greek);
+    }
+    // Главы 9 и 14 — по Синайскому списку, как у Crampon.
+    for (final (chapter, last) in const [(9, 6), (14, 15)]) {
+      if (end(_tobit, chapter) == last) {
+        put(_tobit, chapter, VerseScheme.greekalt);
+      }
+    }
   }
   // Перевод на ши: первые два стиха о Виле — один.
   if (stored.of(_daniel) == VerseScheme.org &&
       (end(_daniel, 13), end(_daniel, 14)) == (64, 41)) {
     put(_daniel, 14, VerseScheme.greek);
-  }
-  // Хорватский: надписание этих псалмов — один стих, а не два.
-  if (stored.of(_psalms) == VerseScheme.org &&
-      (end(_psalms, 51), end(_psalms, 52), end(_psalms, 54)) == (20, 10, 8) &&
-      end(_psalms, 60) == 13) {
-    for (final psalm in const [51, 52, 54, 60]) {
-      put(_psalms, psalm, VerseScheme.greek);
-    }
-    // И Товит 13 у него по счёту Ральфса.
-    if (end(_tobit, 13) == 18) {
-      put(_tobit, 13, VerseScheme.greekalt);
-    }
   }
 }
 
@@ -368,6 +459,8 @@ void _vulgateChapters(
   if (end(_sirach, 24) == 47) {
     put(_exodus, 39, const {43: vul}[end(_exodus, 39)]);
     put(_daniel, 3, const {100: vul}[end(_daniel, 3)]);
+    // Ос 6 начинается у неё, как в Синодальном, но первый стих разделён.
+    put(_hosea, 6, const {11: vul}[end(_hosea, 6)]);
   }
   // Строки `vul` этих глав — счёт Douay-Rheims; главы обычной длины считают
   // как все.
@@ -444,6 +537,10 @@ void _editionChapters(
       'HOS': [6],
       'ZEC': [3],
     });
+    // Конец KJV 41:23–24 стоит у него в 42:1.
+    if (end(_sirach, 41) == 22) {
+      put(_sirach, 42, greek);
+    }
   } else if (end(_sirach, 30) == 40) {
     // Брентон, его греческий текст и обновлённый Брентон.
     all(greek, {
@@ -458,6 +555,10 @@ void _editionChapters(
         'LAM': [3],
         'TOB': [4, 13],
       },
+    });
+    // Два стиха, которые греческий счёт здесь ждёт порознь, у них — один.
+    all(VerseScheme.eng, {
+      'SIR': [23, 43],
     });
     // Надписание и первый стих Пс 12 у греческого текста и обновлённого
     // Брентона — один стих. У прежнего они порознь; его выдаёт Притч 30
@@ -474,8 +575,18 @@ void _editionChapters(
       'NUM': [27],
       'ISA': [9],
       'JER': [25, 29, 30, 32],
+      'BEL': [1],
     });
     put(_joshua, 9, VerseScheme.lxx);
+    // Глав 30 и 31 у издания нет: их текст стоит в 24:22, 24:34 и 29:27.
+    if (end(_proverbs, 30) == null) {
+      put(_proverbs, 24, VerseScheme.greekalt);
+      put(_proverbs, 29, VerseScheme.greekalt);
+    }
+    // 29:16 вмещает два стиха KJV, а стиха 18 нет, как у Crampon.
+    if (end(_sirach, 29) == 28) {
+      put(_sirach, 29, greek);
+    }
   } else if ((end(_exodus, 36), end(_joshua, 24)) case (38, 34)) {
     // Винокуров.
     put(_joshua, 9, greek);

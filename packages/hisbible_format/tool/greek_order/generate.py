@@ -27,16 +27,24 @@ LIB = HERE.parent.parent / 'lib/src/versification'
 TARGET = LIB / 'greek_order_vrs.dart'
 VULGATE = HERE.parent / 'vulgate'
 VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
-# S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его ищут
-# отдельно (`fromCanonical`, within).
+# S3Y и BEL — раньше DAN: место Песни трёх отроков и Вила — в их книгах,
+# а в Данииле его ищут отдельно (`fromCanonical`, within).
 BOOKS = [
-    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1KI', 'EZR', 'NEH', 'JOB',
-    'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y', 'DAN',
-    'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'JHN', 'ROM',
+    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1SA', '1KI', 'EZR', 'NEH',
+    'JOB', 'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'ZEC', 'S3Y',
+    'BEL', 'DAN', 'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'BAR', 'JHN', 'ROM',
 ]
+# Послание Иеремии хорватский и сербский переводы держат шестой главой Варуха,
+# а стихи считают так же: код → таблица и глава, под которой она стоит.
+SAME = {'BAR': ('LJE', 6)}
 VULGATE_BOOKS = [
-    'EXO', 'NUM', 'EST', 'ISA', 'DAN', 'TOB', 'JDT', 'SIR', '1TH', '2TH',
+    'EXO', 'NUM', 'EST', 'ISA', 'HOS', 'DAN', 'TOB', 'JDT', 'SIR', 'BAR',
+    '1TH', '2TH',
 ]
+# Книги, где главы `greek` и `greekalt` — разные издания: главы 30–36
+# Септуагинты делили бы места KJV с главами Crampon, и обратно стих вёл бы
+# в главу, которой у издания в этой схеме нет.
+ALT_ALONE = {'SIR'}
 # Последние стихи глав в изданиях: по ним приложение узнаёт конец главы. Глава,
 # которой здесь нет, кончается последним стихом своей таблицы.
 LENGTHS = {
@@ -50,13 +58,14 @@ LENGTHS = {
     '1ES': {2: 26},
     'S3Y': {1: 67},
     'LJE': {1: 72},
+    'BAR': {6: 72},
 }
 ALT_LENGTHS = {
     'EXO': {**LENGTHS['EXO'], 36: 40, 40: 32},
     '1KI': {**LENGTHS['1KI'], 11: 44},
     'DAN': LENGTHS['DAN'],
     'S3Y': LENGTHS['S3Y'],
-    'TOB': {10: 14, 11: 19},
+    'TOB': {10: 14, 11: 18},
 }
 PLACE = re.compile(r'(?:([A-Z0-9]{3}) )?(\d+):(\d+)(?:-(\d+))?')
 
@@ -167,6 +176,9 @@ def vrs(found):
 
 
 def block(book, table, lengths):
+    """Строки книги; без длин глав, если [lengths] — `None`."""
+    if lengths is None:
+        return vrs(pairs(table))
     ends = {}
     for (_, chapter, verse), *_ in table:
         ends[chapter] = max(verse, ends.get(chapter, 0))
@@ -175,19 +187,29 @@ def block(book, table, lengths):
     return [f'{book} {ends}', *vrs(pairs(table))]
 
 
+def moved(table, code, chapter):
+    """Та же таблица, но слева — другая книга и глава."""
+    return [((code, chapter, a[2]), *rest) for a, *rest in table]
+
+
 def generate():
     greek = []
     alt = []
     for book in BOOKS:
-        path = HERE / f'{book}.tsv'
+        source, chapter = SAME.get(book, (book, None))
+        path = HERE / f'{source}.tsv'
         table = list(rows(path)) if path.exists() else []
+        if chapter:
+            table = moved(table, book, chapter)
         if table:
             greek += block(book, table, LENGTHS.get(book, {}))
         path = HERE / f'{book}.alt.tsv'
         if path.exists():
             own = list(rows(path))
             chapters = {row[0][1] for row in own}
-            rest = [row for row in table if row[0][1] not in chapters]
+            rest = [] if book in ALT_ALONE else [
+                row for row in table if row[0][1] not in chapters
+            ]
             alt += block(book, own + rest, ALT_LENGTHS.get(book, {}))
     return '\n'.join([
         '// Собрано `tool/greek_order/generate.py` из таблиц',
@@ -201,15 +223,19 @@ def generate():
         "''';",
         '',
         '/// Таблица схемы `greekalt`: главы с другим счётом стоят в ней вместо',
-        '/// глав `greek`, остальные главы книги — те же.',
+        '/// глав `greek`, остальные главы книги — те же, кроме Сираха: там только',
+        '/// свои.',
         "const String greekAltOrderVrs = '''",
         *alt,
         "''';",
         '',
-        '/// Нав 9 Септуагинты каталога для схемы `lxx`: третий счёт этой главы,',
-        '/// сразу в канонический.',
-        "const String lxxJoshuaVrs = '''",
+        '/// Третий счёт глав, у которых заняты и `greek`, и `greekalt`, — для схемы',
+        '/// `lxx`, сразу в канонический: Нав 9 Септуагинты каталога и Дан 14',
+        '/// хорватского перевода.',
+        "const String lxxOwnVrs = '''",
         *block('JOS', list(rows(HERE / 'JOS.lxx.tsv')), {}),
+        # Без длин: по ним у Даниила узнавали бы схему `lxx`.
+        *block('DAN', list(rows(HERE / 'DAN.lxx.tsv')), None),
         "''';",
         '',
     ])
@@ -241,9 +267,7 @@ def main(args):
         table = list(rows(Path(args[1])))
         if len(args) > 2:
             code, chapter = args[2].split(':')
-            table = [
-                ((code, int(chapter), a[2]), *rest) for a, *rest in table
-            ]
+            table = moved(table, code, int(chapter))
         print('\n'.join(vrs(pairs(table))))
     elif args == ['--check']:
         for target, text in FILES.items():

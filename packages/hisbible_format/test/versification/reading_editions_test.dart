@@ -57,7 +57,8 @@ NUM 17:28 rsc org
 DEU 5:30 org greek
 DEU 29:29 org,lxx eng
 JOS 21:43 eng vul
-1SA 21:15 org,lxx eng
+1SA 21:15 org eng
+1SA 21:15 lxx greek
 1KI 22:54 eng org
 1CH 12:40 org eng
 NEH 3:37 eng org
@@ -82,7 +83,8 @@ MAL 3:24 eng org
 SIR 33:33 eng org
 SIR 35:26 eng vul
 SIR 36:28 eng vul
-SIR 41:24 org eng
+SIR 41:24 org,lxx eng
+SIR 41:27 org,lxx greekalt
 BAR 6:72 org vul
 MAT 17:26 eng vul
 JHN 6:72 eng vul
@@ -153,6 +155,12 @@ void main() {
       expect(read(common), isEmpty);
     });
 
+    test('Hosea 6 goes by Sirach 24', () {
+      const stored = {'HOS': rsc};
+      expect(read('HOS 6:11, SIR 24:47', stored: stored), {vul: 'HOS 6'});
+      expect(read('HOS 6:11, SIR 24:32', stored: stored), isEmpty);
+    });
+
     test('Bel after Susanna of 65 verses', () {
       expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13, DAN 14'});
       expect(read('DAN 13:64, DAN 14:42', other: rso), isEmpty);
@@ -182,18 +190,73 @@ void main() {
   });
 
   group('one translation', () {
-    test('Crampon: Matthew 17 goes by Sirach 35 and 36', () {
-      expect(read('MAT 17:27, SIR 35:26, SIR 36:28'), {
-        vul: 'SIR 35, SIR 36, MAT 17',
+    test('Crampon goes by Sirach 35 and 36', () {
+      const ends =
+          'MAT 17:27, DAN 14:42, TOB 5:22, TOB 6:19, TOB 8:21, TOB 9:6, '
+          'TOB 14:15, 1MA 12:54, 2MA 12:46, SIR 3:29, SIR 17:27, SIR 19:27, '
+          'SIR 32:23, SIR 42:25';
+      const stored = {'DAN': org, 'TOB': org};
+      expect(read('$ends, SIR 35:26, SIR 36:28', stored: stored), {
+        eng: 'TOB 8',
+        vul: 'SIR 36, 1MA 12, 2MA 12, MAT 17',
+        greek: 'SIR 3, SIR 17, SIR 19, SIR 42',
+        greekalt: 'TOB 5, TOB 6, TOB 9, TOB 14, SIR 32, SIR 35, DAN 14',
       });
-      expect(read('MAT 17:27, SIR 35:20, SIR 36:27'), isEmpty);
+      // Без приметы главы той же длины считаются как все.
+      expect(read('$ends, SIR 35:20, SIR 36:27', stored: stored), {
+        rso: 'DAN 14',
+      });
+      // Глава, которую оборвали, счёта издания не получает.
+      expect(read('SIR 17:26, SIR 35:26, SIR 36:28'), {
+        vul: 'SIR 36',
+        greekalt: 'SIR 35',
+      });
     });
 
-    test('Shi: Tobit 11 and Bel', () {
-      expect(
-        read('TOB 11:18, MAL 3:24', stored: const {'TOB': rso, 'MAL': org}),
-        {eng: 'TOB 11'},
-      );
+    test('Wycliffe: the Song goes by Tobit of the Vulgate', () {
+      expect(read('S3Y 1:68', stored: const {'S3Y': eng}), isEmpty);
+      expect(read('S3Y 1:68, TOB 7:19', stored: const {'TOB': vul}), {
+        rsc: 'S3Y 1',
+      });
+      expect(read('S3Y 1:67, TOB 7:19', stored: const {'TOB': vul}), isEmpty);
+    });
+
+    test('Hui and Tok Pisin: Tobit 5 and 9', () {
+      const tobit = 'TOB 5:21, TOB 9:6';
+      const stored = {'SIR': org};
+      expect(read('$tobit, TOB 11:18, SIR 23:27, SIR 33:32', stored: stored), {
+        greek: 'TOB 5, TOB 9',
+        rsc: 'TOB 11, SIR 33',
+        eng: 'SIR 23',
+      });
+      expect(read('$tobit, TOB 11:19, SIR 23:27, SIR 33:33', stored: stored), {
+        greek: 'TOB 5, TOB 9',
+        eng: 'SIR 23',
+      });
+      expect(read('TOB 5:22, TOB 9:6'), isEmpty);
+      expect(read(tobit, other: org), isEmpty);
+    });
+
+    test('Baruch 6 of the Croatian and the Shi goes by Judith 5', () {
+      expect(read('BAR 6:72, JDT 5:24', other: org), {greek: 'BAR 6'});
+      expect(read('BAR 6:72, JDT 5:29', other: org), {vul: 'BAR 6'});
+    });
+
+    test('Shi: Tobit 3 and 8', () {
+      const stored = {'TOB': rso, 'MAL': org};
+      const own = 'TOB 11:18, MAL 3:24';
+      expect(read('$own, TOB 3:17, TOB 8:21', stored: stored), {
+        eng: 'TOB 3',
+        greek: 'TOB 8',
+        greekalt: 'TOB 11',
+      });
+    });
+
+    test('Shi: Tobit 9, 11, 14 and Bel', () {
+      const tobit = 'TOB 9:6, TOB 11:18, TOB 14:15';
+      expect(read('$tobit, MAL 3:24', stored: const {'TOB': rso, 'MAL': org}), {
+        greekalt: 'TOB 9, TOB 11, TOB 14',
+      });
       expect(
         read('TOB 11:18, MAL 3:18', stored: const {'TOB': rso, 'MAL': eng}),
         isEmpty,
@@ -232,6 +295,11 @@ void main() {
       expect(read('$ends, PSA 60:13, TOB 13:18', other: org), {
         greek: 'PSA 51, PSA 52, PSA 54, PSA 60',
         greekalt: 'TOB 13',
+      });
+      expect(read('$ends, PSA 60:13, SIR 32:23, DAN 14:42', other: org), {
+        lxx: 'DAN 14',
+        greek: 'PSA 51, PSA 52, PSA 54, PSA 60',
+        greekalt: 'SIR 32',
       });
       expect(read('$ends, PSA 60:14, TOB 13:18', other: org), isEmpty);
       expect(read('$ends, PSA 60:13'), isEmpty);
@@ -296,6 +364,26 @@ void main() {
           'GEN 43, EXO 25, EXO 28, EXO 35, NUM 27, JOS 19, 1KI 8, ISA 9, '
           'JER 25, JER 29, JER 30, JER 32',
         ),
+      );
+    });
+
+    test('chapters of Sirach the English count fits', () {
+      expect(
+        edition('SIR 30:40, JOS 9:27, SIR 23:27, SIR 43:33')[eng],
+        'SIR 23, SIR 43',
+      );
+      // Конец KJV 41:23–24 стоит у LXX2012 в 42:1.
+      expect(
+        edition('1KI 7:51, JOS 9:33, SIR 41:22, SIR 42:25')[greek],
+        contains('SIR 42'),
+      );
+      expect(
+        edition('1KI 7:51, JOS 9:33, SIR 41:24, SIR 42:25')[greek],
+        isNot(contains('SIR 42')),
+      );
+      expect(
+        edition('JOS 8:29, JOS 9:33, SIR 29:28')[greek],
+        contains('SIR 29'),
       );
     });
 

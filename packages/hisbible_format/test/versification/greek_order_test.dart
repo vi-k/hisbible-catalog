@@ -77,8 +77,8 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 }
 
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
-/// из `<code>.alt.tsv`, остальные — те же, что у `greek`. У `vul` и `lxx` —
-/// только главы своей таблицы.
+/// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха их нет.
+/// У `vul` и `lxx` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
     return _rows(code, folder: 'vulgate');
@@ -91,6 +91,9 @@ List<_Row> _table(String code, VerseScheme scheme) {
     return rows;
   }
   final own = _rows('$code.alt');
+  if (code == 'SIR') {
+    return own;
+  }
   final chapters = {for (final row in own) row.verse.chapter};
 
   return [
@@ -118,8 +121,8 @@ void main() {
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(42));
-    expect(namesIn('vulgate'), hasLength(10));
+    expect(names, hasLength(46));
+    expect(namesIn('vulgate'), hasLength(12));
   });
 
   for (final (code, scheme) in tables) {
@@ -279,7 +282,7 @@ void main() {
             reason: '$start',
           );
           expect(
-            vs.fromCanonical(place, scheme).chapter,
+            vs.fromCanonical(place, scheme, within: book).chapter,
             chapter,
             reason: '$start',
           );

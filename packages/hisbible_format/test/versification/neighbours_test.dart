@@ -310,11 +310,14 @@ void main() {
         }
       }
       expect(alone, {
+        'org TOB 14:10',
         'rso TOB 5:8',
         'rso TOB 14:11',
+        'rso SIR 3:26',
         'vul TOB 13:20',
         'vul WIS 6:1',
         'vul SIR 2:10',
+        'vul SIR 3:28',
         'vul SIR 15:15',
         'vul SIR 20:19',
         'vul SIR 29:21',

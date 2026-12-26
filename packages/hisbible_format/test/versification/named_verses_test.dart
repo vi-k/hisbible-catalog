@@ -225,6 +225,67 @@ const reached = <(String, String, String, String)>[
   ('rso', '1KI 8:12', 'greek', '1KI 8:53'),
   // «По милости Господа мы не исчезли».
   ('rso', 'LAM 3:22', 'greek', 'LAM 3:21'),
+  // «Самаия Гаваонитянин».
+  ('eng', '1CH 12:4', 'org', '1CH 12:4'),
+  ('org', '1CH 12:5', 'eng', '1CH 12:4'),
+  // «На Господа уповаю» LXX2012: надписание у Вульгаты — отдельный стих.
+  ('vul', 'PSA 10:2', 'greekalt', 'PSA 10:1'),
+  ('vul', 'PSA 10:1', 'greekalt', 'PSA 10:1'),
+  ('greekalt', 'PSA 10:2', 'vul', 'PSA 10:2'),
+  // «Перстни и ожерелья», Ис 3.
+  ('greekalt', 'ISA 3:21', 'org', 'ISA 3:22'),
+  // Ковчег и смарагды скинии.
+  ('greekalt', 'EXO 35:12', 'lxx', 'EXO 35:12'),
+  ('greekalt', 'EXO 35:14', 'lxx', 'EXO 35:12'),
+  ('lxx', 'EXO 35:12', 'greekalt', 'EXO 35:11'),
+  // «Познаем, будем стремиться познать Господа».
+  ('greekalt', 'HOS 6:3', 'vul', 'HOS 6:3'),
+  ('greekalt', 'HOS 6:4', 'vul', 'HOS 6:3'),
+  ('eng', 'HOS 6:3', 'vul', 'HOS 6:3'),
+  ('eng', 'HOS 6:2', 'vul', 'HOS 6:3'),
+  ('vul', 'HOS 6:4', 'eng', 'HOS 6:4'),
+  // «И перестала она плакать».
+  ('vul', 'TOB 5:28', 'org', 'TOB 5:23'),
+  ('eng', 'TOB 5:22', 'org', 'TOB 5:23'),
+  ('org', 'TOB 5:22', 'eng', 'TOB 5:21'),
+  // «Отец считает дни».
+  ('greek', 'TOB 9:3', 'vul', 'TOB 9:4'),
+  ('greek', 'TOB 9:3', 'eng', 'TOB 9:4'),
+  // Проводы у Рагуила.
+  ('org', 'TOB 10:14', 'rso', 'TOB 10:13'),
+  ('rso', 'TOB 10:13', 'org', 'TOB 10:14'),
+  ('org', 'TOB 10:14', 'greekalt', 'TOB 10:14'),
+  // «Отец бросился ему на шею».
+  ('vul', 'TOB 11:17', 'greek', 'TOB 11:14'),
+  ('greek', 'TOB 11:14', 'vul', 'TOB 11:16'),
+  ('greek', 'TOB 11:13', 'rsc', 'TOB 11:14'),
+  ('vul', 'SIR 33:20', 'rsc', 'SIR 33:19'),
+  ('org', 'SIR 33:20', 'rsc', 'SIR 33:19'),
+  ('lxx', 'SIR 33:20', 'rsc', 'SIR 33:19'),
+  ('rsc', 'TOB 11:13', 'greek', 'TOB 11:12'),
+  // Похороны Товита и наказ идти из Ниневии.
+  ('vul', 'TOB 14:12', 'org', 'TOB 14:9'),
+  ('org', 'TOB 14:8', 'vul', 'TOB 14:12'),
+  ('vul', 'TOB 14:13', 'org', 'TOB 14:8'),
+  // «Стыдитесь», Сир 41.
+  ('greekalt', 'SIR 41:20', 'vul', 'SIR 41:24'),
+  ('vul', 'SIR 41:23', 'greekalt', 'SIR 41:19'),
+  ('greekalt', 'SIR 41:24', 'vul', 'SIR 41:27'),
+  ('vul', 'SIR 41:28', 'greekalt', 'SIR 41:25'),
+  ('greekalt', 'SIR 41:20', 'rso', 'SIR 41:24'),
+  ('greekalt', 'SIR 41:25', 'rso', 'SIR 41:28'),
+  ('rso', 'SIR 41:29', 'greekalt', 'SIR 41:26'),
+  // «Горшечник» и «все дела Всевышнего», Сир 33.
+  ('vul', 'SIR 33:28', 'org', 'SIR 33:27'),
+  ('org', 'SIR 33:28', 'vul', 'SIR 33:28'),
+  // Праведные Сираха: вставки Вульгаты остаются на своём месте.
+  ('eng', 'SIR 15:4', 'vul', 'SIR 15:4'),
+  ('eng', 'SIR 44:20', 'vul', 'SIR 44:20'),
+  ('eng', 'SIR 47:24', 'vul', 'SIR 47:29'),
+  ('eng', 'SIR 25:11', 'vul', 'SIR 25:14'),
+  ('vul', 'SIR 3:28', 'rso', 'SIR 3:26'),
+  ('greek', 'SIR 17:8', 'lxx', 'SIR 17:9'),
+  ('org', 'SIR 35:12', 'rso', 'SIR 35:12'),
 ];
 
 void main() {
@@ -317,6 +378,11 @@ void main() {
         scheme == VerseScheme.lxx && BookCatalog.codeOf(book) == 'DAN'
         ? daniel
         : vs.lastVerses(scheme, book);
+    // Главы, о которых схема молчит: `rsc` держит из неканонических книг
+    // только те, что есть у отдельных изданий.
+    bool known(VerseScheme scheme, VerseRef place) => scheme == VerseScheme.rsc
+        ? lasts(scheme, place.book).containsKey(place.chapter)
+        : lasts(scheme, place.book).isNotEmpty;
     final missed = <String>{};
     for (final from in VerseScheme.values) {
       for (final to in VerseScheme.values) {
@@ -336,7 +402,7 @@ void main() {
               // которая о книге молчит, — не чужой стих.
               if (place.verse == 0 ||
                   links.every((link) => link.book != place.book) ||
-                  lasts(to, book).isEmpty ||
+                  !known(to, place) ||
                   links.contains(place)) {
                 continue;
               }
