@@ -130,7 +130,7 @@ void main() {
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(55));
+    expect(names, hasLength(56));
     expect(namesIn('vulgate'), hasLength(12));
   });
 

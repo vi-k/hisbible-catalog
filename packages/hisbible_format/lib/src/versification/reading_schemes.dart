@@ -709,6 +709,11 @@ void _editionChapters(
     all(VerseScheme.greekalt, {
       'SIR': [22],
     });
+    // Обновлённый Брентон: 31:26 и 27 в том же порядке, что у прежнего, а глава
+    // начинается с первого стиха.
+    if (end(_proverbs, 30) == 33) {
+      put(_proverbs, 31, VerseScheme.engalt);
+    }
     // Надписание и первый стих Пс 12 у греческого текста и обновлённого
     // Брентона — один стих. У прежнего они порознь; его выдаёт Притч 30
     // из одного стиха.
@@ -743,6 +748,10 @@ void _editionChapters(
   } else if ((end(_exodus, 36), end(_joshua, 24)) case (38, 34)) {
     // Винокуров.
     put(_joshua, 9, greek);
+    // Сир 20:1–3 он делит, как Брентон, а не как Синодальный.
+    if (end(_sirach, 20) == 31) {
+      put(_sirach, 20, VerseScheme.lxx);
+    }
     if (end(_sirach, 43) == 35) {
       put(_sirach, 43, greek);
     }

@@ -471,6 +471,10 @@ void main() {
         edition('JOS 8:29, JOS 9:33, SIR 17:32, SIR 28:26, SIR 29:28')[engalt],
         'SIR 17, SIR 28, SIR 29',
       );
+      // Русская Септуагинта: глава 20 делится, как у Брентона.
+      const russian = 'EXO 36:38, JOS 24:34';
+      expect(edition('$russian, SIR 20:31')[lxx], contains('SIR 20'));
+      expect(edition('$russian, SIR 20:32')[lxx], isNot(contains('SIR 20')));
     });
 
     test('chapters that do not begin with their first verse', () {
@@ -478,6 +482,7 @@ void main() {
       const brenton = 'SIR 30:40, JOS 9:27, PRO 31:31';
       expect(edition('$brenton, PRO 30:14')[greek], contains('PRO 31'));
       expect(edition('$brenton, PRO 30:33')[greek], isNot(contains('PRO 31')));
+      expect(edition('$brenton, PRO 30:33')[engalt], contains('PRO 31'));
       const lxx2012 = '1KI 7:51, JOS 9:33';
       expect(edition('$lxx2012, HAG 2:24')[greek], contains('HAG 2'));
       expect(edition('$lxx2012, HAG 2:23')[greek], isNot(contains('HAG 2')));

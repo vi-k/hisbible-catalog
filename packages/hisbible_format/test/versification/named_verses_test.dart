@@ -316,6 +316,18 @@ const reached = <(String, String, String, String)>[
   ('vul', 'TOB 11:17', 'greek', 'TOB 11:14'),
   ('greek', 'TOB 11:14', 'vul', 'TOB 11:16'),
   ('greek', 'TOB 11:13', 'engalt', 'TOB 11:14'),
+  // Уста и хлеб праздности у Брентона стоят в обратном порядке.
+  ('greek', 'PRO 31:26', 'eng', 'PRO 31:27'),
+  ('greek', 'PRO 31:27', 'eng', 'PRO 31:26'),
+  ('eng', 'PRO 31:26', 'greek', 'PRO 31:27'),
+  ('rsc', 'PRO 31:27', 'greek', 'PRO 31:26'),
+  ('engalt', 'PRO 31:26', 'eng', 'PRO 31:27'),
+  ('eng', 'PRO 31:26', 'engalt', 'PRO 31:27'),
+  ('engalt', 'PRO 31:27', 'greek', 'PRO 31:27'),
+  ('greekalt', 'PRO 29:28', 'eng', 'PRO 31:26'),
+  ('eng', 'PRO 31:26', 'greekalt', 'PRO 29:28'),
+  ('eng', 'PRO 31:28', 'greekalt', 'PRO 29:28'),
+  ('greek', 'PRO 31:27', 'greekalt', 'PRO 29:28'),
   // То же место у изданий, которые делят его по-своему.
   ('engalt', 'TOB 11:1', 'org', 'TOB 10:14'),
   ('engalt2', 'TOB 10:14', 'rso', 'TOB 10:13'),
