@@ -468,8 +468,8 @@ ModuleType? typeOfValue(String value) => switch (value) {
 };
 
 /// Схема нумерации по значению столбца `scheme` или `null`: имена
-/// [VerseScheme.greek] и [VerseScheme.greekalt] в файле ничего не значат
-/// ([VerseScheme.inFiles]).
+/// схем, которые главам ставит только чтение ([VerseScheme.greek], за ней
+/// и до конца), в файле ничего не значат ([VerseScheme.inFiles]).
 VerseScheme? schemeOfValue(Object? value) {
   for (final scheme in VerseScheme.values) {
     if (scheme.inFiles && scheme.name == value) {

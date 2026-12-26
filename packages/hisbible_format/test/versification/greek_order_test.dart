@@ -79,13 +79,17 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
 /// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха
 /// и Притчей их нет.
-/// У `vul` и `lxx` — только главы своей таблицы.
+/// У `vul`, `lxx`, `engalt` и `engalt2` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
     return _rows(code, folder: 'vulgate');
   }
-  if (scheme == VerseScheme.lxx) {
-    return _rows('$code.lxx');
+  if (const {
+    VerseScheme.lxx,
+    VerseScheme.engalt,
+    VerseScheme.engalt2,
+  }.contains(scheme)) {
+    return _rows('$code.${scheme.name}');
   }
   final rows = _rows(code);
   if (scheme == VerseScheme.greek) {
@@ -116,13 +120,17 @@ void main() {
         (name.replaceAll('.alt', ''), VerseScheme.greekalt)
       else if (name.endsWith('.lxx'))
         (name.replaceAll('.lxx', ''), VerseScheme.lxx)
+      else if (name.endsWith('.engalt'))
+        (name.replaceAll('.engalt', ''), VerseScheme.engalt)
+      else if (name.endsWith('.engalt2'))
+        (name.replaceAll('.engalt2', ''), VerseScheme.engalt2)
       else
         (name, VerseScheme.greek),
     for (final name in namesIn('vulgate')) (name, VerseScheme.vul),
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(46));
+    expect(names, hasLength(55));
     expect(namesIn('vulgate'), hasLength(12));
   });
 

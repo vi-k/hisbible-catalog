@@ -9,6 +9,8 @@ const vul = VerseScheme.vul;
 const lxx = VerseScheme.lxx;
 const greek = VerseScheme.greek;
 const greekalt = VerseScheme.greekalt;
+const engalt = VerseScheme.engalt;
+const engalt2 = VerseScheme.engalt2;
 
 int n(String code) => BookCatalog.numberOfCode(code)!;
 
@@ -86,7 +88,7 @@ HAG 2:24 eng vul
 MAL 3:24 eng org
 2ES 7:70 eng rso
 2ES 10:60 lxx rso
-SIR 33:33 eng org
+SIR 33:33 eng engalt
 SIR 35:26 eng vul
 SIR 36:28 eng vul
 SIR 41:24 org,lxx eng
@@ -232,6 +234,28 @@ void main() {
         rsc: 'SIR 14, SIR 17, SIR 20, SIR 23, S3Y 1',
       });
       expect(read(sirach), isEmpty);
+      const slave = 'SIR 32:24, SIR 33:31';
+      expect(read('$own, $slave', stored: const {'TOB': vul}), {
+        rsc: 'S3Y 1',
+        engalt: 'SIR 32',
+        engalt2: 'SIR 33',
+      });
+      expect(read(slave), isEmpty);
+    });
+
+    test('the World English Bible: Sirach 17 and Bel', () {
+      expect(read('SIR 17:32, SIR 33:33'), {org: 'SIR 17', engalt: 'SIR 33'});
+      expect(read('SIR 17:32, SIR 33:31'), isEmpty);
+      const daniel = 'DAN 3:97, DAN 5:31, DAN 6:28';
+      expect(read('$daniel, DAN 14:42', other: rso), {
+        greekalt: 'DAN 3',
+        engalt2: 'DAN 14',
+      });
+      // У Синодального в третьей главе сто стихов.
+      expect(
+        read('DAN 3:100, DAN 5:31, DAN 6:28, DAN 14:42', other: rso),
+        isEmpty,
+      );
     });
 
     test('First Samuel 20 goes by the English chapter 21', () {
@@ -260,6 +284,13 @@ void main() {
         greekalt: 'SIR 16, SIR 22',
       });
       expect(read('SIR 16:30, SIR 22:27', stored: stored), isEmpty);
+      const own =
+          'SIR 12:18, SIR 23:27, SIR 29:28, SIR 41:27, SIR 47:25, BAR 6:73';
+      expect(read('SIR 16:31, SIR 22:27, $own', stored: stored), {
+        greekalt: 'SIR 16, SIR 22',
+        greek: 'SIR 29',
+        engalt: 'SIR 12, SIR 23, SIR 41, SIR 47, BAR 6',
+      });
     });
 
     test('Hui and Tok Pisin: Tobit 5 and 9', () {
@@ -267,11 +298,14 @@ void main() {
       const stored = {'SIR': org};
       expect(read('$tobit, TOB 11:18, SIR 23:27, SIR 33:32', stored: stored), {
         greek: 'TOB 5, TOB 9',
-        rsc: 'TOB 11, SIR 33',
+        engalt: 'TOB 11',
+        rsc: 'SIR 33',
         eng: 'SIR 23',
       });
-      expect(read('$tobit, TOB 11:19, SIR 23:27, SIR 33:33', stored: stored), {
+      const rest = 'TOB 11:19, TOB 12:22, TOB 13:18, TOB 14:15';
+      expect(read('$tobit, $rest, SIR 23:27, SIR 33:33', stored: stored), {
         greek: 'TOB 5, TOB 9',
+        engalt: 'TOB 11, TOB 12, TOB 13, TOB 14',
         eng: 'SIR 23',
       });
       expect(read('TOB 5:22, TOB 9:6'), isEmpty);
@@ -292,6 +326,13 @@ void main() {
         greekalt: 'TOB 11',
       });
       expect(read('$own, TOB 6:19', stored: stored)[greekalt], 'TOB 6, TOB 11');
+      expect(
+        read(
+          '$own, TOB 12:21, TOB 13:17, JDT 4:15',
+          stored: const {'TOB': rso, 'MAL': org, 'JDT': org},
+        ),
+        {greekalt: 'TOB 11', engalt: 'TOB 12, TOB 13, JDT 4'},
+      );
     });
 
     test('Shi: Tobit 9, 11, 14 and Bel', () {
@@ -411,8 +452,11 @@ void main() {
 
     test('chapters of Sirach the English count fits', () {
       expect(
-        edition('SIR 30:40, JOS 9:27, SIR 23:27, SIR 43:33')[eng],
-        'SIR 23, SIR 43',
+        edition(
+          'SIR 30:40, JOS 9:27, SIR 17:32, SIR 23:27, SIR 28:26, SIR 29:28, '
+          'SIR 43:33, SIR 47:25',
+        )[eng],
+        'SIR 17, SIR 23, SIR 28, SIR 29, SIR 43, SIR 47',
       );
       // Конец KJV 41:23–24 стоит у LXX2012 в 42:1.
       expect(
@@ -424,8 +468,8 @@ void main() {
         isNot(contains('SIR 42')),
       );
       expect(
-        edition('JOS 8:29, JOS 9:33, SIR 29:28')[greek],
-        contains('SIR 29'),
+        edition('JOS 8:29, JOS 9:33, SIR 17:32, SIR 28:26, SIR 29:28')[engalt],
+        'SIR 17, SIR 28, SIR 29',
       );
     });
 

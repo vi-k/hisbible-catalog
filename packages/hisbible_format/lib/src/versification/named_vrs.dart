@@ -20,47 +20,70 @@ import 'package:hisbible_format/src/versification/book_schemes.dart';
 const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.vul, VerseScheme.rso):
       '$_vulTobit$_vulJudith$_vulWisdom$_vulSirach$_letterVulgate'
-      '$_supper$_vulPsalm',
+      '$_supper$_vulPsalm$_vestments',
   (VerseScheme.vul, VerseScheme.lxx):
-      '$_letter$_vulHotSoul$_vulLastWords$_supper$_vulStarts$_vulPsalm',
+      '$_letter$_vulHotSoul$_vulLastWords$_supper$_vulStarts$_vulPsalm'
+      '$_nineveh',
   (VerseScheme.vul, VerseScheme.org):
       '$_vulGreek$_letter$_vulHotSoul$_holyName$_supper$_vulStarts',
   (VerseScheme.vul, VerseScheme.greek):
       '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration',
   (VerseScheme.vul, VerseScheme.eng): _vulEnglish,
   (VerseScheme.greekalt, VerseScheme.rso):
-      '$_douay$_shameSynodal$_healing$_farewell$_dutchSynodal'
-      '$_watch$_fool',
+      '$_douay$_shameSynodal$_farewell$_dutchSynodal$_watch$_fool'
+      '$_leave$_sightCrampon',
   (VerseScheme.greekalt, VerseScheme.vul):
       '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon$_dutchLatin'
-      '$_lxx2012Law',
-  (VerseScheme.greekalt, VerseScheme.lxx): '$_court$_roast',
+      '$_lxx2012Law$_sightLatin$_guideHired',
+  (VerseScheme.greekalt, VerseScheme.eng): _shameKing,
+  (VerseScheme.greekalt, VerseScheme.lxx): '$_court$_roast$_nineveh$_leaveSoon',
   (VerseScheme.rso, VerseScheme.greek):
-      '$_letterSynodal$_surety$_healed$_ark$_synodalCrampon',
-  (VerseScheme.rsc, VerseScheme.rso): '$_healingHuli$_watch',
+      '$_letterSynodal$_surety$_ark$_synodalCrampon$_sightSynodal',
+  (VerseScheme.rsc, VerseScheme.rso): '$_watch$_holyNameWycliffe',
   (VerseScheme.greekalt, VerseScheme.org):
-      '$_departure$_tears$_roast$_garments',
+      '$_departure$_tears$_roast$_garments$_leaveSoon',
   (VerseScheme.greek, VerseScheme.rsc):
-      '$_embrace$_ashes$_garments$_oilGreek$_daughters',
-  (VerseScheme.vul, VerseScheme.rsc): '$_power$_vulLaw$_vulHuli',
+      '$_ashes$_garments$_oilGreek$_daughters$_holyNameCrampon',
+  (VerseScheme.vul, VerseScheme.rsc): '$_power$_vulLaw$_vulHuli$_vulWycliffe',
   (VerseScheme.org, VerseScheme.rsc): _power,
   (VerseScheme.lxx, VerseScheme.rsc): '$_power$_ashesCroatian',
   (VerseScheme.greek, VerseScheme.lxx):
-      '$_greekLxx$_suretyApart$_shameAlone$_oilGreek$_daughters',
+      '$_greekLxx$_suretyApart$_shameAlone$_oilGreek$_daughters'
+      '$_court',
   (VerseScheme.greek, VerseScheme.eng):
       '$_suretyApart$_shameEnglish$_graveShi$_farewellGreek',
   (VerseScheme.greek, VerseScheme.org):
-      '$_suretyApart$_holyName$_shameAlone$_garments$_oilGreek$_daughters',
+      '$_suretyApart$_holyName$_shameAlone$_garments$_oilGreek$_daughters'
+      '$_blessing',
   (VerseScheme.greek, VerseScheme.greekalt): _shameSecrets,
   (VerseScheme.org, VerseScheme.rso):
       '$_greekSynodal$_tearsDried$_holyNameSynodal$_synodalStarts',
   (VerseScheme.eng, VerseScheme.org): '$_weeping$_jonathan',
   (VerseScheme.eng, VerseScheme.lxx): _jonathan,
   (VerseScheme.eng, VerseScheme.rsc): _jonathanDouay,
-  (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_flame$_synodalStarts',
+  (VerseScheme.lxx, VerseScheme.rso): '$_slothful$_synodalStarts$_belSynodal',
   (VerseScheme.rsc, VerseScheme.greekalt): _lxx2012Moses,
   (VerseScheme.eng, VerseScheme.rso):
       '$_repentance$_question$_healing$_grave$_burial',
+  (VerseScheme.engalt, VerseScheme.vul): _ownVulgate,
+  (VerseScheme.engalt, VerseScheme.rso): _ownSynodal,
+  (VerseScheme.engalt, VerseScheme.org):
+      '$_ownHebrew$_ownNameApart$_ownFarewell',
+  (VerseScheme.engalt, VerseScheme.lxx): _ownSlave,
+  (VerseScheme.engalt, VerseScheme.rsc): _ownHuli,
+  (VerseScheme.engalt, VerseScheme.greek):
+      '$_ownNameAlone$_ownCrampon$_ownSight$_ownLetter$_ownFarewell',
+  (VerseScheme.engalt, VerseScheme.greekalt):
+      '$_ownDouay$_ownSight$_ownFarewell',
+  (VerseScheme.engalt, VerseScheme.engalt2):
+      '$_ownWycliffe$_ownCroatian$_ownFarewell',
+  (VerseScheme.engalt2, VerseScheme.vul): _wycliffeVulgate,
+  (VerseScheme.engalt2, VerseScheme.rso):
+      '$_wycliffeSlave$_wycliffeWatch$_croatianSynodal',
+  (VerseScheme.engalt2, VerseScheme.org): _wycliffeSlave,
+  (VerseScheme.engalt2, VerseScheme.lxx): '$_wycliffeSlave$_nineveh',
+  (VerseScheme.engalt2, VerseScheme.rsc): _wycliffeHuli,
+  (VerseScheme.engalt2, VerseScheme.greekalt): _wycliffeCrampon,
 };
 
 const _vulTobit = '''
@@ -343,6 +366,9 @@ WIS 9:18-19 = WIS 9:18-19
 
 // «Благословляю Тебя, Господи» — в греческом начало стиха 14.
 const _vulTobias = '''
+TOB 11:13 = TOB 11:11
+TOB 11:14-15 = TOB 11:12
+TOB 11:14 = TOB 11:11
 TOB 11:16 = TOB 11:14
 TOB 11:17 = TOB 11:14-15
 ''';
@@ -389,14 +415,6 @@ const _court = 'EXO 35:11-14 = EXO 35:12\n';
 // «Товия оставил дом Рагуила»: у перевода на ши это 10:13, а глава 11
 // начинается под Ниневией.
 const _departure = 'TOB 10:14 = TOB 10:14\n';
-
-// «Отец бросился ему на шею»: у перевода на хули — в стихе 14, а в 13
-// только спали бельма.
-const _embrace = '''
-TOB 11:12 = TOB 11:12-13
-TOB 11:13 = TOB 11:14
-TOB 11:14 = TOB 11:14
-''';
 
 // «Жене и другу не давай власти… и имения» у перевода на хули — два стиха,
 // и второй носит тот же номер.
@@ -453,10 +471,7 @@ LJE 1:43 = LJE 1:43
 // «И она вытерла слёзы»: у Crampon — первый стих главы 6.
 const _tears = 'TOB 6:1 = TOB 5:23\n';
 
-const _greekLxx = '''
-TOB 11:1-2 = TOB 11:1
-SIR 17:8 = SIR 17:9-10
-''';
+const _greekLxx = 'TOB 11:1-2 = TOB 11:1\n';
 
 const _greekSynodal = '''
 SIR 35:11 = SIR 35:11
@@ -494,18 +509,6 @@ const _healing = '''
 TOB 11:12-15 = TOB 11:11-14
 ''';
 
-const _healed = '''
-TOB 11:11-14 = TOB 11:12-15
-''';
-
-// Перевод на хули: «бросился ему на шею» у него — в стихе 14, со словами отца.
-const _healingHuli = '''
-TOB 11:12-13 = TOB 11:11-12
-TOB 11:14 = TOB 11:13
-TOB 11:14 = TOB 11:12
-TOB 11:15 = TOB 11:14
-''';
-
 // Царь поставил яства, Даниил велел принести пепел: в греческом Виле
 // каталога, у перевода на ши и у хорватского это два стиха, у KJV — один.
 const _ashes = '''
@@ -540,10 +543,9 @@ TOB 11:1 = TOB 10:13
 const _tearsDried = 'TOB 5:22 = TOB 5:22\nTOB 5:23 = TOB 6:1\n';
 
 // «Поручительство привело в разорение… изгнало из домов», Сир 29: у Crampon
-// — два стиха, а в греческом тексте каталога оба стоят в 29:17.
+// и хорватского — два стиха, как у него.
 const _surety = '''
-SIR 29:20 = SIR 29:17
-SIR 29:21 = SIR 29:17-18
+SIR 29:20-21 = SIR 29:17-18
 ''';
 
 // Те же стихи рядом с KJV: у него «грешник» и «неблагодарный» — два стиха,
@@ -553,19 +555,14 @@ SIR 29:16 = SIR 29:16-17
 SIR 29:17-18 = SIR 29:18
 ''';
 
-// «Не овладеет он благочестивыми»: в греческом тексте каталога стих 28:22
-// стоит внутри 28:21.
-const _flame = '''
-SIR 28:21 = SIR 28:24-25
-SIR 28:22 = SIR 28:25
-''';
-
 // Поручение и прощание, Тов 9 и 10: у Crampon и Вульгаты они поделены иначе.
 const _crampon = '''
 TOB 9:1 = TOB 9:1
 TOB 9:2 = TOB 9:3
 TOB 9:2 = TOB 9:1
 TOB 9:3 = TOB 9:3
+TOB 9:5 = TOB 9:5-6
+TOB 9:6 = TOB 9:7-8
 TOB 10:11 = TOB 10:11
 TOB 10:12 = TOB 10:13
 TOB 10:12 = TOB 10:12
@@ -760,3 +757,291 @@ const _farewellGreek = '''
 ''';
 
 const _jonathanDouay = '1SA 20:42 = 1SA 20:42-43\n';
+
+// Облачение первосвященника, Сир 50: маслина и «надевал одежду» у Вульгаты —
+// один стих.
+const _vestments = '''
+SIR 50:11 = SIR 50:11-12
+SIR 50:12 = SIR 50:12
+''';
+
+// «Не приблизились к Ниневии» и «ты знаешь, брат», Тов 11: в греческом тексте
+// каталога — один стих.
+const _nineveh = 'TOB 11:1-2 = TOB 11:1\n';
+
+// «Уйди из Ниневии», Тов 14: у Crampon и перевода на ши — стих 9, а 8 —
+// «служите Богу в истине»; «похорони меня» у всех — 10.
+const _leave = '''
+TOB 14:8 = TOB 14:9
+TOB 14:9 = TOB 14:8
+TOB 14:10 = TOB 14:10
+''';
+
+// То же рядом с изданиями, где «похорони меня» — ещё стих 9.
+const _leaveSoon = '''
+TOB 14:8 = TOB 14:9
+TOB 14:9 = TOB 14:8
+TOB 14:10 = TOB 14:9-10
+''';
+
+// Наставление Сарре и слова Едны, Тов 10: у Брентона — один стих.
+const _blessing = 'TOB 10:13 = TOB 10:12-13\n';
+
+// Уиклиф, Сир 17: «да славят имя Его» — конец стиха 8.
+const _holyNameWycliffe = '''
+SIR 17:8 = SIR 17:7-8
+SIR 17:9 = SIR 17:8
+''';
+
+const _holyNameCrampon = '''
+SIR 17:7 = SIR 17:8
+SIR 17:8 = SIR 17:8-9
+''';
+
+// И Сир 20 у него рядом с Вульгатой: евнух и неправедный суд — один стих.
+const _vulWycliffe = '''
+SIR 17:7 = SIR 17:8
+SIR 17:8 = SIR 17:8-9
+SIR 20:1 = SIR 20:2
+SIR 20:2-3 = SIR 20:3
+SIR 20:4 = SIR 20:4
+''';
+
+// «Стыдитесь», Сир 41, рядом с KJV: «отказ в даре» — ещё его стих 19.
+const _shameKing = '''
+SIR 41:18-19 = SIR 41:18
+SIR 41:19-21 = SIR 41:19
+SIR 41:21-22 = SIR 41:20
+SIR 41:22-23 = SIR 41:21
+''';
+
+// «Снялись бельма» и «увидел сына», Тов 11: у Синодального — один стих, 12,
+// у Crampon и перевода на ши — 12 и 13.
+const _sightSynodal = '''
+TOB 11:10-11 = TOB 11:11
+TOB 11:12 = TOB 11:12-13
+TOB 11:13-14 = TOB 11:14-15
+''';
+
+const _sightCrampon = '''
+TOB 11:11 = TOB 11:10-11
+TOB 11:12-13 = TOB 11:12
+TOB 11:14-15 = TOB 11:13-14
+''';
+
+// Товит 5 у Crampon: приветствие, «проводишь ли сына моего» и ответ — один
+// стих 10, а у Вульгаты — пять.
+const _guideHired = '''
+TOB 5:10 = TOB 5:11-15
+TOB 5:15 = TOB 5:14
+''';
+
+// Бельма у Вульгаты: «стал сходить бельмо» и «Товия снял его» — два стиха.
+const _sightLatin = '''
+TOB 11:11 = TOB 11:13
+TOB 11:12 = TOB 11:14-15
+TOB 11:11 = TOB 11:14
+''';
+
+// «Царь вошёл с Даниилом в храм Вила», Дан 14: у хорватского — свой стих 10,
+// у Синодального — начало стиха 11.
+const _belSynodal = '''
+DAN 14:8 = DAN 14:8-9
+DAN 14:9 = DAN 14:10
+DAN 14:9 = DAN 14:9
+DAN 14:10-11 = DAN 14:11
+DAN 14:11-12 = DAN 14:12-13
+DAN 14:13-14 = DAN 14:14
+''';
+
+// Ниже — главы схем `engalt` и `engalt2`: издания, которые делят их по-своему
+// (таблицы `tool/greek_order/*.engalt.tsv` и `*.engalt2.tsv`).
+
+const _ownVulgate = '''
+TOB 11:12 = TOB 11:13-15
+TOB 11:14-15 = TOB 11:17
+TOB 11:15 = TOB 11:19
+TOB 12:2 = TOB 12:2
+TOB 12:2 = TOB 12:4
+TOB 13:11 = TOB 13:13-15
+TOB 14:8 = TOB 14:10
+TOB 14:9 = TOB 14:11
+TOB 14:10 = TOB 14:12-13
+SIR 12:5 = SIR 12:6
+SIR 12:7 = SIR 12:7
+SIR 12:6 = SIR 12:7
+SIR 12:16-17 = SIR 12:15-16
+SIR 12:18 = SIR 12:17-19
+SIR 17:9-10 = SIR 17:8
+SIR 23:5 = SIR 23:5
+SIR 23:16 = SIR 23:21
+SIR 23:17 = SIR 23:22-24
+SIR 32:1 = SIR 32:1-2
+SIR 32:2 = SIR 32:3
+SIR 33:27 = SIR 33:27-28
+SIR 33:28 = SIR 33:28-29
+SIR 33:31-32 = SIR 33:31
+SIR 33:32 = SIR 33:32
+SIR 33:33 = SIR 33:33
+SIR 41:16 = SIR 41:19-20
+SIR 41:19 = SIR 41:23
+SIR 41:20-21 = SIR 41:24
+SIR 41:21-22 = SIR 41:25
+SIR 41:22 = SIR 41:26
+SIR 41:23-24 = SIR 41:27
+SIR 41:25 = SIR 41:28
+SIR 47:23 = SIR 47:26-28
+SIR 47:24-25 = SIR 47:29
+SIR 47:25 = SIR 47:30-31
+BAR 6:15 = BAR 6:14
+BAR 6:16 = BAR 6:15
+BAR 6:15 = BAR 6:15
+BAR 6:17 = BAR 6:15-16
+BAR 6:40-41 = BAR 6:39-40
+BAR 6:42 = BAR 6:41
+BAR 6:41 = BAR 6:41
+BAR 6:43-48 = BAR 6:42-47
+BAR 6:48 = BAR 6:46
+BAR 6:49-52 = BAR 6:48-51
+''';
+
+const _ownSynodal = '''
+TOB 11:1 = TOB 10:13
+TOB 11:11-12 = TOB 11:10
+TOB 11:12 = TOB 11:11-12
+TOB 11:13 = TOB 11:12
+TOB 11:14 = TOB 11:13
+TOB 11:14 = TOB 11:12
+TOB 11:15 = TOB 11:14
+TOB 14:9 = TOB 14:9
+TOB 14:10 = TOB 14:8
+TOB 14:10 = TOB 14:10
+SIR 23:9 = SIR 23:8-9
+SIR 23:16 = SIR 23:20
+SIR 23:17 = SIR 23:21-23
+SIR 17:9-10 = SIR 17:8
+SIR 33:20 = SIR 33:19-20
+SIR 33:31-32 = SIR 33:31-32
+SIR 33:32-33 = SIR 33:33
+SIR 41:19 = SIR 41:23
+SIR 41:20-21 = SIR 41:24
+SIR 41:21-22 = SIR 41:25
+SIR 41:22-24 = SIR 41:26
+SIR 41:24 = SIR 41:27
+SIR 41:25 = SIR 41:28
+SIR 41:26-27 = SIR 41:29
+SIR 47:23 = SIR 47:26-28
+SIR 47:24 = SIR 47:29
+SIR 47:25 = SIR 47:30-31
+BAR 6:41-52 = LJE 1:40-51
+BEL 1:8 = DAN 14:8-9
+BEL 1:9 = DAN 14:10
+BEL 1:9 = DAN 14:9
+BEL 1:10-11 = DAN 14:11
+BEL 1:11-12 = DAN 14:12-13
+BEL 1:13-14 = DAN 14:14
+''';
+
+const _ownSlave = '''
+SIR 33:31-32 = SIR 33:31-32
+SIR 33:32-33 = SIR 33:33
+''';
+
+const _ownHebrew = '''
+SIR 33:31-32 = SIR 33:31-32
+SIR 33:32-33 = SIR 33:33
+SIR 47:24-25 = SIR 47:24
+SIR 47:25 = SIR 47:25
+''';
+
+// «Да славят имя Его» и «чтобы возвещали дела Его», Сир 17: два стиха
+// греческого текста каталога у прочих — один.
+const _ownNameApart = 'SIR 17:9-10 = SIR 17:10\n';
+
+const _ownNameAlone = 'SIR 17:9-10 = SIR 17:8\n';
+
+const _ownHuli = '''
+SIR 17:8-9 = SIR 17:8
+SIR 17:10 = SIR 17:9
+SIR 33:20 = SIR 33:19-20
+SIR 33:31-32 = SIR 33:30-31
+SIR 33:32-33 = SIR 33:32
+''';
+
+const _ownCrampon = '''
+SIR 41:26-27 = SIR 42:1
+BEL 1:8 = DAN 14:7
+BEL 1:9 = DAN 14:8
+BEL 1:9 = DAN 14:7
+BEL 1:10-11 = DAN 14:9
+BEL 1:11-14 = DAN 14:10-13
+''';
+
+// Хули и ток-писин, Тов 11: желчь и бельма — один стих, «пал ему на шею»
+// и «вижу тебя» — тоже.
+const _ownSight = '''
+TOB 11:11-12 = TOB 11:11
+TOB 11:12 = TOB 11:12
+TOB 11:14 = TOB 11:13-14
+''';
+
+// «Товия отправился, благословляя Бога» — у прочих ещё стих 10:14.
+const _ownFarewell = '''
+TOB 11:1 = TOB 10:14
+TOB 11:1 = TOB 11:1
+''';
+
+const _ownLetter = '''
+BAR 6:43-44 = BAR 6:42-43
+''';
+
+const _ownDouay = '''
+TOB 14:8-9 = TOB 14:8
+TOB 14:10 = TOB 14:9-10
+SIR 33:31-32 = SIR 33:29-30
+SIR 33:32-33 = SIR 33:31
+''';
+
+const _ownWycliffe = '''
+SIR 33:31-32 = SIR 33:30
+SIR 33:32-33 = SIR 33:31
+''';
+
+const _ownCroatian = '''
+TOB 11:11-12 = TOB 11:11
+TOB 11:12 = TOB 11:12
+TOB 11:14 = TOB 11:13-14
+TOB 11:15 = TOB 11:14-15
+''';
+
+const _wycliffeVulgate = '''
+SIR 33:30 = SIR 33:31
+SIR 33:31 = SIR 33:32-33
+''';
+
+const _wycliffeSlave = '''
+SIR 33:30 = SIR 33:31-32
+SIR 33:31 = SIR 33:33
+''';
+
+const _wycliffeWatch = 'SIR 33:16 = SIR 33:15-16\n';
+
+const _wycliffeHuli = '''
+SIR 33:30 = SIR 33:30-31
+SIR 33:31 = SIR 33:32
+''';
+
+const _wycliffeCrampon = '''
+SIR 33:30 = SIR 33:29-30
+SIR 33:31 = SIR 33:31
+''';
+
+const _croatianSynodal = '''
+TOB 10:14 = TOB 10:13
+TOB 11:1 = TOB 10:13
+TOB 11:11-12 = TOB 11:10-11
+TOB 11:12-13 = TOB 11:12
+TOB 11:14 = TOB 11:13
+TOB 11:13 = TOB 11:13
+TOB 11:14-15 = TOB 11:14
+''';

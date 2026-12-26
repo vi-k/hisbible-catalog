@@ -315,11 +315,31 @@ const reached = <(String, String, String, String)>[
   // «Отец бросился ему на шею».
   ('vul', 'TOB 11:17', 'greek', 'TOB 11:14'),
   ('greek', 'TOB 11:14', 'vul', 'TOB 11:16'),
-  ('greek', 'TOB 11:13', 'rsc', 'TOB 11:14'),
+  ('greek', 'TOB 11:13', 'engalt', 'TOB 11:14'),
+  // То же место у изданий, которые делят его по-своему.
+  ('engalt', 'TOB 11:1', 'org', 'TOB 10:14'),
+  ('engalt2', 'TOB 10:14', 'rso', 'TOB 10:13'),
+  ('rso', 'TOB 10:13', 'engalt2', 'TOB 10:14'),
+  ('engalt', 'TOB 11:14', 'vul', 'TOB 11:17'),
+  ('vul', 'TOB 11:13', 'engalt', 'TOB 11:12'),
+  ('rso', 'TOB 11:12', 'engalt2', 'TOB 11:12'),
+  ('rso', 'TOB 11:12', 'engalt', 'TOB 11:12'),
+  ('greek', 'TOB 11:12', 'vul', 'TOB 11:14'),
+  ('greekalt', 'TOB 11:12', 'vul', 'TOB 11:14'),
+  // «Похорони меня», «на какой дороге», «царь вошёл в храм Вила».
+  ('rso', 'TOB 14:10', 'greekalt', 'TOB 14:10'),
+  ('rso', 'TOB 14:10', 'engalt', 'TOB 14:10'),
+  ('engalt', 'SIR 33:33', 'vul', 'SIR 33:33'),
+  ('vul', 'SIR 33:32', 'engalt', 'SIR 33:32'),
+  ('lxx', 'DAN 14:10', 'rso', 'DAN 14:11'),
+  ('rso', 'DAN 14:11', 'lxx', 'DAN 14:10'),
+  // Нидерландская Библия 1939 года: клятва, душа горячая, стыд.
+  ('rso', 'SIR 23:8', 'engalt', 'SIR 23:9'),
+  ('rso', 'SIR 23:21', 'engalt', 'SIR 23:17'),
+  ('engalt', 'SIR 41:16', 'vul', 'SIR 41:19'),
   ('vul', 'SIR 33:20', 'rsc', 'SIR 33:19'),
   ('org', 'SIR 33:20', 'rsc', 'SIR 33:19'),
   ('lxx', 'SIR 33:20', 'rsc', 'SIR 33:19'),
-  ('rsc', 'TOB 11:13', 'greek', 'TOB 11:12'),
   // Похороны Товита и наказ идти из Ниневии.
   ('vul', 'TOB 14:12', 'org', 'TOB 14:9'),
   ('org', 'TOB 14:8', 'vul', 'TOB 14:12'),
@@ -341,7 +361,7 @@ const reached = <(String, String, String, String)>[
   ('eng', 'SIR 47:24', 'vul', 'SIR 47:29'),
   ('eng', 'SIR 25:11', 'vul', 'SIR 25:14'),
   ('vul', 'SIR 3:28', 'rso', 'SIR 3:26'),
-  ('greek', 'SIR 17:8', 'lxx', 'SIR 17:9'),
+  ('greek', 'SIR 17:8', 'engalt', 'SIR 17:9'),
   ('org', 'SIR 35:12', 'rso', 'SIR 35:12'),
   // «И восхвалят святое имя Его».
   ('rso', 'SIR 17:8', 'org', 'SIR 17:10'),

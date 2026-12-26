@@ -239,7 +239,29 @@ def generate():
         *block('DAN', list(rows(HERE / 'DAN.lxx.tsv')), None),
         "''';",
         '',
+        '/// Таблица схемы `engalt`: главы, которые книга считает общим счётом',
+        '/// или почти так, а издание поставило или разделило их стихи иначе.',
+        "const String engAltVrs = '''",
+        *own_chapters('engalt'),
+        "''';",
+        '',
+        '/// Таблица схемы `engalt2`: то же для глав, у которых `engalt` занята',
+        '/// другим изданием.',
+        "const String engAlt2Vrs = '''",
+        *own_chapters('engalt2'),
+        "''';",
+        '',
     ])
+
+
+def own_chapters(scheme):
+    """Строки таблиц `<КНИГА>.<схема>.tsv` по порядку книг [BOOKS]."""
+    lines = []
+    for book in BOOKS + ['BEL']:
+        path = HERE / f'{book}.{scheme}.tsv'
+        if path.exists():
+            lines += block(book, list(rows(path)), {})
+    return lines
 
 
 def vulgate():

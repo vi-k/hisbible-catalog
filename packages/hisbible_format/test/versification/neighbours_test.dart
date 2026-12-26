@@ -595,6 +595,7 @@ void main() {
       expect(vs.toCanonical(at(verse), own), at(common), reason: verse);
     }
     expect(vs.fromCanonical(at('TOB 10:9'), own), at('TOB 10:9'));
-    expect(vs.fromCanonical(at('TOB 11:1'), own), at('TOB 11:1'));
+    // «Товия отправился» — 10:14, а в 11:1 путники уже под Ниневией.
+    expect(vs.fromCanonical(at('TOB 11:1'), own), at('TOB 10:14'));
   });
 }

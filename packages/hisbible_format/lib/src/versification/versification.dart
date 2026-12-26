@@ -26,7 +26,8 @@ enum _Side { exact, before, after }
 ///
 /// Каноническая схема — [VerseScheme.eng]. Переход идёт через еврейскую
 /// нумерацию, в которую ведут соответствия каждого файла `.vrs`; таблицы
-/// [VerseScheme.greek] и [VerseScheme.greekalt] ведут сразу в каноническую.
+/// [VerseScheme.greek], [VerseScheme.greekalt], [VerseScheme.engalt]
+/// и [VerseScheme.engalt2] ведут сразу в каноническую.
 final class Versification {
   Versification._(
     this._tables,
@@ -151,6 +152,8 @@ final class Versification {
         '$vulDanielVrs\n$_vulFixed',
     VerseScheme.greek: greekOrderVrs,
     VerseScheme.greekalt: greekAltOrderVrs,
+    VerseScheme.engalt: engAltVrs,
+    VerseScheme.engalt2: engAlt2Vrs,
   };
 
   static const Map<VerseScheme, String> _splitDirect = {
@@ -498,10 +501,8 @@ S3Y 1:38-68 = DAG 3:60-90
 
   // Таблица, которая ведёт из схемы [scheme] сразу в каноническую; `null` —
   // такой нет.
-  _VrsTable? _directOf(VerseScheme scheme) => switch (scheme) {
-    VerseScheme.greek || VerseScheme.greekalt => _tables[scheme],
-    _ => _direct[scheme],
-  };
+  _VrsTable? _directOf(VerseScheme scheme) =>
+      scheme.inFiles ? _direct[scheme] : _tables[scheme];
 
   _VrsTable get _eng => _tables[VerseScheme.eng]!;
 
@@ -699,7 +700,7 @@ S3Y 1:38-68 = DAG 3:60-90
   }
 
   // Ведёт ли таблица схемы в общий стих мимо канона: `eng` — сам канон,
-  // `greek` и `greekalt` ведут сразу в него.
+  // схемы, которых нет в файлах, ведут сразу в него.
   bool _isDirect(VerseScheme scheme) =>
       !_canonOnly && scheme.inFiles && scheme != VerseScheme.eng;
 
@@ -1017,7 +1018,7 @@ S3Y 1:38-68 = DAG 3:60-90
   };
 
   /// Совпал ли у места [place] схемы [scheme] с каноническим местом
-  /// [canonical] один только номер: главы схем `greek` и `greekalt`
+  /// [canonical] один только номер: главы схем, которых нет в файлах,
   /// записаны в таблице стих за стихом, и о месте, которого в ней нет, номер
   /// ничего не говорит. Иер 29:1 общего счёта — письмо пленникам, а 29:1
   /// греческой главы — слово о филистимлянах; письмо стоит в 36:1.
@@ -1302,7 +1303,8 @@ S3Y 1:38-68 = DAG 3:60-90
 
   /// Ставит ли схема [scheme] стихи канонической книги [book] в другом
   /// порядке: у Синодального Рим 16:25–27 — это 14:24–26, у Вульгаты Сир
-  /// 12:6–7 — это 12:7 и 12:5. О схемах греческого порядка ответ всегда — да.
+  /// 12:6–7 — это 12:7 и 12:5. О схемах, которых нет в файлах,
+  /// ответ всегда — да.
   bool shuffles(VerseScheme scheme, int book) =>
       !scheme.inFiles ||
       scheme != VerseScheme.eng &&

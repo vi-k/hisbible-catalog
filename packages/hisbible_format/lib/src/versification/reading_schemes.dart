@@ -28,6 +28,7 @@ final int _firstEsdras = BookCatalog.numberOfCode('1ES')!;
 final int _secondEsdras = BookCatalog.numberOfCode('2ES')!;
 final int _letter = BookCatalog.numberOfCode('LJE')!;
 final int _song = BookCatalog.numberOfCode('S3Y')!;
+final int _bel = BookCatalog.numberOfCode('BEL')!;
 final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 
 /// Схемы глав, с которыми модуль читают: книга → глава → схема.
@@ -52,10 +53,13 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 /// - Тов 10 — по счёту издания: Брентона, где просьба Товии отпустить его —
 ///   отдельный стих 8 (13 стихов, `eng`), — `greek`, Винокурова (14 стихов
 ///   у `eng`) — `greekalt`, 13 у `org` и `lxx` — `rso`; Тов 11 из 19 стихов
-///   у `org`, где радость в Ниневии — отдельный стих 18, — `greek`;
+///   у `org`, где радость в Ниневии — отдельный стих 18, — `engalt2`,
+///   а у Crampon — `greek`;
 /// - Дан 3 вместе с песнью: порядок Вульгаты — `vul`, Брентона — `greek`,
 ///   WEB Catholic — `greekalt`. Песнь отдельной книгой с номерами Даниила,
-///   24–90, — `lxx`, а у Септуагинты — `greek` или `greekalt`;
+///   24–90, — `lxx`, а у Септуагинты — `greek` или `greekalt`. Из 68 стихов
+///   у KJV источники стоят раньше морей, а у RV, хули и других — наоборот:
+///   `engalt`;
 /// - главы Септуагинты, где греческий порядок другой, — `greek`
 ///   и `greekalt`. Септуагинту выдают последние стихи Исх 37, 38 и 39:
 ///   21, 27 и 23, в еврейском счёте их 29, 31 и 43;
@@ -69,7 +73,8 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   стихов вместе с Исх 6 из 29: у них свои Исх 5 и 6, Неем 7 и 8, Иов 39–41,
 ///   Ос 1 и 2, Ин 1 и Рим 7;
 /// - прочие главы, где перевод считает не так, как его книга, — поимённо
-///   и по длине ([_byLength]);
+///   и по длине ([_byLength]); главы той же длины, что у других, но
+///   с другими границами стихов, — `engalt`, а где она занята, — `engalt2`;
 /// - семь од, чьи стихи посчитаны с единицы, а не номерами источника, —
 ///   `lxx`. Узнают их не по последним стихам, а по первым с текстом
 ///   [odeStarts] (ода → стих): Ода 5 — Ис 26:9–20, и стих раньше девятого
@@ -158,14 +163,15 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
     found.putIfAbsent(_tobit, () => {}).addAll(const {
       5: VerseScheme.org,
       10: VerseScheme.org,
-      11: VerseScheme.greek,
+      11: VerseScheme.engalt2,
     });
-  }
-  if (stored.of(_tobit) == VerseScheme.org && end(_tobit, 11) == 19) {
-    put(_tobit, 11, VerseScheme.greek);
   }
   _vulgateChapters(stored, end, put);
   _ownChapters(stored, end, put);
+  // После глав Crampon: его Тов 11 той же длины, а делит стихи иначе.
+  if (stored.of(_tobit) == VerseScheme.org && end(_tobit, 11) == 19) {
+    put(_tobit, 11, VerseScheme.engalt2);
+  }
   _songChapters(stored, end, put, septuagint: septuagint);
   if (_songStarts.entries.any(
     (song) => (odeStarts[song.key] ?? song.value) < song.value,
@@ -226,6 +232,16 @@ bool _hebrewDaniel(
   _ => false,
 };
 
+// Стоят ли в песни из 68 стихов моря раньше источников. KJV узнают по 3 Ездры
+// 7 из 70 стихов: у RV в ней 140. Прочие держат Послание Иеремии своей книгой,
+// а не шестой главой Варуха.
+bool _seasFirst(int? Function(int book, int chapter) end) =>
+    switch (end(_secondEsdras, 7)) {
+      70 => false,
+      140 => true,
+      _ => end(_letter, 1) == 73,
+    };
+
 // Песнь трёх отроков в Дан 3 и отдельной книгой: порядок её стихов у изданий
 // свой. [septuagint] — модуль держит греческий порядок Исхода.
 void _songChapters(
@@ -244,6 +260,12 @@ void _songChapters(
     (VerseScheme.rso, 97) when daniel == (31, 28) => VerseScheme.greekalt,
     _ => null,
   });
+  // И Вил у WEB Catholic делит стихи, как KJV, а не как Синодальный.
+  if ((stored.of(_daniel), end(_daniel, 3), end(_daniel, 14)) ==
+          (VerseScheme.rso, 97, 42) &&
+      daniel == (31, 28)) {
+    put(_daniel, 14, VerseScheme.engalt2);
+  }
   final last = end(_song, 1);
   if (last != null && last >= 90) {
     put(_song, 1, VerseScheme.lxx);
@@ -270,7 +292,17 @@ void _songChapters(
           put(_sirach, chapter, VerseScheme.rsc);
         }
       }
+      if (end(_sirach, 32) == 24) {
+        put(_sirach, 32, VerseScheme.engalt);
+      }
+      if (end(_sirach, 33) == 31) {
+        put(_sirach, 33, VerseScheme.engalt2);
+      }
     }
+  } else if (last == 68 &&
+      stored.of(_song) == VerseScheme.eng &&
+      _seasFirst(end)) {
+    put(_song, 1, VerseScheme.engalt);
   }
 }
 
@@ -318,9 +350,8 @@ const _byLength = <(String, int, int, Set<VerseScheme>, VerseScheme)>[
   ('MAL', 3, 24, {VerseScheme.eng}, VerseScheme.org),
   ('2ES', 7, 70, {VerseScheme.eng}, VerseScheme.rso),
   ('2ES', 10, 60, {VerseScheme.lxx}, VerseScheme.rso),
-  // Нидерландская Библия 1939 года: 16:29 — конец KJV 16:28.
-  ('SIR', 16, 31, {VerseScheme.org}, VerseScheme.greekalt),
-  ('SIR', 33, 33, {VerseScheme.eng}, VerseScheme.org),
+  // Семья WEB: «на какой дороге будешь искать его» — свой стих.
+  ('SIR', 33, 33, {VerseScheme.eng}, VerseScheme.engalt),
   ('SIR', 35, 26, {VerseScheme.eng}, VerseScheme.vul),
   ('SIR', 36, 28, {VerseScheme.eng}, VerseScheme.vul),
   ('SIR', 41, 24, {VerseScheme.org, VerseScheme.lxx}, VerseScheme.eng),
@@ -348,6 +379,8 @@ const _dutch = <(String, int, int, VerseScheme)>[
 
 // Главы Crampon: у него в Сирахе свои и те главы, чья длина обычная.
 const _crampon = <(String, int, int, VerseScheme)>[
+  // «Пойдём и возвратимся» — свой стих, как у Вульгаты.
+  ('HOS', 6, 11, VerseScheme.vul),
   // Глава той же длины, что у KJV, а стихи 14 и 15 — один.
   ('MAT', 17, 27, VerseScheme.vul),
   ('DAN', 14, 42, VerseScheme.greekalt),
@@ -356,6 +389,10 @@ const _crampon = <(String, int, int, VerseScheme)>[
   ('TOB', 8, 21, VerseScheme.eng),
   // Счёт Синайского списка, как и у перевода на ши.
   ('TOB', 9, 6, VerseScheme.greekalt),
+  ('TOB', 11, 19, VerseScheme.greek),
+  // И Товит 12 и 13 по нему же, как у хули.
+  ('TOB', 12, 22, VerseScheme.engalt),
+  ('TOB', 13, 17, VerseScheme.engalt),
   ('TOB', 14, 15, VerseScheme.greekalt),
   ('1MA', 12, 54, VerseScheme.vul),
   ('2MA', 12, 46, VerseScheme.vul),
@@ -451,25 +488,51 @@ void _ownChapters(
     if (end(_sirach, 23) == 27) {
       put(_sirach, 23, VerseScheme.eng);
     }
+    // Вил той же длины, что у KJV, а стихи делит, как хорватский.
+    if (end(_bel, 1) == 42) {
+      put(_bel, 1, VerseScheme.engalt);
+    }
     surety();
-    // У хули свои ещё две главы: «отец бросился ему на шею» — в Тов 11:14,
-    // а Сир 33 делит KJV 19 и 31 и держит в одном стихе 22 и 23.
-    if (end(_tobit, 11) == 18 && end(_sirach, 33) == 32) {
-      put(_tobit, 11, VerseScheme.rsc);
+    // Товит 11–14 — по Синайскому списку.
+    for (var chapter = 11; chapter <= 14; chapter++) {
+      put(_tobit, chapter, VerseScheme.engalt);
+    }
+    // Сир 33 у хули делит KJV 19 и 31 и держит в одном стихе 22 и 23.
+    if (end(_sirach, 33) == 32) {
       put(_sirach, 33, VerseScheme.rsc);
     }
+  }
+  // Нидерландская Библия 1939 года. 16:29 — конец KJV 16:28, а стихов 22:7–8
+  // в ней нет, и под номерами 9–10 — KJV 7–8, как у Брентона.
+  if (stored.of(_sirach) == VerseScheme.org &&
+      (end(_sirach, 16), end(_sirach, 22)) == (31, 27)) {
+    put(_sirach, 16, VerseScheme.greekalt);
+    put(_sirach, 22, VerseScheme.greekalt);
+    for (final (chapter, last) in const [
+      (12, 18),
+      (23, 27),
+      (41, 27),
+      (47, 25),
+    ]) {
+      if (end(_sirach, chapter) == last) {
+        put(_sirach, chapter, VerseScheme.engalt);
+      }
+    }
+    if (stored.of(_baruch) == VerseScheme.eng && end(_baruch, 6) == 73) {
+      put(_baruch, 6, VerseScheme.engalt);
+    }
+    surety();
+  }
+  // Семья WEB: KJV 17:9–10 у неё — один стих, 17:10, как в греческом.
+  if (stored.of(_sirach) == VerseScheme.eng &&
+      (end(_sirach, 17), end(_sirach, 33)) == (32, 33)) {
+    put(_sirach, 17, VerseScheme.org);
   }
   for (final (code, chapter, last, from, scheme) in _byLength) {
     final book = BookCatalog.numberOfCode(code)!;
     if (end(book, chapter) == last && from.contains(stored.of(book))) {
       put(book, chapter, scheme);
     }
-  }
-  // Нидерландская Библия 1939 года: стихов 22:7–8 в ней нет, а под номерами
-  // 9–10 — KJV 7–8, как у Брентона.
-  if (stored.of(_sirach) == VerseScheme.org &&
-      (end(_sirach, 16), end(_sirach, 22)) == (31, 27)) {
-    put(_sirach, 22, VerseScheme.greekalt);
   }
   // Глава 21 по счёту KJV — и конец главы 20 тоже: «и встал Давид» в ней.
   if (stored.of(_firstSamuel) == VerseScheme.org &&
@@ -496,6 +559,16 @@ void _ownChapters(
     }
     if (end(_tobit, 8) == 21) {
       put(_tobit, 8, VerseScheme.greek);
+    }
+    // Товит 12 и 13 — как у хули и Crampon.
+    for (final (chapter, last) in const [(12, 21), (13, 17)]) {
+      if (end(_tobit, chapter) == last) {
+        put(_tobit, chapter, VerseScheme.engalt);
+      }
+    }
+    // «Занять горные проходы» — ещё в Иудифь 4:6.
+    if (stored.of(_judith) == VerseScheme.org && end(_judith, 4) == 15) {
+      put(_judith, 4, VerseScheme.engalt);
     }
     // Главы 9 и 14 — по Синайскому списку, как у Crampon.
     for (final (chapter, last) in const [(9, 6), (14, 15)]) {
@@ -628,9 +701,9 @@ void _editionChapters(
         'TOB': [4, 13],
       },
     });
-    // Два стиха, которые греческий счёт здесь ждёт порознь, у них — один.
+    // Стихи этих глав Сираха у них делятся, как у KJV.
     all(VerseScheme.eng, {
-      'SIR': [23, 43],
+      'SIR': [17, 23, 28, 29, 43, 47],
     });
     // Сир 22:7–8 KJV — его 9–10, а стихов 7 и 8 у него нет.
     all(VerseScheme.greekalt, {
@@ -661,9 +734,11 @@ void _editionChapters(
       put(_proverbs, 24, VerseScheme.greekalt);
       put(_proverbs, 29, VerseScheme.greekalt);
     }
-    // 29:16 вмещает два стиха KJV, а стиха 18 нет, как у Crampon.
-    if (end(_sirach, 29) == 28) {
-      put(_sirach, 29, greek);
+    // «Да славят имя Его» — 17:9, а не 17:10; стихов 28:22 и 29:18 нет.
+    for (final (chapter, last) in const [(17, 32), (28, 26), (29, 28)]) {
+      if (end(_sirach, chapter) == last) {
+        put(_sirach, chapter, VerseScheme.engalt);
+      }
     }
   } else if ((end(_exodus, 36), end(_joshua, 24)) case (38, 34)) {
     // Винокуров.
