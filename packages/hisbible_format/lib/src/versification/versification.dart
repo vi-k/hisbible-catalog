@@ -130,7 +130,7 @@ final class Versification {
     VerseScheme.org: _orgFixed,
     VerseScheme.rso: '$numbers26Vrs\n$_rsoFixed\n$rsoDanielVrs\n$rsoDeuteroVrs',
     VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
-    VerseScheme.lxx: '$lxxDanielVrs\n$lxxSongVrs\n$lxxVrs',
+    VerseScheme.lxx: '$lxxDanielVrs\n$lxxSongVrs\n$lxxJeremiahVrs\n$lxxVrs',
     VerseScheme.vul: '$numbers26Vrs\n$vulMatthew17Vrs\n$vulEzraVrs\n$_vulFixed',
     VerseScheme.greek: greekOrderVrs,
     VerseScheme.greekalt: greekAltOrderVrs,

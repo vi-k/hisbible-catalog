@@ -96,6 +96,20 @@ void main() {
     expect(count, placesByText.values.fold(0, (n, m) => n + m.length));
   });
 
+  test('Jeremiah 25:13 opens the verse of the Septuagint with its text', () {
+    // Вторая половина стиха у неё — 32:13, и у Брентона он пуст.
+    final ref = r('JER', 25, 13);
+    for (final scheme in const [
+      VerseScheme.eng,
+      VerseScheme.org,
+      VerseScheme.rso,
+      VerseScheme.vul,
+    ]) {
+      expect(open(ref, scheme, VerseScheme.lxx), ref);
+      expect(open(r('JER', 32, 13), VerseScheme.lxx, scheme), ref);
+    }
+  });
+
   test('a passage around a named place keeps its order', () {
     // Иер 25:13 Септуагинты — конец слов о Вавилоне и у Брентона.
     for (final verse in const [12, 13]) {
