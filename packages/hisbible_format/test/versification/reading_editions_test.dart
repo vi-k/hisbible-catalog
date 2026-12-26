@@ -373,6 +373,13 @@ void main() {
         sorted(edition('SIR 30:40, JOS 9:27, PRO 30:33')[greek]!),
         sorted(all),
       );
+      // Сир 23:16 и 43:17 он не делит, как и KJV, хотя длина глав обычная.
+      expect(
+        edition('SIR 23:27, SIR 30:40, SIR 43:33, JOS 9:27')[eng],
+        'SIR 23, SIR 43',
+      );
+      expect(edition('SIR 23:28, SIR 30:40, SIR 43:34')[eng], isNull);
+      expect(edition('SIR 23:27, SIR 43:33, JOS 8:29, JOS 9:33')[eng], isNull);
     });
 
     test('the Greek one of the catalog', () {

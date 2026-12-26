@@ -192,9 +192,9 @@ const Set<({(String, int, int) eng, (String, int, int) rso})> apartVerses = {
 /// у OpenVertaling, néo-Crampon, Библии 1939 года, Синодального, Дуэ-Реймса
 /// и Брентона.
 ///
-/// Строка одна на все издания этих схем. Где два издания одной схемы делят
-/// стихи по-разному, она держит прежнее место: Сир 23:21 и 43:19 OpenVertaling
-/// верны у Брентона, а у Библии 1939 года открываются стихом раньше.
+/// Строка одна на все издания этих схем: издание, которое делит главу иначе,
+/// должно получить для неё свою схему (`readingChapterSchemes`), а не строку
+/// здесь.
 const Map<
   (VerseScheme, VerseScheme),
   Map<(String, int, int), (String, int, int)>
@@ -343,6 +343,8 @@ placesByText = {
   },
   (VerseScheme.rso, VerseScheme.eng): {
     ('1ES', 4, 14): ('1ES', 4, 14),
+    ('SIR', 23, 23): ('SIR', 23, 17),
+    ('SIR', 43, 20): ('SIR', 43, 18),
     ('TOB', 8, 10): ('TOB', 8, 10),
   },
   (VerseScheme.rso, VerseScheme.vul): {('SIR', 36, 2): ('SIR', 36, 2)},
@@ -350,6 +352,7 @@ placesByText = {
   (VerseScheme.lxx, VerseScheme.dutch): {
     ('SIR', 17, 9): ('SIR', 17, 8),
     ('SIR', 41, 20): ('SIR', 41, 24),
+    ('SIR', 43, 18): ('SIR', 43, 19),
     ('TOB', 6, 19): ('TOB', 6, 23),
   },
   (VerseScheme.eng, VerseScheme.dutch): {
@@ -359,6 +362,7 @@ placesByText = {
   (VerseScheme.org, VerseScheme.dutch): {
     ('SIR', 3, 22): ('SIR', 3, 24),
     ('SIR', 38, 28): ('SIR', 38, 31),
+    ('SIR', 43, 18): ('SIR', 43, 19),
   },
   (VerseScheme.greekalt, VerseScheme.dutch): {
     ('SIR', 41, 14): ('SIR', 41, 18),
@@ -367,11 +371,8 @@ placesByText = {
   },
   (VerseScheme.dutch, VerseScheme.lxx): {
     ('SIR', 17, 8): ('SIR', 17, 9),
+    ('SIR', 23, 20): ('SIR', 23, 17),
     ('TOB', 6, 22): ('TOB', 6, 18),
-  },
-  (VerseScheme.dutch, VerseScheme.org): {
-    ('SIR', 23, 21): ('SIR', 23, 16),
-    ('SIR', 43, 19): ('SIR', 43, 17),
   },
   (VerseScheme.greek, VerseScheme.eng): {('SIR', 10, 20): ('SIR', 10, 20)},
   (VerseScheme.lxx, VerseScheme.greek): {
@@ -396,4 +397,29 @@ placesByText = {
     ('JDT', 4, 14): ('JDT', 4, 13),
   },
   (VerseScheme.greek, VerseScheme.greekalt): {('SIR', 36, 16): ('SIR', 36, 13)},
+  (VerseScheme.dutch, VerseScheme.org): {('SIR', 23, 20): ('SIR', 23, 17)},
+  (VerseScheme.org, VerseScheme.vul): {
+    ('SIR', 23, 17): ('SIR', 23, 22),
+    ('SIR', 43, 18): ('SIR', 43, 19),
+  },
+  (VerseScheme.vul, VerseScheme.org): {
+    ('SIR', 23, 22): ('SIR', 23, 17),
+    ('SIR', 23, 23): ('SIR', 23, 17),
+    ('SIR', 43, 18): ('SIR', 43, 17),
+    ('SIR', 43, 19): ('SIR', 43, 18),
+  },
+  (VerseScheme.eng, VerseScheme.rso): {
+    ('SIR', 23, 17): ('SIR', 23, 23),
+    ('SIR', 43, 18): ('SIR', 43, 20),
+  },
+  (VerseScheme.lxx, VerseScheme.vul): {
+    ('SIR', 23, 17): ('SIR', 23, 22),
+    ('SIR', 43, 18): ('SIR', 43, 19),
+  },
+  (VerseScheme.vul, VerseScheme.lxx): {
+    ('SIR', 23, 22): ('SIR', 23, 17),
+    ('SIR', 23, 23): ('SIR', 23, 17),
+    ('SIR', 43, 18): ('SIR', 43, 17),
+    ('SIR', 43, 19): ('SIR', 43, 18),
+  },
 };

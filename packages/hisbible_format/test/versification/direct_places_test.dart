@@ -192,15 +192,15 @@ rso eng 1ES 4:14=4:14
 rso eng TOB 8:10=8:10
 rso vul SIR 36:2=36:2
 vul rso SIR 36:2=36:2
-lxx dutch SIR 17:9=17:8, 41:20=41:24
+lxx dutch SIR 17:9=17:8, 41:20=41:24, 43:18=43:19
 lxx dutch TOB 6:19=6:23
 eng dutch SIR 3:22=3:24, 38:28=38:31
-org dutch SIR 3:22=3:24, 38:28=38:31
+org dutch SIR 3:22=3:24, 38:28=38:31, 43:18=43:19
 greekalt dutch SIR 41:14=41:18, 41:20=41:24
 greekalt dutch TOB 6:19=6:23
-dutch lxx SIR 17:8=17:9
+dutch lxx SIR 17:8=17:9, 23:20=23:17
 dutch lxx TOB 6:22=6:18
-dutch org SIR 23:21=23:16, 43:19=43:17
+dutch org SIR 23:20=23:17
 greek eng SIR 10:20=10:20
 lxx greek SIR 10:20=10:20, 17:9=17:8, 20:21=20:20, 29:17=29:17
 eng greek SIR 10:20=10:20
@@ -213,4 +213,10 @@ vul greekalt DAN 14:42=14:42
 vul greekalt JDT 4:11=4:10, 4:12=4:11, 4:13=4:12, 4:14=4:13
 greek dutch SIR 36:16=36:13
 greek greekalt SIR 36:16=36:13
+rso eng SIR 23:23=23:17, 43:20=43:18
+eng rso SIR 23:17=23:23, 43:18=43:20
+org vul SIR 23:17=23:22, 43:18=43:19
+vul org SIR 23:22=23:17, 23:23=23:17, 43:18=43:17, 43:19=43:18
+lxx vul SIR 23:17=23:22, 43:18=43:19
+vul lxx SIR 23:22=23:17, 23:23=23:17, 43:18=43:17, 43:19=43:18
 ''';
