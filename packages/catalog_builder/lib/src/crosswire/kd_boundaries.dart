@@ -5,7 +5,9 @@ import 'package:catalog_builder/src/crosswire/articles.dart';
 /// тексту (HisBible #95).
 ///
 /// Введение и толкование стиха 1 в одном абзаце не режутся, поэтому таких
-/// глав здесь нет. Запись Иез 40:1 — обзор глав 40–48 и введение к ним,
+/// глав здесь нет. За записью, которая вся — введение, названа и следующая,
+/// с толкованием стиха 1: сменится она — сборка остановится, а не оставит
+/// стих без толкования. Запись Иез 40:1 — обзор глав 40–48 и введение к ним,
 /// толкование стиха — в следующей записи.
 const kdBoundaries = <ArticleBoundary>[
   ArticleBoundary.cut(
@@ -217,10 +219,23 @@ const kdBoundaries = <ArticleBoundary>[
     to: (1, 3),
   ),
   ArticleBoundary.article('Ps.96.1', 'bc12df54dcd5ee58'),
+  ArticleBoundary.comment('Ps.96.2', '1194e8f613e1c838', to: (1, 3)),
   ArticleBoundary.article('Ps.110.1', '4baf8235f4eaa138'),
-  ArticleBoundary.comment('Ps.117.2', '45016d0feaf6188a', to: (1, 2)),
+  ArticleBoundary.comment('Ps.110.2', 'a0a30a54ac5b4e7b', to: (1, 2)),
+  ArticleBoundary.cut(
+    'Ps.117.2',
+    '45016d0feaf6188a',
+    from: 'Even this shortest Psalm has its',
+    to: (1, 2),
+  ),
   ArticleBoundary.article('Ps.129.1', 'ece9f03491eecbb9'),
-  ArticleBoundary.comment('Ps.131.2', '2f09f8d932ffec8a', to: (1, 3)),
+  ArticleBoundary.comment('Ps.129.2', 'c514cc5020b43d2c', to: (1, 2)),
+  ArticleBoundary.cut(
+    'Ps.131.2',
+    '2f09f8d932ffec8a',
+    from: 'With לבּי לא־גבהּ the poet repudiates',
+    to: (1, 3),
+  ),
   ArticleBoundary.cut(
     'Jer.5.1',
     '5acadebbe1749cb2',

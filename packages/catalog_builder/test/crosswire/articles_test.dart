@@ -557,5 +557,20 @@ void main() {
         }
       }
     });
+
+    test('after an introduction of KD the comment on verse 1 is read too', () {
+      for (final (i, b) in kdBoundaries.indexed) {
+        if (b.to == null) {
+          final start = parseOsisRef(b.verse)!.start;
+          final next = kdBoundaries[i + 1];
+          final after = parseOsisRef(next.verse)!.start;
+          expect(
+            (after.book, after.chapter, after.verse, next.to?.$1),
+            (start.book, start.chapter, 2, 1),
+            reason: b.verse,
+          );
+        }
+      }
+    });
   });
 }
