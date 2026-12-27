@@ -60,6 +60,12 @@
     "turytc": "YTC"
   },
   "exclude": [],
+  "books": {
+    "grclxx": {
+      "2ES": "EZR",
+      "2MA": "4MA"
+    }
+  },
   "schemes": {
     "ces1613": {
       "HAG": "vul"
