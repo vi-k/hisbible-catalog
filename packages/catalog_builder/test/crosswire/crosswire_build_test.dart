@@ -169,6 +169,7 @@ void main() {
       'KD',
       path,
       now: now,
+      boundaries: const [],
     );
 
     expect(
@@ -264,6 +265,7 @@ void main() {
       StringBuffer? out,
       StringBuffer? err,
       DateTime? at,
+      List<ArticleBoundary>? boundaries,
     }) => runCrossWire(
       module,
       path,
@@ -271,6 +273,7 @@ void main() {
       acceptNewSource: accept,
       lockPath: lockPath,
       now: at ?? now,
+      boundaries: boundaries,
       out: out ?? StringBuffer(),
       err: err ?? StringBuffer(),
     );
@@ -338,7 +341,7 @@ void main() {
         (ZComFixture()..put('Gen', 1, 2, 'Text')).files(entrySize: 12),
         modDrv: 'zCom4',
       );
-      expect(await run(kd, module: 'KD'), 0);
+      expect(await run(kd, module: 'KD', boundaries: const []), 0);
 
       expect(await run(zip, at: DateTime.utc(2027)), 0);
 
@@ -350,6 +353,20 @@ void main() {
         (lock['KD']! as Map)['sha256'],
         crypto.sha256.convert(kd).toString(),
       );
+    });
+
+    test('KD whose records are not those read is refused', () async {
+      final kd = crosswireZip(
+        'KD',
+        (ZComFixture()..put('Gen', 38, 1, 'Text')).files(entrySize: 12),
+        modDrv: 'zCom4',
+      );
+      final err = StringBuffer();
+
+      expect(await run(kd, module: 'KD', err: err), 1);
+      expect(err.toString(), contains('the record at Gen.38.1 changed'));
+      expect(File(path).existsSync(), isFalse);
+      expect(File(lockPath).existsSync(), isFalse);
     });
 
     test('an unknown module or a broken archive is an error', () async {

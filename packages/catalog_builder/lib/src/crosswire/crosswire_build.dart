@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:catalog_builder/src/build/module_build.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
 import 'package:catalog_builder/src/crosswire/articles.dart';
+import 'package:catalog_builder/src/crosswire/kd_boundaries.dart';
 import 'package:catalog_builder/src/crosswire/osis_html.dart';
 import 'package:catalog_builder/src/crosswire/zcom.dart';
 import 'package:catalog_builder/src/text_helpers.dart';
@@ -24,6 +25,11 @@ const crosswireLockPath = 'sources/crosswire.lock.json';
 const Map<String, ArticleMarker> crosswireModules = {
   'Clarke': ArticleMarker.verseLabel,
   'KD': ArticleMarker.verseReference,
+};
+
+/// Границы введений, прочитанные по тексту модуля ([ArticleBoundary]).
+const Map<String, List<ArticleBoundary>> crosswireBoundaries = {
+  'KD': kdBoundaries,
 };
 
 /// Адрес архива модуля CrossWire [module].
@@ -81,6 +87,7 @@ final class CrossWireOutcome {
     required this.whole,
     required this.shifted,
     required this.widened,
+    required this.placed,
     required this.empty,
     required this.links,
     required this.unresolved,
@@ -121,6 +128,9 @@ final class CrossWireOutcome {
   /// Толкований, чьё место расширено до их ведущей ссылки.
   final int widened;
 
+  /// Записей, поделённых и поставленных по прочитанным границам.
+  final int placed;
+
   /// Частей без текста: не записаны.
   final int empty;
 
@@ -141,7 +151,9 @@ final class CrossWireOutcome {
 /// Модуль — zCom или zCom4 с разметкой OSIS, версификацией KJV и лицензией
 /// `Public Domain`; иное — [FormatException], файл при этом не трогается.
 /// В `meta` — версия [version] (нет — `SwordVersionDate`) и дата [now];
-/// с [catalogId] — ещё каталог `hisbible` и этот id в нём.
+/// с [catalogId] — ещё каталог `hisbible` и этот id в нём. Введения
+/// отделяются и по [boundaries] (нет — границы модуля
+/// из [crosswireBoundaries]); не подошла хоть одна — [FormatException].
 CrossWireOutcome buildCrossWire(
   List<int> zip,
   String module,
@@ -149,6 +161,7 @@ CrossWireOutcome buildCrossWire(
   required DateTime now,
   String? version,
   String? catalogId,
+  List<ArticleBoundary>? boundaries,
 }) {
   final marker = crosswireModules[module];
   if (marker == null) {
@@ -202,9 +215,10 @@ CrossWireOutcome buildCrossWire(
         file.name.substring(dataPath.length): file.content,
   };
   final records = readZCom(files, indexEntrySize: entrySize);
-  final (:parts, :split, :whole, :shifted, :widened) = splitArticles(
+  final (:parts, :split, :whole, :shifted, :widened, :placed) = splitArticles(
     records,
     marker,
+    boundaries: boundaries ?? crosswireBoundaries[module] ?? const [],
   );
 
   final meta = ModuleMeta(
@@ -288,6 +302,7 @@ CrossWireOutcome buildCrossWire(
     whole: whole,
     shifted: shifted,
     widened: widened,
+    placed: placed,
     empty: empty,
     links: links,
     unresolved: unresolved,
@@ -302,13 +317,14 @@ CrossWireOutcome buildCrossWire(
 /// модуля пишет его запись в [lockPath]: адрес, sha256, версию и дату
 /// получения. Архив с другой sha256 — отказ (код 1), запись и модуль
 /// остаются как были; новый архив принимает [acceptNewSource]. Записи
-/// других модулей не меняются.
+/// других модулей не меняются. О [boundaries] — [buildCrossWire].
 Future<int> runCrossWire(
   String module,
   String outPath, {
   required HeaderFetcher fetcher,
   required bool acceptNewSource,
   String lockPath = crosswireLockPath,
+  List<ArticleBoundary>? boundaries,
   DateTime? now,
   StringSink? out,
   StringSink? err,
@@ -342,7 +358,13 @@ Future<int> runCrossWire(
 
       return 1;
     }
-    final outcome = buildCrossWire(file.bytes, module, outPath, now: time);
+    final outcome = buildCrossWire(
+      file.bytes,
+      module,
+      outPath,
+      now: time,
+      boundaries: boundaries,
+    );
     final size = File(outPath).lengthSync();
     lock[module] = CrossWireSource(
       url: url.toString(),
@@ -371,7 +393,8 @@ Future<int> runCrossWire(
       ..writeln(
         'verse 1 split ${outcome.split}, whole articles ${outcome.whole}, '
         'shifted to verse 1 ${outcome.shifted}, '
-        'widened to the leading reference ${outcome.widened}',
+        'widened to the leading reference ${outcome.widened}, '
+        'placed by hand ${outcome.placed}',
       )
       ..writeln(
         'links ${outcome.links}, unresolved ${outcome.unresolved}, '

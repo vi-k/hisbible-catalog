@@ -2,6 +2,7 @@
 // ignore_for_file: missing_whitespace_between_adjacent_strings
 
 import 'package:catalog_builder/catalog_builder.dart';
+import 'package:hisbible_format/hisbible_format.dart';
 import 'package:test/test.dart';
 
 ZComRecord rec(int chapter, int verse, String text, {int? verseEnd}) =>
@@ -374,5 +375,187 @@ void main() {
     // толкованием, а не статьёй целиком.
     expect(rows(split).single.$1, comment);
     expect(split.split, 0);
+  });
+
+  group('boundaries read by hand', () {
+    const intro =
+        '<title type="x-s">Judah</title> <div sID="a" type="x-p"/>A sketch'
+        '<note>Not of <hi type="italic">Joseph</hi>.</note>. '
+        '<div eID="a" type="x-p"/> ';
+    const verse =
+        '<div sID="b" type="x-p"/><hi type="bold">About</hi> this time'
+        '<note>After the sale.</note>, Judah went. <div eID="b" type="x-p"/>';
+    final whole = rec(38, 1, '$intro$verse');
+    final digest = recordDigest(whole.text);
+
+    test('cut: the notes go with their text, the place is as given', () {
+      final split = splitArticles(
+        [whole, rec(38, 3, 'Next.')],
+        ArticleMarker.verseReference,
+        boundaries: [
+          ArticleBoundary.cut(
+            'Gen.38.1',
+            digest,
+            from: 'About this time',
+            to: (1, 2),
+          ),
+        ],
+      );
+
+      expect(rows(split), [
+        (
+          chapterArticle,
+          38,
+          0,
+          null,
+          '<h4>Judah</h4><p>A sketch<sup>1</sup>.</p>'
+              '<p><sup>1</sup> Not of <i>Joseph</i>.</p>',
+        ),
+        (
+          comment,
+          38,
+          1,
+          2,
+          '<p><b>About</b> this time<sup>1</sup>, Judah went.</p>'
+              '<p><sup>1</sup> After the sale.</p>',
+        ),
+        (comment, 38, 3, null, '<p>Next.</p>'),
+      ]);
+      expect((split.placed, split.split, split.whole), (1, 0, 0));
+    });
+
+    test('a whole article and a comment moved to verse 1', () {
+      final next = rec(
+        38,
+        2,
+        '<reference osisRef="Gen.38.1-Gen.38.9">Gen 38:1-9</reference>'
+        '<div type="x-p" sID="a"/> Comment.',
+      );
+      final split = splitArticles(
+        [whole, next],
+        ArticleMarker.verseReference,
+        boundaries: [
+          ArticleBoundary.article('Gen.38.1', digest),
+          ArticleBoundary.comment(
+            'Gen.38.2',
+            recordDigest(next.text),
+            to: (1, 2),
+          ),
+        ],
+      );
+
+      // Место из границы, а не из ведущей ссылки.
+      expect(rows(split).map((r) => (r.$1, r.$2, r.$3, r.$4)), [
+        (chapterArticle, 38, 0, null),
+        (comment, 38, 1, 2),
+      ]);
+      expect((split.placed, split.widened), (2, 0));
+    });
+
+    test('in chapter 1 the introduction is a book article', () {
+      final first = rec(1, 1, whole.text);
+      final split = splitArticles(
+        [first],
+        ArticleMarker.verseReference,
+        boundaries: [
+          ArticleBoundary.cut('Gen.1.1', digest, from: 'About', to: (1, 1)),
+        ],
+      );
+
+      expect(rows(split).map((r) => (r.$1, r.$2, r.$3, r.$4)), [
+        (bookArticle, 0, 0, null),
+        (comment, 1, 1, null),
+      ]);
+    });
+
+    void refused(List<ZComRecord> records, ArticleBoundary at, String why) {
+      expect(
+        () => splitArticles(
+          records,
+          ArticleMarker.verseReference,
+          boundaries: [at],
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains(why),
+          ),
+        ),
+      );
+    }
+
+    test('a changed, missing or unclear record stops the build', () {
+      final cut = ArticleBoundary.cut(
+        'Gen.38.1',
+        digest,
+        from: 'About',
+        to: (1, 1),
+      );
+      refused(
+        [rec(38, 1, whole.text.replaceFirst('went', 'goes'))],
+        cut,
+        'the record at Gen.38.1 changed',
+      );
+      refused([rec(38, 2, whole.text)], cut, 'no record at Gen.38.1');
+      refused(
+        [whole],
+        ArticleBoundary.cut('Gen.38.1', digest, from: 'After', to: (1, 1)),
+        '0 paragraphs',
+      );
+      // Два абзаца с тем же началом.
+      final twice = '${whole.text} $verse';
+      refused(
+        [rec(38, 1, twice)],
+        ArticleBoundary.cut(
+          'Gen.38.1',
+          recordDigest(twice),
+          from: 'About',
+          to: (1, 1),
+        ),
+        '2 paragraphs',
+      );
+    });
+
+    test('a cut that changes the words is refused', () {
+      // Граница внутри сноски: её хвост стал бы текстом.
+      const text =
+          '<title>T</title> <div sID="a" type="x-p"/>One<note>two '
+          '<div sID="b" type="x-p"/>three <hi type="bold">Verse';
+      expect(
+        () => splitArticles(
+          [rec(38, 1, '$text</hi></note>.')],
+          ArticleMarker.verseReference,
+          boundaries: [
+            ArticleBoundary.cut(
+              'Gen.38.1',
+              recordDigest('$text</hi></note>.'),
+              from: 'three',
+              to: (1, 1),
+            ),
+          ],
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('the boundaries of KD: one per record, verses in order', () {
+      expect(
+        kdBoundaries.map((b) => b.verse).toSet(),
+        hasLength(kdBoundaries.length),
+      );
+      for (final b in kdBoundaries) {
+        final start = parseOsisRef(b.verse)!.start;
+        final last = Versification.standard.lastVerses(
+          VerseScheme.eng,
+          start.book,
+        )[start.chapter]!;
+        expect(b.digest, matches(r'^[0-9a-f]{16}$'), reason: b.verse);
+        if (b.to case (final from, final to)) {
+          expect(from, 1, reason: b.verse);
+          expect(to, inInclusiveRange(1, last), reason: b.verse);
+        }
+      }
+    });
   });
 }

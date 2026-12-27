@@ -98,8 +98,10 @@ final class CommentaryOutcome {
 /// Собирает модуль толкования из архива [zip] в [outPath].
 ///
 /// Архив — `commentary.json` со сведениями о модуле и `<КОД>.jsonl` на книгу:
-/// в строке статья `{"c": глава, "v": стих, "e": конец, "h": HTML}`; глава 0 —
-/// статья к книге, стих 0 — к главе, `e` есть только у промежутка.
+/// в строке статья `{"c": глава, "v": стих, "ec": глава конца, "e": конец,
+/// "h": HTML}`; глава 0 — статья к книге, стих 0 — к главе, `e` есть только
+/// у промежутка, `ec` — только у промежутка, который кончается в другой
+/// главе.
 ///
 /// Архив принимается целиком или никак. Место каждой статьи и каждая ссылка
 /// `ref:` обязаны существовать в нумерации архива, тег — быть
@@ -144,9 +146,14 @@ CommentaryOutcome buildCommentary(
     if (own.length != count) {
       problems.add('$code: ${own.length} articles, $count declared');
     }
-    final places = <(int, int, int)>{};
+    final places = <(int, int, int, int)>{};
     for (final article in own) {
-      if (!places.add((article.chapter, article.verse, article.end ?? 0))) {
+      if (!places.add((
+        article.chapter,
+        article.verse,
+        article.endChapter ?? article.chapter,
+        article.end ?? 0,
+      ))) {
         problems.add('${article.place}: a second article');
       }
       check.article(article);
@@ -182,7 +189,9 @@ CommentaryOutcome buildCommentary(
         article.chapter,
         article.verse,
         article.html,
-        chapterEnd: article.end == null ? null : article.chapter,
+        chapterEnd: article.end == null
+            ? null
+            : article.endChapter ?? article.chapter,
         verseEnd: article.end,
       );
     }
@@ -435,6 +444,7 @@ final class _Article {
     this.code,
     this.chapter,
     this.verse,
+    this.endChapter,
     this.end,
     this.html,
   );
@@ -443,10 +453,16 @@ final class _Article {
   final String code;
   final int chapter;
   final int verse;
+  // Глава конца, если она другая.
+  final int? endChapter;
   final int? end;
   final String html;
 
-  String get place => '$code $chapter:$verse${end == null ? '' : '-$end'}';
+  String get place {
+    final to = [?endChapter, ?end].join(':');
+
+    return '$code $chapter:$verse${to.isEmpty ? '' : '-$to'}';
+  }
 }
 
 List<_Article> _readBook(
@@ -469,9 +485,17 @@ List<_Article> _readBook(
           'v': final int verse,
           'h': final String html,
         }
-        when row['e'] is int?) {
+        when row['ec'] is int? && row['e'] is int?) {
       articles.add(
-        _Article(book, code, chapter, verse, row['e'] as int?, html),
+        _Article(
+          book,
+          code,
+          chapter,
+          verse,
+          row['ec'] as int?,
+          row['e'] as int?,
+          html,
+        ),
       );
     } else {
       problems.add('$code.jsonl:${i + 1}: not an article');
@@ -502,13 +526,24 @@ final class _Checker {
       0;
 
   void article(_Article article) {
-    final _Article(:book, :chapter, :verse, :end, :place, :html) = article;
+    final _Article(:book, :chapter, :verse, :endChapter, :end, :place, :html) =
+        article;
     final last = _last(book, chapter);
+    final single = endChapter == null && end == null;
     final placed = switch ((chapter, verse)) {
-      (0, 0) => end == null,
-      (> 0, 0) => end == null && last > 0,
+      (0, 0) => single,
+      (> 0, 0) => single && last > 0,
       (> 0, > 0) =>
-        verse <= last && (end == null || end > verse && end <= last),
+        verse <= last &&
+            switch ((endChapter, end)) {
+              (null, null) => true,
+              (null, final end?) => end > verse && end <= last,
+              (final endChapter?, final end?) =>
+                endChapter > chapter &&
+                    end >= 1 &&
+                    end <= _last(book, endChapter),
+              (_, null) => false,
+            },
       _ => false,
     };
     if (!placed) {

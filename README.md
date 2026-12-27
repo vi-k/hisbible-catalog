@@ -214,6 +214,16 @@ first paragraph; when that reference is in the same chapter and covers the
 record's verses, the comment takes its range. The command prints how many
 comments, articles and links it wrote.
 
+Where `KD` has no such reference, the introduction is split off by a boundary
+that someone read and wrote down in
+`packages/catalog_builder/lib/src/crosswire/kd_boundaries.dart`: the record,
+the beginning of the paragraph where the comment starts, the verses it is on
+and a digest of the record's text. A record that has changed since stops the
+build of the module, and so does a split that loses or repeats a word: read
+the record again and correct its entry. The archive stays the same when a
+boundary changes, so a new boundary reaches the catalog only with a rebuild of
+`crosswire-kd` (`--rebuild crosswire-kd`).
+
 The first run of each module writes its archive's URL, sha256, version and date
 to `sources/crosswire.lock.json`; the entries of other modules stay as they
 are. A later run with another archive stops with an error and leaves the lock
@@ -268,8 +278,9 @@ It holds:
   `{"text": text, "ref": "MAT.5.3-MAT.5.5"}` in the numbering of the archive; a
   link that leads nowhere is an error;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
-  verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
-  verse 0 on the chapter; `e` is there only for a range.
+  verse, "ec": last chapter, "e": last verse, "h": HTML}`. Chapter 0 is an
+  article on the book, verse 0 on the chapter; `e` is there only for a range,
+  `ec` only for a range that ends in another chapter.
 
 ```
 dart run catalog_builder:build --commentary <zip> <out.hb>
