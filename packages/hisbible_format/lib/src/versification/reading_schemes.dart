@@ -12,6 +12,7 @@ final int _esther = BookCatalog.numberOfCode('EST')!;
 final int _sirach = BookCatalog.numberOfCode('SIR')!;
 final int _judith = BookCatalog.numberOfCode('JDT')!;
 final int _baruch = BookCatalog.numberOfCode('BAR')!;
+final int _genesis = BookCatalog.numberOfCode('GEN')!;
 final int _exodus = BookCatalog.numberOfCode('EXO')!;
 final int _numbers = BookCatalog.numberOfCode('NUM')!;
 final int _firstSamuel = BookCatalog.numberOfCode('1SA')!;
@@ -724,7 +725,7 @@ void _editionChapters(
     });
     all(VerseScheme.greekalt, {
       ...common,
-      'GEN': [22, 37],
+      'GEN': [22],
       'EXO': [28, 35],
       'LEV': [6, 7],
       'DEU': [24],
@@ -735,6 +736,9 @@ void _editionChapters(
       'HOS': [6],
       'ZEC': [3],
     });
+    // Слова 37:1 у прежних его модулей стоят стихом 36:44, а глава 37
+    // начинается стихом «1–2».
+    put(_genesis, 37, end(_genesis, 36) == 44 ? VerseScheme.greekalt : greek);
     // Конец KJV 41:23–24 стоит у него в 42:1.
     if (end(_sirach, 41) == 22) {
       put(_sirach, 42, greek);

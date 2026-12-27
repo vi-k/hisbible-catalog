@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import 'package:hisbible_format/hisbible_format.dart';
 
-/// Глава исходника: код книги в файле (`1MA`) и номер.
-typedef SourceChapter = ({String book, int chapter});
+/// Глава исходника — код книги в файле (`1MA`) и номер — или несколько подряд,
+/// до `last`; у одной главы `last` — она сама.
+typedef SourceChapters = ({String book, int chapter, int last});
 
 /// Поправка текста USFM: кусок `from` становится `to`.
 typedef SourceFix = ({String from, String to});
@@ -24,7 +25,8 @@ final class Overrides {
   /// ["<id>"], "books": {"<id>": {"<код в файле>": "<код книги>"}}, "schemes":
   /// {"<id>": {"<код книги>": "<схема>"}}, "copyrights": {"<id>": "<строка
   /// о правах>"}, "fixes": {"<id>": {"<код в файле> <глава>": [["<было>",
-  /// "<стало>"]]}}}`; все ключи необязательны. Код книги — код SIL (`TOB`),
+  /// "<стало>"]]}}}`; все ключи необязательны. Глав поправки бывает несколько
+  /// подряд: `GEN 36-37`. Код книги — код SIL (`TOB`),
   /// схема — имя [VerseScheme] (`org`).
   ///
   /// Не JSON, другая форма, неизвестный код книги или схема, две книги
@@ -90,21 +92,27 @@ final class Overrides {
     );
   }
 
-  static final _chapterKey = RegExp(r'^([A-Z0-9]{3}) ([1-9]\d*)$');
+  static final _chapterKey = RegExp(
+    r'^([A-Z0-9]{3}) ([1-9]\d*)(?:-([1-9]\d*))?$',
+  );
 
   // Поправки исходника одного перевода: `{"<код> <глава>": [["<было>",
   // "<стало>"]]}`.
-  static Map<SourceChapter, List<SourceFix>> _sourceFixes(
+  static Map<SourceChapters, List<SourceFix>> _sourceFixes(
     String id,
     Object? chapters,
   ) {
     if (chapters is! Map<String, Object?>) {
       throw FormatException('overrides.json: fixes of $id is not a map');
     }
-    final result = <SourceChapter, List<SourceFix>>{};
+    final result = <SourceChapters, List<SourceFix>>{};
     for (final MapEntry(key: key, value: pairs) in chapters.entries) {
       final place = _chapterKey.firstMatch(key);
-      if (place == null || BookCatalog.bySilCode(place[1]!) == null) {
+      final chapter = int.parse(place?[2] ?? '0');
+      final last = int.parse(place?[3] ?? '0');
+      if (place == null ||
+          BookCatalog.bySilCode(place[1]!) == null ||
+          place[3] != null && last <= chapter) {
         throw FormatException(
           'overrides.json: fixes of $id: not a chapter',
           key,
@@ -118,7 +126,8 @@ final class Overrides {
       }
       result[(
         book: place[1]!,
-        chapter: int.parse(place[2]!),
+        chapter: chapter,
+        last: place[3] == null ? chapter : last,
       )] = List.unmodifiable([
         for (final pair in pairs)
           if (pair case [final String from, final String to]
@@ -210,7 +219,8 @@ final class Overrides {
   /// eBible.org.
   final Map<String, String> copyrights;
 
-  /// Поправки текста USFM до разбора: id перевода → глава → замены
-  /// по порядку. Ими стихам возвращают номера, которых исходник не пометил.
-  final Map<String, Map<SourceChapter, List<SourceFix>>> fixes;
+  /// Поправки текста USFM до разбора: id перевода → глава или главы подряд →
+  /// замены по порядку. Ими стихам возвращают номера, которых исходник
+  /// не пометил.
+  final Map<String, Map<SourceChapters, List<SourceFix>>> fixes;
 }

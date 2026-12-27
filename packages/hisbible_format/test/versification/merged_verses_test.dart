@@ -108,6 +108,7 @@ ACT 19:40 = ACT 19:40, ACT 19:41
 2TH 2:10 = 2TH 2:10, 2TH 2:11
 ''',
   VerseScheme.greek: '''
+GEN 37:32 = GEN 37:32, GEN 37:33
 EXO 35:19 = EXO 35:15, EXO 35:19
 EXO 38:10 = EXO 37:13, EXO 37:14
 EXO 38:11 = EXO 37:4, EXO 37:15
@@ -234,6 +235,7 @@ DAN 3:67-70
 HAG 2:1
 ''',
   VerseScheme.greekalt: '''
+GEN 37:2
 EXO 35:13
 EXO 39:11
 JOS 9:28-29,32

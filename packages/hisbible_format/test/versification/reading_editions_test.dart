@@ -473,13 +473,28 @@ void main() {
 
     test('LXX2012', () {
       expect(edition('1KI 7:51, JOS 9:33'), {
-        greek: 'LEV 8, NUM 27',
+        greek: 'GEN 37, LEV 8, NUM 27',
         greekalt:
-            'GEN 22, GEN 37, EXO 28, EXO 35, LEV 6, LEV 7, DEU 24, '
+            'GEN 22, EXO 28, EXO 35, LEV 6, LEV 7, DEU 24, '
             'JOS 9, JOS 19, JOS 20, 1KI 8, PSA 1, PSA 12, PSA 150, ISA 3, '
             'JER 25, '
             'JER 29, JER 30, HOS 6, ZEC 3',
       });
+    });
+
+    test('LXX2012 before and after Genesis 37:1 got its number', () {
+      const lxx2012 = '1KI 7:51, JOS 9:33';
+      VerseRef genesis(int chapter, int verse) =>
+          VerseRef(BookCatalog.numberOfCode('GEN')!, chapter, verse);
+      VerseRef first(String end, VerseScheme scheme) {
+        expect(edition('$lxx2012, $end')[scheme], contains('GEN 37'));
+
+        return Versification.standard.toCanonical(genesis(37, 1), scheme);
+      }
+
+      // Слова об Иакове — 36:44, а 37:1 — это «1–2», родословие.
+      expect(first('GEN 36:44', greekalt), genesis(37, 2));
+      expect(first('GEN 36:43', greek), genesis(37, 1));
     });
 
     test('Brenton', () {

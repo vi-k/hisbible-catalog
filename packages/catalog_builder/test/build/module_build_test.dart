@@ -388,6 +388,49 @@ void main() {
       ]);
     });
 
+    test('move the end of a chapter whole or not at all', () {
+      String moving(String verse) =>
+          '{"GEN 1-2": [["$verse\\n\\\\c 2\\n\\\\p\\n\\\\v 1 One.", '
+          r'"\\c 2\n\\p\n\\v 1 Four.\n\\v 2 One."]]}';
+      final fixes = moving(r'\\v 3a Four.');
+      final first = read(fixes);
+      expect(first.warnings, isEmpty);
+      expect(first.verses.map((verse) => verse.$1), [1, 3]);
+      expect(read(fixes, chapter: 2).verses.take(2), [
+        (1, null, 'Four.'),
+        (2, null, 'One. 2 Two.'),
+      ]);
+
+      // Сменился конец главы — обе остаются прежними.
+      final changed = moving(r'\\v 4 Four.');
+      expect(read(changed).warnings, [
+        allOf(contains('GEN 1-2 has '), endsWith(' 0 times')),
+      ]);
+      for (final chapter in [1, 2]) {
+        expect(
+          read(changed, chapter: chapter).verses,
+          read('{}', chapter: chapter).verses,
+        );
+      }
+    });
+
+    test('of the catalog leave the end of a chapter in one piece', () {
+      final overrides = Overrides.parse(
+        File('../../overrides.json').readAsStringSync(),
+      );
+      for (final MapEntry(key: id, value: fixes) in overrides.fixes.entries) {
+        for (final MapEntry(key: place, value: pairs) in fixes.entries) {
+          for (final (:from, :to) in pairs) {
+            expect(
+              r'\c '.allMatches(to).length,
+              r'\c '.allMatches(from).length,
+              reason: '$id $place: $from',
+            );
+          }
+        }
+      }
+    });
+
     test('that the source has no place for are reported', () {
       final kept = read('{}').verses;
       for (final (fixes, warning) in [
@@ -395,6 +438,7 @@ void main() {
         (r'{"GEN 1": [["\\v ", "\\v 8 "]]}', r'GEN 1 has "\v " 3 times'),
         (r'{"GEN 5": [["\\v 1 ", "\\v 2 "]]}', 'no GEN 5'),
         (r'{"LEV 1": [["\\v 1 ", "\\v 2 "]]}', 'no LEV 1'),
+        (r'{"GEN 2-3": [["\\v 1 ", "\\v 2 "]]}', 'no GEN 2-3'),
       ]) {
         final module = read(fixes);
         expect(module.warnings, [endsWith(warning)], reason: fixes);
@@ -409,6 +453,8 @@ void main() {
         '{"eng-test": {"GEN": [["a", "b"]]}}',
         '{"eng-test": {"XYZ 1": [["a", "b"]]}}',
         '{"eng-test": {"GEN 1": []}}',
+        '{"eng-test": {"GEN 2-1": [["a", "b"]]}}',
+        '{"eng-test": {"GEN 1-1": [["a", "b"]]}}',
         '{"eng-test": {"GEN 1": ["a", "b"]}}',
         '{"eng-test": {"GEN 1": [["a"]]}}',
         '{"eng-test": {"GEN 1": [["", "b"]]}}',
