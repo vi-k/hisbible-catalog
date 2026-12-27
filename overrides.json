@@ -227,6 +227,22 @@
       ],
       "1KI 11": [
         ["\\v 23-25 ", "\\v 25 "]
+      ],
+      "GEN 36": [
+        ["\\v 44 And Jacob", "\\c 37\n\\p\n\\v 1 And Jacob"]
+      ],
+      "GEN 37": [
+        ["\\c 37  \n\\p\n\\v 1-2 And these", "\\v 2 And these"]
+      ],
+      "JOS 5": [
+        ["\\v 15 And Joshua", "And Joshua"],
+        ["\\v 16 And the captain", "\\v 15 And the captain"]
+      ],
+      "SIR 44": [
+        ["\\v 24 And he brought", "\\c 45\n\\p\n\\v 1 And he brought"]
+      ],
+      "SIR 45": [
+        ["\\c 45  \n\\p\n\\v 2 He made", "\\v 2 He made"]
       ]
     },
     "eng-uk-lxx2012": {
@@ -247,6 +263,22 @@
       ],
       "1KI 11": [
         ["\\v 23-25 ", "\\v 25 "]
+      ],
+      "GEN 36": [
+        ["\\v 44 And Jacob", "\\c 37\n\\p\n\\v 1 And Jacob"]
+      ],
+      "GEN 37": [
+        ["\\c 37  \n\\p\n\\v 1-2 And these", "\\v 2 And these"]
+      ],
+      "JOS 5": [
+        ["\\v 15 And Joshua", "And Joshua"],
+        ["\\v 16 And the captain", "\\v 15 And the captain"]
+      ],
+      "SIR 44": [
+        ["\\v 24 And he brought", "\\c 45\n\\p\n\\v 1 And he brought"]
+      ],
+      "SIR 45": [
+        ["\\c 45  \n\\p\n\\v 2 He made", "\\v 2 He made"]
       ]
     },
     "engwyc2017": {

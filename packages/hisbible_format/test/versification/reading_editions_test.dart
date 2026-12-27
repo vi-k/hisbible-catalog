@@ -564,6 +564,12 @@ void main() {
       expect(edition('$ends, SIR 43:36'), {greek: 'EXO 36, JOS 9'});
     });
 
+    test('Vinokurov: Proverbs 18 has the verse of the Greek text', () {
+      const ends = 'EXO 36:38, JOS 9:27, JOS 24:34';
+      expect(edition('$ends, PRO 18:22')[lxx], 'PRO 18');
+      expect(edition('$ends, PRO 18:24')[lxx], isNull);
+    });
+
     test('its chapters stand in the tables they are given', () {
       for (final own in const [
         '1KI 7:51, JOS 9:33',

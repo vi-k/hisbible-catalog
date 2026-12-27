@@ -187,6 +187,11 @@ two stand under one number ("42–43"). Correct the text in `overrides.json`:
 `"1MA 8": [["δόλου. \u00a029 κατὰ", "δόλου.\n\\v 29 κατὰ"]]` or
 `"1SA 13": [["\\v 1 ", "\\v 1-2 "]]`, and rebuild the module.
 
+A source may also end a chapter in the wrong place. One fix can then carry the
+end of the chapter: it closes the chapter with `\\c <next>` inside `<becomes>`,
+and a second fix takes the marker of the next chapter away. `eng-lxx2012` keeps
+Genesis 37:1 as 36:44, and two lines of `GEN 36` and `GEN 37` move it.
+
 A fix is an exact replacement in the USFM text of the chapter, before it is
 read; the code of the book is the one in the source, whatever `books` says. The
 piece must stand in the chapter exactly once. Otherwise the module is built

@@ -672,6 +672,27 @@ void main() {
     expect(vs.fromCanonicalIn(at('DAN 3:30'), with3(97)), at('DAN 3:97'));
   });
 
+  // «Ленивого низлагает страх» греческого текста и «слова наушника»
+  // еврейского стоят под одним номером: место общее, текст — нет (#89).
+  test('Proverbs 18:8 of the Septuagint shares no text with 18:8', () {
+    final verse = at('PRO 18:8');
+    for (final other in [VerseScheme.eng, VerseScheme.org, VerseScheme.rsc]) {
+      for (final (from, to) in [
+        (VerseScheme.lxx, other),
+        (other, VerseScheme.lxx),
+      ]) {
+        final reason = '${from.name} → ${to.name}';
+        expect(vs.versesIn(verse, from, to), isEmpty, reason: reason);
+        expect(
+          vs.fromCanonical(vs.toCanonical(verse, from), to),
+          verse,
+          reason: reason,
+        );
+      }
+    }
+    expect(vs.versesIn(verse, VerseScheme.lxx, VerseScheme.rso), [verse]);
+  });
+
   test('Tobit 10 of Vinokurov goes by its own words', () {
     const own = VerseScheme.greekalt;
     for (final (verse, common) in [

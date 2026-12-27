@@ -803,6 +803,10 @@ void _editionChapters(
   } else if ((end(_exodus, 36), end(_joshua, 24)) case (38, 34)) {
     // Винокуров.
     put(_joshua, 9, greek);
+    // Стих 18:8 у него — «Ленивцев повергает страх», как в греческом.
+    if (end(_proverbs, 18) == 22) {
+      put(_proverbs, 18, VerseScheme.lxx);
+    }
     // Сир 20:1–3 он делит, как Брентон, а не как Синодальный.
     if (end(_sirach, 20) == 31) {
       put(_sirach, 20, VerseScheme.lxx);
