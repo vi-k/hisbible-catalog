@@ -369,12 +369,11 @@ const _greekDaniel = 'DAG';
 const _psalm151 = 'PS2';
 
 // Что из греческого Даниила берётся отдельными книгами, когда в модуле
-// есть `DAN`: код книги, глава `DAG`, первый и последний стих, схема
-// ([UsfmBook.scheme]).
+// есть `DAN`: код книги, глава `DAG`, первый и последний стих.
 const _danielAdditions = [
-  ('S3Y', 3, 24, 90, VerseScheme.vul),
-  ('SUS', 13, 1, maxVerseNumber, null),
-  ('BEL', 14, 1, maxVerseNumber, null),
+  ('S3Y', 3, 24, 90),
+  ('SUS', 13, 1, maxVerseNumber),
+  ('BEL', 14, 1, maxVerseNumber),
 ];
 
 // Предупреждения о прочитанной книге [usfm]: `\periph` вне `FRT`,
@@ -442,7 +441,7 @@ _Taken _addGreekDaniel(
     return (skipped: 0, moved: dag.verses.length);
   }
   var taken = 0;
-  for (final (code, chapter, from, to, scheme) in _danielAdditions) {
+  for (final (code, chapter, from, to) in _danielAdditions) {
     final slice = _slice(
       dag,
       code,
@@ -450,7 +449,6 @@ _Taken _addGreekDaniel(
       from: from,
       to: to,
       shift: from - 1,
-      scheme: scheme,
     );
     if (slice.verses.isEmpty) {
       continue;
@@ -542,7 +540,6 @@ UsfmBook _copy(
   droppedFragments: book.droppedFragments,
   unknownMarkers: book.unknownMarkers,
   droppedControls: book.droppedControls,
-  scheme: book.scheme,
   header: book.header,
   toc1: book.toc1,
   toc2: book.toc2,
@@ -563,12 +560,10 @@ UsfmBook _slice(
   required int shift,
   int newChapter = 1,
   int noteShift = 0,
-  VerseScheme? scheme,
 }) {
   bool inside(int c, int v) => c == chapter && v >= from && v <= to;
   final slice = UsfmBook(
     code: code,
-    scheme: scheme,
     intros: const [],
     verses: [
       for (final verse in book.verses)
@@ -790,8 +785,6 @@ XtStats _write(
     preferred: Versification.hintsOf(language).preferred,
   );
   final forced = {
-    for (final book in books)
-      if (book.usfm.scheme case final scheme?) book.number: scheme,
     for (final MapEntry(key: book, value: scheme) in schemes.entries)
       if (detected.schemes.containsKey(book)) book: scheme,
   };
