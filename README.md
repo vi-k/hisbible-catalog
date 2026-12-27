@@ -174,6 +174,26 @@ version, from the released modules; it downloads them. `--edition` and
 this repository, and exit with code 3 when the next build would hold it: accept
 it before the push.
 
+### A verse without its number
+
+A source may lose the number of a verse: the verse then stands inside the one
+before it, and a link to it opens the next verse. In `grclxx` the number is
+often plain text ("δόλου. 29 κατὰ"), or a verse carries only the first number
+of two ("1" for 1–2); Brenton has "23a" for 24. Or it divides a verse no
+numbering divides: a place past the end of the chapter leads nowhere, so the
+two stand under one number ("42–43"). Correct the text in `overrides.json`:
+`"fixes": {"<translationId>": {"<code in the source> <chapter>": [["<was>",
+"<becomes>"]]}}`, for example
+`"1MA 8": [["δόλου. \u00a029 κατὰ", "δόλου.\n\\v 29 κατὰ"]]` or
+`"1SA 13": [["\\v 1 ", "\\v 1-2 "]]`, and rebuild the module.
+
+A fix is an exact replacement in the USFM text of the chapter, before it is
+read; the code of the book is the one in the source, whatever `books` says. The
+piece must stand in the chapter exactly once. Otherwise the module is built
+without the fix and the report warns: the source has changed, so check the
+place and correct or remove the line. Change numbers only, never the words of a
+translation.
+
 ### Copyright line of a module
 
 The card of a module shows the copyright line of eBible.org. Where it leaves

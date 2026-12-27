@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:catalog_builder/src/build/module_validation.dart';
 import 'package:catalog_builder/src/build/scheme_doubts.dart';
+import 'package:catalog_builder/src/build/source_fixes.dart';
 import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/ebible/scripts.dart';
 import 'package:catalog_builder/src/ebible/translations_csv.dart';
@@ -88,9 +89,10 @@ final class BuildFailed extends BuildOutcome {
 /// по номерам, у языков `ru`, `uk` и `be` — по [BookCatalog.russianOrder].
 /// Книга, которой [Overrides.books] даёт другой код, идёт в модуль под ним;
 /// такой книги нет в архиве — предупреждение, а новый код уже занят другой
-/// книгой архива — [BuildFailed]. Схема нумерации каждой книги распознаётся
-/// по последним стихам её глав; книга с сомнительной схемой
-/// (`moduleSchemeDoubts`) попадает в [Built.warnings]. Сноски нумеруются
+/// книгой архива — [BuildFailed]. До разбора текст правят
+/// [Overrides.fixes]; несделанная поправка — предупреждение. Схема нумерации
+/// каждой книги распознаётся по последним стихам её глав; книга с сомнительной
+/// схемой (`moduleSchemeDoubts`) попадает в [Built.warnings]. Сноски нумеруются
 /// по книгам подряд. Лицензия берётся из `copr.htm` архива, `created` — дата
 /// [now], `version` — [version], по умолчанию `UpdateDate` перевода.
 ///
@@ -116,13 +118,16 @@ BuildOutcome buildModule(
   }
   // Архив распаковывается лениво: битая запись видна только при чтении.
   UsfmBooks read;
+  final List<String> fixWarnings;
   final String? copyrightPage;
   try {
-    read = readUsfmBooks([
+    final source = fixSources([
       for (final file in archive.files)
         if (file.isFile && _isUsfm(file.name))
           (name: file.name, bytes: file.content as List<int>),
-    ]);
+    ], overrides.fixes[t.translationId] ?? const {});
+    fixWarnings = source.warnings;
+    read = readUsfmBooks(source.files);
     copyrightPage = _copyrightPage(archive);
   } on Object catch (e) {
     return BuildFailed(['cannot read ${usfmZip.path}: $e']);
@@ -211,6 +216,7 @@ BuildOutcome buildModule(
     sha256: crypto.sha256.convert(bytes).toString(),
     books: _bookCounts(books.books),
     warnings: [
+      ...fixWarnings,
       ...books.warnings,
       if (prefaceXt.linked > 0) 'preface links: ${prefaceXt.linked}',
       ...doubts,

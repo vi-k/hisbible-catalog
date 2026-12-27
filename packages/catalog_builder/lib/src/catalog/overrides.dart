@@ -2,6 +2,12 @@ import 'dart:convert';
 
 import 'package:hisbible_format/hisbible_format.dart';
 
+/// Глава исходника: код книги в файле (`1MA`) и номер.
+typedef SourceChapter = ({String book, int chapter});
+
+/// Поправка текста USFM: кусок `from` становится `to`.
+typedef SourceFix = ({String from, String to});
+
 /// Ручные поправки каталога из `overrides.json`.
 final class Overrides {
   /// Создаёт поправки; без аргументов — поправок нет.
@@ -11,17 +17,19 @@ final class Overrides {
     this.books = const {},
     this.schemes = const {},
     this.copyrights = const {},
+    this.fixes = const {},
   });
 
   /// Читает `{"abbreviations": {"<id>": "<аббревиатура>"}, "exclude":
   /// ["<id>"], "books": {"<id>": {"<код в файле>": "<код книги>"}}, "schemes":
   /// {"<id>": {"<код книги>": "<схема>"}}, "copyrights": {"<id>": "<строка
-  /// о правах>"}}`; все ключи необязательны. Код книги — код SIL (`TOB`),
+  /// о правах>"}, "fixes": {"<id>": {"<код в файле> <глава>": [["<было>",
+  /// "<стало>"]]}}}`; все ключи необязательны. Код книги — код SIL (`TOB`),
   /// схема — имя [VerseScheme] (`org`).
   ///
   /// Не JSON, другая форма, неизвестный код книги или схема, две книги
-  /// с одним новым кодом, книга другого Завета, пустая строка о правах —
-  /// [FormatException].
+  /// с одним новым кодом, книга другого Завета, пустая строка о правах,
+  /// поправка без куска «было» или без перемены — [FormatException].
   factory Overrides.parse(String json) {
     final root = jsonDecode(json);
     if (root is! Map<String, Object?>) {
@@ -32,6 +40,7 @@ final class Overrides {
     final books = root['books'] ?? const <String, Object?>{};
     final schemes = root['schemes'] ?? const <String, Object?>{};
     final copyrights = root['copyrights'] ?? const <String, Object?>{};
+    final fixes = root['fixes'] ?? const <String, Object?>{};
     if (abbreviations is! Map<String, Object?> ||
         abbreviations.values.any((value) => value is! String)) {
       throw const FormatException(
@@ -49,6 +58,9 @@ final class Overrides {
     }
     if (schemes is! Map<String, Object?>) {
       throw const FormatException('overrides.json: schemes is not a map');
+    }
+    if (fixes is! Map<String, Object?>) {
+      throw const FormatException('overrides.json: fixes is not a map');
     }
     if (copyrights is! Map<String, Object?> ||
         copyrights.values.any(
@@ -71,7 +83,56 @@ final class Overrides {
           id: _bookSchemes(id, books),
       }),
       copyrights: Map.unmodifiable(copyrights.cast<String, String>()),
+      fixes: Map.unmodifiable({
+        for (final MapEntry(key: id, value: chapters) in fixes.entries)
+          id: _sourceFixes(id, chapters),
+      }),
     );
+  }
+
+  static final _chapterKey = RegExp(r'^([A-Z0-9]{3}) ([1-9]\d*)$');
+
+  // Поправки исходника одного перевода: `{"<код> <глава>": [["<было>",
+  // "<стало>"]]}`.
+  static Map<SourceChapter, List<SourceFix>> _sourceFixes(
+    String id,
+    Object? chapters,
+  ) {
+    if (chapters is! Map<String, Object?>) {
+      throw FormatException('overrides.json: fixes of $id is not a map');
+    }
+    final result = <SourceChapter, List<SourceFix>>{};
+    for (final MapEntry(key: key, value: pairs) in chapters.entries) {
+      final place = _chapterKey.firstMatch(key);
+      if (place == null || BookCatalog.bySilCode(place[1]!) == null) {
+        throw FormatException(
+          'overrides.json: fixes of $id: not a chapter',
+          key,
+        );
+      }
+      if (pairs is! List<Object?> || pairs.isEmpty) {
+        throw FormatException(
+          'overrides.json: fixes of $id: not a list of pairs',
+          key,
+        );
+      }
+      result[(
+        book: place[1]!,
+        chapter: int.parse(place[2]!),
+      )] = List.unmodifiable([
+        for (final pair in pairs)
+          if (pair case [final String from, final String to]
+              when from.isNotEmpty && from != to)
+            (from: from, to: to)
+          else
+            throw FormatException(
+              'overrides.json: fixes of $id: not a pair of strings',
+              key,
+            ),
+      ]);
+    }
+
+    return Map.unmodifiable(result);
   }
 
   // Настоящие книги одного перевода: `{"<код в файле>": "<код книги>"}`.
@@ -148,4 +209,8 @@ final class Overrides {
   /// Лицензия от неё не зависит: её по-прежнему решают `copr.htm` и строка
   /// eBible.org.
   final Map<String, String> copyrights;
+
+  /// Поправки текста USFM до разбора: id перевода → глава → замены
+  /// по порядку. Ими стихам возвращают номера, которых исходник не пометил.
+  final Map<String, Map<SourceChapter, List<SourceFix>>> fixes;
 }

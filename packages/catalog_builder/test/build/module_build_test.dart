@@ -332,6 +332,97 @@ void main() {
     });
   });
 
+  group('fixes of the source', () {
+    // Глава, где второй стих набран номером в тексте первого, а четвёртый
+    // подписан буквой, и такая же глава рядом.
+    final source = {
+      '02-GENtest.usfm':
+          '\\id GEN\n\\h Genesis\n'
+          '\\c 1\n\\p\n\\v 1 One. 2 Two.\n\\v 3 Three.\n\\v 3a Four.\n'
+          '\\c 2\n\\p\n\\v 1 One. 2 Two.\n\\v 3 Three.\n\\v 3a Four.\n',
+      '03-EXOtest.usfm':
+          '\\id EXO\n\\h Exodus\n\\c 1\n\\p\n\\v 1 One. 2 Two.\n',
+    };
+
+    ({List<String> warnings, List<(int, int?, String)> verses}) read(
+      String fixes, {
+      int chapter = 1,
+    }) {
+      final module = built(
+        build(
+          _translation(ot: 7),
+          zip(source),
+          overrides: Overrides.parse('{"fixes": {"eng-test": $fixes}}'),
+        ),
+      );
+      final bible = BibleModule.open(out());
+      addTearDown(bible.close);
+
+      return (
+        warnings: module.warnings,
+        verses: [
+          for (final verse in bible.chapter(
+            BookCatalog.numberOfCode('GEN')!,
+            chapter,
+          ))
+            (verse.verse, verse.verseEnd, verse.text),
+        ],
+      );
+    }
+
+    test('give a verse its number', () {
+      const fixes =
+          r'{"GEN 1": [["\\v 1 ", "\\v 1-2 "], ["\\v 3a ", "\\v 4 "]]}';
+      final fixed = read(fixes);
+      expect(fixed.warnings, isEmpty);
+      expect(fixed.verses, [
+        (1, 2, 'One. 2 Two.'),
+        (3, null, 'Three.'),
+        (4, null, 'Four.'),
+      ]);
+      // Соседняя глава с тем же текстом не меняется.
+      expect(read(fixes, chapter: 2).verses.map((verse) => verse.$1), [
+        1,
+        3,
+        3,
+      ]);
+    });
+
+    test('that the source has no place for are reported', () {
+      final kept = read('{}').verses;
+      for (final (fixes, warning) in [
+        (r'{"GEN 1": [["\\v 9 ", "\\v 8 "]]}', r'GEN 1 has "\v 9 " 0 times'),
+        (r'{"GEN 1": [["\\v ", "\\v 8 "]]}', r'GEN 1 has "\v " 3 times'),
+        (r'{"GEN 5": [["\\v 1 ", "\\v 2 "]]}', 'no GEN 5'),
+        (r'{"LEV 1": [["\\v 1 ", "\\v 2 "]]}', 'no LEV 1'),
+      ]) {
+        final module = read(fixes);
+        expect(module.warnings, [endsWith(warning)], reason: fixes);
+        expect(module.verses, kept, reason: fixes);
+      }
+    });
+
+    test('with a wrong form do not parse', () {
+      for (final fixes in [
+        '[]',
+        '{"eng-test": []}',
+        '{"eng-test": {"GEN": [["a", "b"]]}}',
+        '{"eng-test": {"XYZ 1": [["a", "b"]]}}',
+        '{"eng-test": {"GEN 1": []}}',
+        '{"eng-test": {"GEN 1": ["a", "b"]}}',
+        '{"eng-test": {"GEN 1": [["a"]]}}',
+        '{"eng-test": {"GEN 1": [["", "b"]]}}',
+        '{"eng-test": {"GEN 1": [["a", "a"]]}}',
+      ]) {
+        expect(
+          () => Overrides.parse('{"fixes": $fixes}'),
+          throwsFormatException,
+          reason: fixes,
+        );
+      }
+    });
+  });
+
   test('a copyright line from overrides leaves the license alone', () {
     ModuleMeta meta(Overrides overrides) {
       final outcome = build(
