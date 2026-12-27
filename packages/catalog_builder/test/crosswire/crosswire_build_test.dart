@@ -169,6 +169,8 @@ void main() {
       'KD',
       path,
       now: now,
+      boundaries: const [],
+      moves: const [],
     );
 
     expect(
@@ -264,6 +266,8 @@ void main() {
       StringBuffer? out,
       StringBuffer? err,
       DateTime? at,
+      List<ArticleBoundary>? boundaries,
+      List<ArticleMove>? moves,
     }) => runCrossWire(
       module,
       path,
@@ -271,6 +275,8 @@ void main() {
       acceptNewSource: accept,
       lockPath: lockPath,
       now: at ?? now,
+      boundaries: boundaries,
+      moves: moves,
       out: out ?? StringBuffer(),
       err: err ?? StringBuffer(),
     );
@@ -338,7 +344,10 @@ void main() {
         (ZComFixture()..put('Gen', 1, 2, 'Text')).files(entrySize: 12),
         modDrv: 'zCom4',
       );
-      expect(await run(kd, module: 'KD'), 0);
+      expect(
+        await run(kd, module: 'KD', boundaries: const [], moves: const []),
+        0,
+      );
 
       expect(await run(zip, at: DateTime.utc(2027)), 0);
 
@@ -350,6 +359,73 @@ void main() {
         (lock['KD']! as Map)['sha256'],
         crypto.sha256.convert(kd).toString(),
       );
+    });
+
+    test('KD whose records are not those read is refused', () async {
+      final kd = crosswireZip(
+        'KD',
+        (ZComFixture()..put('Gen', 38, 1, 'Text')).files(entrySize: 12),
+        modDrv: 'zCom4',
+      );
+      final err = StringBuffer();
+
+      expect(await run(kd, module: 'KD', err: err), 1);
+      expect(err.toString(), contains('the record at Gen.38.1 changed'));
+      expect(File(path).existsSync(), isFalse);
+      expect(File(lockPath).existsSync(), isFalse);
+    });
+
+    test('KD: a moved introduction is written and counted', () async {
+      const tail = 'He went. Lot in Sodom Then Lot sat.';
+      final kd = crosswireZip(
+        'KD',
+        (ZComFixture()
+              ..put('Gen', 1, 5, tail)
+              ..put('Gen', 2, 1, 'Two.'))
+            .files(entrySize: 12),
+        modDrv: 'zCom4',
+      );
+      final out = StringBuffer();
+      final moves = [
+        ArticleMove.tail(
+          'Gen.1.5',
+          recordDigest(tail),
+          from: 'Lot in Sodom',
+          to: 2,
+        ),
+      ];
+
+      expect(
+        await run(
+          kd,
+          module: 'KD',
+          out: out,
+          boundaries: const [],
+          moves: moves,
+        ),
+        0,
+      );
+      expect(out.toString(), contains('introductions moved 1'));
+      final m = CommentaryModule.open(path);
+      addTearDown(m.close);
+      expect(m.comments(10, 1).single.html, '<p>He went.</p>');
+      expect(m.comments(10, 2).map((c) => (c.verse, c.html)), [
+        (0, '<p>Lot in Sodom Then Lot sat.</p>'),
+        (1, '<p>Two.</p>'),
+      ]);
+    });
+
+    test('KD whose moved introduction changed is refused', () async {
+      final kd = crosswireZip(
+        'KD',
+        (ZComFixture()..put('Gen', 14, 17, 'Text')).files(entrySize: 12),
+        modDrv: 'zCom4',
+      );
+      final err = StringBuffer();
+
+      expect(await run(kd, module: 'KD', err: err, boundaries: const []), 1);
+      expect(err.toString(), contains('the record at Gen.14.17 changed'));
+      expect(File(path).existsSync(), isFalse);
     });
 
     test('an unknown module or a broken archive is an error', () async {

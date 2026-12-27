@@ -81,6 +81,68 @@ void main() {
     refuses({'c': 1, 'v': 5, 'e': 46, 'h': '<p>а</p>'}, 'no such place');
   });
 
+  test('an article may end in another chapter', () {
+    buildCommentary(
+      commentaryZip({
+        'MRK': [
+          {'c': 8, 'v': 34, 'ec': 9, 'e': 1, 'h': '<p>Через главу.</p>'},
+          {'c': 8, 'v': 34, 'e': 38, 'h': '<p>В главе.</p>'},
+        ],
+      }),
+      path,
+      now: now,
+    );
+
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    expect(
+      module
+          .comments(BookCatalog.bySilCode('MRK')!.number, 8)
+          .map((c) => (c.verse, c.chapterEnd, c.verseEnd, c.html)),
+      [(34, 9, 1, '<p>Через главу.</p>'), (34, 8, 38, '<p>В главе.</p>')],
+    );
+  });
+
+  test('refuses an end in another chapter that is not there', () {
+    for (final (end, place) in [
+      ({'ec': 9, 'e': 51}, 'MRK 8:34-9:51'),
+      ({'ec': 9, 'e': 0}, 'MRK 8:34-9:0'),
+      ({'ec': 17, 'e': 1}, 'MRK 8:34-17:1'),
+      // Глава начала и глава раньше неё — не «другая глава конца».
+      ({'ec': 8, 'e': 38}, 'MRK 8:34-8:38'),
+      ({'ec': 7, 'e': 1}, 'MRK 8:34-7:1'),
+      ({'ec': 9}, 'MRK 8:34-9'),
+    ]) {
+      refuses({
+        'c': 8,
+        'v': 34,
+        ...end,
+        'h': '<p>а</p>',
+      }, '$place: no such place');
+    }
+    refuses({
+      'c': 0,
+      'v': 0,
+      'ec': 1,
+      'e': 2,
+      'h': '<p>а</p>',
+    }, 'no such place');
+    refuses({
+      'c': 1,
+      'v': 0,
+      'ec': 2,
+      'e': 2,
+      'h': '<p>а</p>',
+    }, 'no such place');
+    refuses({
+      'c': 8,
+      'v': 34,
+      'ec': '9',
+      'e': 1,
+      'h': '<p>а</p>',
+    }, 'not an article');
+  });
+
   test('refuses markup that the app does not show', () {
     refuses({'c': 1, 'v': 1, 'h': '<div>а</div>'}, 'tag <div>');
     refuses({'c': 1, 'v': 1, 'h': '<p><i>а</p></i>'}, 'out of place');
