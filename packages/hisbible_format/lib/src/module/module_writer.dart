@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:hisbible_format/src/books/book_catalog.dart';
 import 'package:hisbible_format/src/module/bible_module.dart';
 import 'package:hisbible_format/src/module/crossref_module.dart';
+import 'package:hisbible_format/src/module/module_check.dart'
+    show hasFootnoteRanges;
 import 'package:hisbible_format/src/module/module_meta.dart';
 import 'package:hisbible_format/src/module/schema.dart';
 import 'package:hisbible_format/src/module_type.dart';
@@ -76,6 +78,7 @@ final class ModuleWriter {
   bool _introsCreated = false;
   bool _verseLabelsCreated = false;
   bool _verseNumbersCreated = false;
+  bool _footnoteRangesCreated = false;
   bool _chapterSchemesCreated = false;
   int _bookPosition = 0;
   bool _paragraphs = false;
@@ -262,6 +265,9 @@ final class ModuleWriter {
   }
 
   /// Добавляет сноску [id] к стиху; на неё ссылается `<f id>` в тексте.
+  ///
+  /// [range] — отрывок, к которому дана сноска; негодный не пишется. Таблицу
+  /// `footnote_ranges` файл получает при первом отрывке.
   void addFootnote(
     int id,
     int book,
@@ -269,13 +275,22 @@ final class ModuleWriter {
     int verse,
     FootnoteKind kind,
     String caller,
-    String text,
-  ) {
+    String text, {
+    FootnoteRange? range,
+  }) {
     _checkType(ModuleType.bible);
     _noteMarkup(text);
     _statement('INSERT INTO footnotes VALUES (?, ?, ?, ?, ?, ?, ?)').execute(
       _footnoteRow(Footnote(id, book, chapter, verse, kind, caller, text)),
     );
+    if (range == null || !range.isValid) {
+      return;
+    }
+    if (!_footnoteRangesCreated) {
+      _db.execute(footnoteRangesTable.create);
+      _footnoteRangesCreated = true;
+    }
+    _statement(_insertFootnoteRange).execute(_rangeRow(id, range, text));
   }
 
   /// Добавляет сноску [id] предисловия модуля: книга [prefaceBookCode],
@@ -440,6 +455,7 @@ void replaceFootnotes(String path, List<Footnote> footnotes) {
       } finally {
         insert.close();
       }
+      _replaceFootnoteRanges(db, footnotes);
       db.execute('COMMIT');
     } on Object {
       try {
@@ -458,6 +474,48 @@ void replaceFootnotes(String path, List<Footnote> footnotes) {
     db.close();
   }
 }
+
+// Заменяет отрывки сносок открытой базы отрывками [footnotes].
+void _replaceFootnoteRanges(Database db, List<Footnote> footnotes) {
+  final rows = [
+    for (final footnote in footnotes)
+      if (footnote.range case final range? when range.isValid)
+        _rangeRow(footnote.id, range, footnote.text),
+  ];
+  if (hasFootnoteRanges(db)) {
+    db.execute('DELETE FROM footnote_ranges');
+  } else {
+    // Негодную таблицу читатель не берёт: её заменяет своя.
+    db.execute('DROP TABLE IF EXISTS footnote_ranges');
+    if (rows.isNotEmpty) {
+      db.execute(footnoteRangesTable.create);
+    }
+  }
+  if (rows.isEmpty) {
+    return;
+  }
+  final insert = db.prepare(_insertFootnoteRange);
+  try {
+    rows.forEach(insert.execute);
+  } finally {
+    insert.close();
+  }
+}
+
+const _insertFootnoteRange =
+    'INSERT INTO footnote_ranges '
+    '(id, chapter, verse, chapter_end, verse_end, text) '
+    'VALUES (?, ?, ?, ?, ?, ?)';
+
+// Строка таблицы footnote_ranges для сноски [id] с текстом [text].
+List<Object?> _rangeRow(int id, FootnoteRange range, String text) => [
+  id,
+  range.chapter,
+  range.verse,
+  range.chapterEnd,
+  range.verseEnd,
+  text,
+];
 
 // Строка таблицы footnotes для [footnote].
 List<Object?> _footnoteRow(Footnote footnote) => [

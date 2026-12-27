@@ -198,6 +198,12 @@ another version are rebuilt first, like a forced rebuild. The report says how
 many were rebuilt and how many are left ("Rebuild for catalog_builder 0.4.0: N
 rebuilt, M left"); run again to continue.
 
+The version stays when the change leaves most modules the same byte for byte:
+growing it would offer everyone an update with nothing new in it. The table
+`footnote_ranges` is such a change: only the editions with footnotes to several
+verses get it. Rebuild those by id with `--rebuild`; the others write the table,
+if they ever need it, at their next build.
+
 A rebuilt module is published as the next revision of its version: `2025-03-04`
 becomes `2025-03-04.1`, then `2025-03-04.2` (see "Versions" in `FORMAT.md`).
 The app offers it as an update to everyone who installed the module. The run
@@ -261,6 +267,27 @@ first paragraph; when that reference is in the same chapter and covers the
 record's verses, the comment takes its range. The command prints how many
 comments, articles and links it wrote.
 
+Where `KD` has no such reference, the introduction is split off by a boundary
+that someone read and wrote down in
+`packages/catalog_builder/lib/src/crosswire/kd_boundaries.dart`: the record,
+the beginning of the paragraph where the comment starts, the verses it is on
+and a digest of the record's text. A record that has changed since stops the
+build of the module, and so does a split that loses or repeats a word: read
+the record again and correct its entry.
+
+`KD` also has introductions at the end of the comment on another chapter:
+usually the previous one, sometimes a distant one. They move to their own
+chapter by
+`packages/catalog_builder/lib/src/crosswire/kd_moves.dart`: the record, its
+digest, the words the introduction starts with and the chapter it belongs to.
+A moved introduction goes before the chapter's own article, and in chapter 1
+after the article on the book; the verses of the comments do not change. The
+same checks stop the build.
+
+The archive stays the same when a boundary or a move changes, so the change
+reaches the catalog only with a rebuild of `crosswire-kd`
+(`--rebuild crosswire-kd`).
+
 The first run of each module writes its archive's URL, sha256, version and date
 to `sources/crosswire.lock.json`; the entries of other modules stay as they
 are. A later run with another archive stops with an error and leaves the lock
@@ -315,8 +342,9 @@ It holds:
   `{"text": text, "ref": "MAT.5.3-MAT.5.5"}` in the numbering of the archive; a
   link that leads nowhere is an error;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
-  verse, "e": last verse, "h": HTML}`. Chapter 0 is an article on the book,
-  verse 0 on the chapter; `e` is there only for a range.
+  verse, "ec": last chapter, "e": last verse, "h": HTML}`. Chapter 0 is an
+  article on the book, verse 0 on the chapter; `e` is there only for a range,
+  `ec` only for a range that ends in another chapter.
 
 ```
 dart run catalog_builder:build --commentary <zip> <out.hb>

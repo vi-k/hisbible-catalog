@@ -251,6 +251,20 @@ Map<String, int> readBookCodes(Database db) {
 bool hasModuleTable(Database db, String table) =>
     _columnsOf(db, table).isNotEmpty;
 
+/// Есть ли в [db] годная таблица `footnote_ranges`. Таблица, где номер сноски
+/// — не целый первичный ключ, негодна: у одной сноски в ней бывает несколько
+/// отрывков.
+bool hasFootnoteRanges(Database db) => switch ([
+  for (final row in db.select(
+    'PRAGMA table_info("${footnoteRangesTable.name}")',
+  ))
+    if (row['pk'] != 0) (row['name'], row['type']),
+]) {
+  [(final String name, final String type)] =>
+    name.toLowerCase() == 'id' && type.toUpperCase() == 'INTEGER',
+  _ => false,
+};
+
 // Имена столбцов [table]; пусто, если таблицы нет.
 Set<String> _columnsOf(Database db, String table) => {
   for (final row in db.select('PRAGMA table_info("$table")'))

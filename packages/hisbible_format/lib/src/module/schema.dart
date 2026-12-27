@@ -355,6 +355,26 @@ CREATE TABLE footnotes (
 )''',
 );
 
+/// Таблица `footnote_ranges`: стихи, к которым дана сноска, если их больше
+/// одного.
+///
+/// Необязательная, только у Библии: в [tablesOf] её нет, писатель создаёт её
+/// при первом отрывке, читатель смотрит, есть ли она в файле. `text` — текст
+/// той же сноски: программа, которая таблицы не знает, заменяет `footnotes`
+/// и оставляет прежние отрывки, а номер и место у новой сноски могут быть
+/// те же.
+const SchemaTable footnoteRangesTable = (
+  name: 'footnote_ranges',
+  columns: ['id', 'chapter', 'verse', 'chapter_end', 'verse_end', 'text'],
+  create: '''
+CREATE TABLE footnote_ranges (
+  id INTEGER PRIMARY KEY,
+  chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
+  chapter_end INTEGER NOT NULL, verse_end INTEGER NOT NULL,
+  text TEXT NOT NULL
+)''',
+);
+
 /// Таблица `comments`: толкования.
 const SchemaTable commentsTable = (
   name: 'comments',
@@ -424,7 +444,8 @@ List<SchemaTable> tablesOf(ModuleType type, {int version = formatVersion}) =>
     };
 
 /// Необязательные таблицы модуля типа [type] версии формата [version]:
-/// у Библии `intros`, `verse_labels`, `verse_numbers` и `chapter_schemes`,
+/// у Библии `intros`, `verse_labels`, `verse_numbers`, `chapter_schemes`
+/// и `footnote_ranges`,
 /// у толкований `intros`.
 List<SchemaTable> optionalTablesOf(ModuleType type, int version) =>
     switch (type) {
@@ -433,12 +454,14 @@ List<SchemaTable> optionalTablesOf(ModuleType type, int version) =>
         verseLabelsTableV1,
         verseNumbersTableV1,
         chapterSchemesTable,
+        footnoteRangesTable,
       ],
       ModuleType.bible => const [
         introsTable,
         verseLabelsTable,
         verseNumbersTable,
         chapterSchemesTable,
+        footnoteRangesTable,
       ],
       ModuleType.commentaries => const [introsTable],
       ModuleType.crossReferences => const [],

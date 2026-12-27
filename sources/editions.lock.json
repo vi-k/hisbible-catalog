@@ -1,6 +1,6 @@
 {
   "lopukhin": {
-    "digest": "08271e14a4ab8a3cd76ef94afdc58452edf9f0e06624aeae618be62ed8c27a8c"
+    "digest": "3b4002bc920895c8042079f5bc0c8a734d0352f00d64c6d547c94092b9fb92ae"
   },
   "rusdes": {
     "digest": "0a0c164fc76ecfbe784e0ca94c0897bb62b55613d622a4faa1ecd06ba7b281e1"
@@ -11,10 +11,48 @@
   "russyn": {
     "digest": "06bb2f3fabafbd89762837972fc6f9aa1587b82879ca5387fec59546c1e68d55"
   },
-  "vinokurov-lxx": {
-    "digest": "5f66b41fbda91866e6dfe8e2d54791eeb09c038e67376d42b191ca59962c5d9b",
-    "archive": "8547071390359cfa2889b7cdb51bfe75105617a92e2125dc33f8ce40c2e9d640",
+  "vinokurov-grc": {
+    "digest": "d0f08077d9a067415e99d02404b3a96ad9376b61f4a5acf8b01aa190cbe0c3fd",
+    "archive": "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de",
+    "revised": "2026-12-26",
+    "replaced": []
+  },
+  "vinokurov-grc-en": {
+    "digest": "76491a36b92c3534fa8a09c30238805bcaf836833055c0be0d6ac2f3593b632e",
+    "archive": "bbc43688abd537c5d4fe45d66a79a52010397ec907e0ae6bb65d36c806ee6319",
+    "revised": "2026-12-26",
+    "replaced": []
+  },
+  "vinokurov-grc-uk": {
+    "digest": "07fe328865199818a0e524d199892d6724df1395f8c1f66124195c0b625e236b",
+    "archive": "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d",
+    "revised": "2026-12-26",
+    "replaced": []
+  },
+  "vinokurov-hbo": {
+    "digest": "380724052120eaa5f33ff55cacbebbe783ac7c4e3f7fd4d5aa1c59a55c7f1b02",
+    "archive": "81cc36ea15982952aaeb05db6f03761f398fd7675d17788a57672fcc74b7432d",
+    "revised": "2026-12-25",
+    "replaced": []
+  },
+  "vinokurov-hbo-en": {
+    "digest": "da30d16da20305eaffb59ea4c527586a72442f5623508e0b9604496998966f4b",
+    "archive": "61706db6fea66142791658f7a2a1f0d2bfbfdb28830ce01e671e89df0f083f8d",
+    "revised": "2026-12-18",
+    "replaced": []
+  },
+  "vinokurov-hbo-uk": {
+    "digest": "08a53608bfd10465bde3badf6bef456983247f14d5fc25989b101fffcbdd8d6f",
+    "archive": "72fb707cd24265174d491ee75dd8cc3ccfc37d4e346cdfd7cc2497ac810be392",
     "revised": "2026-12-23",
     "replaced": []
+  },
+  "vinokurov-lxx": {
+    "digest": "a7807951b3b451358c22e819afd867e5cbc33c1e63a6ff86aacb8dec40db7c4c",
+    "archive": "df437756e8c8178f69c34a1051dbb211962207e378189be2d0bc071634effcd3",
+    "revised": "2026-12-26",
+    "replaced": [
+      "8547071390359cfa2889b7cdb51bfe75105617a92e2125dc33f8ce40c2e9d640"
+    ]
   }
 }

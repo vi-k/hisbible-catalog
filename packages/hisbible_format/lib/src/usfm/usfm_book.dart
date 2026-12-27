@@ -164,6 +164,9 @@ final class UsfmNote {
     required this.kind,
     required this.caller,
     required this.nodes,
+    this.range,
+    this.rangePart = '',
+    this.rangePartEnd = '',
   });
 
   /// Номер сноски в книге, с 1; его несёт `FootnoteRef.id`.
@@ -183,4 +186,16 @@ final class UsfmNote {
 
   /// Разметка текста сноски.
   final List<MarkupNode> nodes;
+
+  /// Отрывок, к которому дана сноска, из её `\fr` или `\xo`; `null` — она
+  /// к одному стиху. Отрывок, который весь лежит в одном куске стихов, здесь
+  /// есть, а в модуль не пишется.
+  final FootnoteRange? range;
+
+  /// Буква части у первого стиха [range]; пусто — стих с начала. В модуль
+  /// не идёт: по ней запись узнаёт кусок, к которому дана сноска.
+  final String rangePart;
+
+  /// Буква части у последнего стиха [range]; пусто — стих до конца.
+  final String rangePartEnd;
 }

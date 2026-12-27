@@ -362,6 +362,9 @@ final class _Content {
   // Текст сейчас выбрасывается: открыт выбрасываемый маркер.
   bool get dropping => _top.kind == _FrameKind.drop;
 
+  // Текст сейчас — место сноски: открыт `\fr` или `\xo`.
+  bool get inOrigin => _top.name == 'fr' || _top.name == 'xo';
+
   // Дописывает очищенный текст: пробелы в нём уже схлопнуты.
   void write(String text) {
     if (dropping) {
@@ -916,6 +919,7 @@ final class _NoteBuilder {
     required this.caller,
     required this.auto,
     required this.nodes,
+    required this.origin,
   });
 
   int id;
@@ -927,6 +931,9 @@ final class _NoteBuilder {
   // Знак дан по порядку в главе (`+`).
   final bool auto;
   final List<MarkupNode> nodes;
+
+  // Место сноски, как его печатает издание (`\fr`, `\xo`).
+  final String origin;
 }
 
 // Открытая сноска: `\f`, `\fe`, `\ef`, `\x` или `\ex`.
@@ -941,6 +948,9 @@ final class _OpenNote {
 
   // Знак сноски как в тексте; `null` — ещё не прочитан.
   String? caller;
+
+  // Текст `\fr` или `\xo`: в сноску он не идёт.
+  final StringBuffer origin = StringBuffer();
 
   bool get _crossref => name.endsWith('x');
 
@@ -963,6 +973,12 @@ final _lowercase = RegExp(r'^[a-z]+$');
 // строчной: `\v 1A` — `1a`.
 final _verseNumber = RegExp(
   r'(\d+)([a-zA-Zа-яА-Я])?(?:[-–](\d+)([a-zA-Zа-яА-Я])?)?',
+);
+// Отрывок в `\fr` и `\xo`: `3:3-4`, `3.3–4:`, `3:3b–4:2`, `3-4`. Буквы
+// частей — те же, что у `\v`.
+final _originRange = RegExp(
+  r'^(?:(\d+)\s*[:.]\s*)?(\d+)([a-zA-Zа-яА-Я])?\s*[-–—]\s*'
+  r'(?:(\d+)\s*[:.]\s*)?(\d+)([a-zA-Zа-яА-Я])?\s*[:.]?$',
 );
 final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
@@ -1106,19 +1122,53 @@ final class _Parser {
       ],
       notes: [
         for (final note in _notes)
-          UsfmNote(
-            id: note.id,
-            chapter: note.chapter,
-            verse: note.verse ?? 0,
-            kind: note.kind,
-            caller: note.caller,
-            nodes: note.nodes,
-          ),
+          if (_rangeOf(note) case (final range, final part, final partEnd))
+            UsfmNote(
+              id: note.id,
+              chapter: note.chapter,
+              verse: note.verse ?? 0,
+              kind: note.kind,
+              caller: note.caller,
+              nodes: note.nodes,
+              range: range,
+              rangePart: part,
+              rangePartEnd: partEnd,
+            ),
       ],
       droppedFragments: _dropped,
       unknownMarkers: _unknown,
       droppedControls: _controls,
     );
+  }
+
+  // Отрывок сноски [note] по её `\fr` или `\xo` и буквы частей у его краёв.
+  // `null` — места нет, оно не разобрано или к одному стиху, глава сноски
+  // в отрывок не входит. Лежит ли он весь в одном куске, здесь ещё
+  // не известно: концы кусков решает запись (`_verseEnds`).
+  (FootnoteRange?, String part, String partEnd) _rangeOf(_NoteBuilder note) {
+    final match = _originRange.firstMatch(note.origin.trim());
+    if (match == null || note.verse == null) {
+      return (null, '', '');
+    }
+    int? number(int group) => switch (match[group]) {
+      final digits? => int.tryParse(digits),
+      null => null,
+    };
+    final chapter = number(1) ?? note.chapter;
+    final range = FootnoteRange(
+      chapter,
+      number(2) ?? 0,
+      number(4) ?? chapter,
+      number(5) ?? 0,
+    );
+
+    return !range.isValid ||
+            note.chapter < range.chapter ||
+            note.chapter > range.chapterEnd ||
+            range.chapterEnd > maxChapterNumber ||
+            range.verseEnd > maxVerseNumber
+        ? (null, '', '')
+        : (range, match[3]?.toLowerCase() ?? '', match[6]?.toLowerCase() ?? '');
   }
 
   void _text(String raw) {
@@ -1143,6 +1193,9 @@ final class _Parser {
     final cleaned = _clean(text);
     if (cleaned.isEmpty) {
       return;
+    }
+    if (note != null && note.content.inOrigin) {
+      note.origin.write(cleaned);
     }
     if (_label case (_, _, final buffer)?) {
       buffer.write(cleaned);
@@ -1843,6 +1896,7 @@ final class _Parser {
       caller: caller,
       auto: raw == '+',
       nodes: note.content.finish(),
+      origin: '${note.origin}',
     );
     if (_targetKind == _Target.heading) {
       _heading?.notes.add(builder);
