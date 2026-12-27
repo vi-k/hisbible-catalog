@@ -8358,12 +8358,54 @@
       "asset": "vieovcb-2025-06-25_usfm.zip",
       "fetched": "2026-10-26"
     },
+    "vinokurov-grc": {
+      "updateDate": "2026-12-27",
+      "sha256": "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-grc-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
+    "vinokurov-grc-en": {
+      "updateDate": "2026-12-27",
+      "sha256": "bbc43688abd537c5d4fe45d66a79a52010397ec907e0ae6bb65d36c806ee6319",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-grc-en-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
+    "vinokurov-grc-uk": {
+      "updateDate": "2026-12-27",
+      "sha256": "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-grc-uk-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
+    "vinokurov-hbo": {
+      "updateDate": "2026-12-27",
+      "sha256": "81cc36ea15982952aaeb05db6f03761f398fd7675d17788a57672fcc74b7432d",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-hbo-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
+    "vinokurov-hbo-en": {
+      "updateDate": "2026-12-27",
+      "sha256": "61706db6fea66142791658f7a2a1f0d2bfbfdb28830ce01e671e89df0f083f8d",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-hbo-en-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
+    "vinokurov-hbo-uk": {
+      "updateDate": "2026-12-27",
+      "sha256": "72fb707cd24265174d491ee75dd8cc3ccfc37d4e346cdfd7cc2497ac810be392",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-hbo-uk-2026-12-27.zip",
+      "fetched": "2026-12-27"
+    },
     "vinokurov-lxx": {
-      "updateDate": "2026-12-24",
-      "sha256": "8547071390359cfa2889b7cdb51bfe75105617a92e2125dc33f8ce40c2e9d640",
-      "release": "sources-2026-12-24",
-      "asset": "vinokurov-lxx-2026-12-24.zip",
-      "fetched": "2026-12-24"
+      "updateDate": "2026-12-27",
+      "sha256": "df437756e8c8178f69c34a1051dbb211962207e378189be2d0bc071634effcd3",
+      "release": "sources-2026-12-27",
+      "asset": "vinokurov-lxx-2026-12-27.zip",
+      "fetched": "2026-12-27"
     },
     "viv": {
       "updateDate": "2012-11-26",
