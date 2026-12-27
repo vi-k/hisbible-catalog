@@ -27,6 +27,7 @@ export 'src/commentary/withdrawal_check.dart';
 export 'src/crosswire/articles.dart';
 export 'src/crosswire/crosswire_build.dart';
 export 'src/crosswire/kd_boundaries.dart';
+export 'src/crosswire/kd_moves.dart';
 export 'src/crosswire/kjv_canon.dart';
 export 'src/crosswire/osis_html.dart';
 export 'src/crosswire/zcom.dart';

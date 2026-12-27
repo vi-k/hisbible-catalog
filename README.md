@@ -220,9 +220,20 @@ that someone read and wrote down in
 the beginning of the paragraph where the comment starts, the verses it is on
 and a digest of the record's text. A record that has changed since stops the
 build of the module, and so does a split that loses or repeats a word: read
-the record again and correct its entry. The archive stays the same when a
-boundary changes, so a new boundary reaches the catalog only with a rebuild of
-`crosswire-kd` (`--rebuild crosswire-kd`).
+the record again and correct its entry.
+
+`KD` also has introductions at the end of the comment on another chapter:
+usually the previous one, sometimes a distant one. They move to their own
+chapter by
+`packages/catalog_builder/lib/src/crosswire/kd_moves.dart`: the record, its
+digest, the words the introduction starts with and the chapter it belongs to.
+A moved introduction goes before the chapter's own article, and in chapter 1
+after the article on the book; the verses of the comments do not change. The
+same checks stop the build.
+
+The archive stays the same when a boundary or a move changes, so the change
+reaches the catalog only with a rebuild of `crosswire-kd`
+(`--rebuild crosswire-kd`).
 
 The first run of each module writes its archive's URL, sha256, version and date
 to `sources/crosswire.lock.json`; the entries of other modules stay as they

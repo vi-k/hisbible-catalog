@@ -573,4 +573,237 @@ void main() {
       }
     });
   });
+
+  group('introductions moved by hand', () {
+    SplitArticles moved(List<ZComRecord> records, List<ArticleMove> moves) =>
+        splitArticles(records, ArticleMarker.verseReference, moves: moves);
+    ArticleMove tail(
+      ZComRecord record,
+      String from,
+      int to, {
+      bool last = false,
+    }) => ArticleMove.tail(
+      'Gen.${record.chapter}.${record.verse}',
+      recordDigest(record.text),
+      from: from,
+      to: to,
+      last: last,
+    );
+
+    // Заголовок следующей главы приклеен к последнему абзацу толкования.
+    final glued = rec(
+      14,
+      17,
+      '<div sID="a" type="x-p"/> The priest<note>Of <hi type="italic">Salem'
+      '</hi>.</note> blessed him. The Covenant - Genesis 15 '
+      '<div eID="a" type="x-p"/> <div sID="b" type="x-p"/> A new word<note>In '
+      'a vision.</note> came. <chapter eID="Gen.14"/> '
+      '<div eID="b" type="x-p"/> ',
+      verseEnd: 24,
+    );
+    const kept =
+        '<p>The priest<sup>1</sup> blessed him.</p>'
+        '<p><sup>1</sup> Of <i>Salem</i>.</p>';
+    const taken =
+        '<p>The Covenant - Genesis 15</p><p>A new word<sup>1</sup> '
+        'came.</p><p><sup>1</sup> In a vision.</p>';
+
+    test('a glued heading and its paragraphs go to the next chapter', () {
+      final split = moved(
+        [glued, rec(15, 1, 'After.')],
+        [tail(glued, 'The Covenant', 15)],
+      );
+
+      expect(rows(split), [
+        (comment, 14, 17, 24, kept),
+        (chapterArticle, 15, 0, null, taken),
+        (comment, 15, 1, null, '<p>After.</p>'),
+      ]);
+      expect(split.moved, 1);
+    });
+
+    test('before the article the chapter has, or after it', () {
+      final records = [glued, rec(15, 0, 'Its own.'), rec(15, 1, 'After.')];
+
+      expect(
+        rows(moved(records, [tail(glued, 'The Covenant', 15)]))
+            .map((r) => r.$5),
+        [kept, taken, '<p>Its own.</p>', '<p>After.</p>'],
+      );
+      expect(
+        rows(moved(records, [tail(glued, 'The Covenant', 15, last: true)]))
+            .map((r) => r.$5),
+        [kept, '<p>Its own.</p>', taken, '<p>After.</p>'],
+      );
+    });
+
+    test('to a distant chapter, and to chapter 1 after the book article', () {
+      final records = [
+        rec(0, 0, 'The book.'),
+        rec(1, 1, 'One.'),
+        rec(2, 1, 'Two.'),
+        glued,
+      ];
+
+      expect(
+        rows(moved(records, [tail(glued, 'The Covenant', 1)]))
+            .map((r) => (r.$1, r.$2, r.$5)),
+        [
+          (bookArticle, 0, '<p>The book.</p>'),
+          (bookArticle, 0, taken),
+          (comment, 1, '<p>One.</p>'),
+          (comment, 2, '<p>Two.</p>'),
+          (comment, 14, kept),
+        ],
+      );
+      expect(
+        rows(moved(records, [tail(glued, 'The Covenant', 2)]))
+            .map((r) => (r.$1, r.$2)),
+        [
+          (bookArticle, 0),
+          (comment, 1),
+          (chapterArticle, 2),
+          (comment, 2),
+          (comment, 14),
+        ],
+      );
+      // Без статьи о книге — перед главой 1.
+      expect(
+        rows(moved(records.sublist(1), [tail(glued, 'The Covenant', 1)]))
+            .map((r) => (r.$1, r.$2))
+            .take(2),
+        [(bookArticle, 0), (comment, 1)],
+      );
+    });
+
+    test('an article changes places with an introduction', () {
+      final wrong = rec(
+        15,
+        1,
+        '<title>Lament</title> <div sID="a" type="x-p"/>On 13. '
+        '<div eID="a" type="x-p"/> <div sID="b" type="x-p"/>'
+        '<reference osisRef="Gen.15.1">Gen 15:1</reference> After.',
+      );
+      final split = moved(
+        [rec(13, 1, 'Text.'), glued, wrong],
+        [
+          tail(glued, 'The Covenant', 15),
+          ArticleMove.article('Gen.15.1', recordDigest(wrong.text), to: 13),
+        ],
+      );
+
+      expect(rows(split).map((r) => (r.$1, r.$2, r.$3)), [
+        (chapterArticle, 13, 0),
+        (comment, 13, 1),
+        (comment, 14, 17),
+        (chapterArticle, 15, 0),
+        (comment, 15, 1),
+      ]);
+      expect(rows(split).first.$5, '<h4>Lament</h4><p>On 13.</p>');
+      expect(rows(split)[3].$5, taken);
+    });
+
+    test('a cut inside emphasis and inside a heading', () {
+      final emphasis = rec(
+        5,
+        17,
+        'He says: <hi type="italic">a bonis viris. The decision.</hi> - Then.',
+      );
+      // Издание взяло последний абзац толкования в заголовок.
+      final heading = rec(
+        12,
+        3,
+        'Song. <title type="x-s2">Thus <hi type="italic">it</hi> closes. '
+        'Oracles - 13</title> <div sID="a" type="x-p"/> Now.',
+      );
+      final split = moved(
+        [emphasis, rec(6, 1, 'Six.'), heading, rec(13, 1, 'Next.')],
+        [tail(emphasis, 'The decision', 6), tail(heading, 'Oracles', 13)],
+      );
+
+      expect(rows(split).map((r) => r.$5), [
+        '<p>He says: <i>a bonis viris.</i></p>',
+        '<p><i>The decision.</i> - Then.</p>',
+        '<p>Six.</p>',
+        '<p>Song.</p><p>Thus <i>it</i> closes.</p>',
+        '<h5>Oracles - 13</h5><p>Now.</p>',
+        '<p>Next.</p>',
+      ]);
+    });
+
+    test('the place of the comment comes from its whole text', () {
+      final range = rec(
+        14,
+        24,
+        '<reference osisRef="Gen.14.17-Gen.14.24">Gen 14:17-24</reference>'
+        '<div eID="a" type="x-p"/> The priest. The Covenant',
+      );
+      final split = moved(
+        [range, rec(15, 1, 'After.')],
+        [tail(range, 'The Covenant', 15)],
+      );
+
+      expect(rows(split).map((r) => (r.$1, r.$2, r.$3, r.$4)), [
+        (comment, 14, 17, 24),
+        (chapterArticle, 15, 0, null),
+        (comment, 15, 1, null),
+      ]);
+    });
+
+    test('a changed record or an unclear introduction stops the build', () {
+      void refused(List<ZComRecord> records, ArticleMove move, String why) {
+        expect(
+          () => moved(records, [move]),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains(why),
+            ),
+          ),
+          reason: why,
+        );
+      }
+
+      final move = tail(glued, 'The Covenant', 15);
+      final next = rec(15, 1, 'After.');
+      refused(
+        [rec(14, 17, glued.text.replaceFirst('new', 'old')), next],
+        move,
+        'the record at Gen.14.17 changed',
+      );
+      refused([next], move, 'no record at Gen.14.17');
+      refused([glued], move, 'no chapter 15');
+      refused([glued, next], tail(glued, 'A covenant', 15), '0 places');
+      refused([glued, next], tail(glued, '. ', 15), '4 places');
+      refused([glued, next], tail(glued, 'a vision', 15), 'is inside <note>');
+      refused([glued, next], tail(glued, 'The priest', 15), 'nothing is left');
+      refused(
+        [glued, next],
+        ArticleMove.article('Gen.14.17', recordDigest(glued.text), to: 15),
+        'no article at Gen.14.17',
+      );
+    });
+
+    test('the moves of KD: each names its record and another chapter', () {
+      final froms = <(String, bool)>{};
+      final targets = <(int, int)>{};
+      for (final move in kdMoves) {
+        final start = parseOsisRef(move.verse)!.start;
+        final last = Versification.standard.lastVerses(
+          VerseScheme.eng,
+          start.book,
+        );
+        expect(move.digest, matches(r'^[0-9a-f]{16}$'), reason: move.verse);
+        expect(move.to, isNot(start.chapter), reason: move.verse);
+        expect(last, contains(move.to), reason: move.verse);
+        expect(
+          froms.add((move.verse, move.from == null)),
+          isTrue,
+          reason: move.verse,
+        );
+        expect(targets.add((start.book, move.to)), isTrue, reason: move.verse);
+      }
+    });
+  });
 }
