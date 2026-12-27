@@ -48,9 +48,7 @@ void main() {
     );
 
     test('the writer refuses them for a book and for a chapter', () {
-      for (final scheme in VerseScheme.values.where(
-        (scheme) => !scheme.inFiles,
-      )) {
+      for (final scheme in VerseScheme.values.where((s) => !s.inFiles)) {
         expect(() => write(scheme: scheme), throwsArgumentError);
         expect(() => write(chapters: {2: scheme}), throwsArgumentError);
       }

@@ -23,18 +23,19 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
       '$_supper$_vulPsalm$_vestments',
   (VerseScheme.vul, VerseScheme.lxx):
       '$_letter$_vulHotSoul$_vulLastWords$_supper$_vulStarts$_vulPsalm'
-      '$_nineveh',
+      '$_nineveh$_jewels',
   (VerseScheme.vul, VerseScheme.org):
       '$_vulGreek$_letter$_vulHotSoul$_holyName$_supper$_vulStarts',
   (VerseScheme.vul, VerseScheme.greek):
-      '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration',
-  (VerseScheme.vul, VerseScheme.eng): '$_vulEnglish$_mercifulLatin',
+      '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration'
+      '$_jewels',
+  (VerseScheme.vul, VerseScheme.eng): '$_vulEnglish$_mercifulLatin$_jewels',
   (VerseScheme.greekalt, VerseScheme.rso):
       '$_douay$_shameSynodal$_farewell$_dutchSynodal$_watch$_fool'
       '$_leave$_sightCrampon',
   (VerseScheme.greekalt, VerseScheme.vul):
       '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon$_dutchLatin'
-      '$_lxx2012Law$_sightLatin$_guideHired',
+      '$_lxx2012Law$_sightLatin$_guideHired$_leaveLatin$_widow',
   (VerseScheme.greekalt, VerseScheme.eng): _shameKing,
   (VerseScheme.greekalt, VerseScheme.lxx): '$_court$_roast$_nineveh$_leaveSoon',
   (VerseScheme.rso, VerseScheme.greek):
@@ -55,7 +56,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.greek, VerseScheme.org):
       '$_suretyApart$_holyName$_shameAlone$_garments$_oilGreek$_daughters'
       '$_blessing',
-  (VerseScheme.greek, VerseScheme.greekalt): _shameSecrets,
+  (VerseScheme.greek, VerseScheme.greekalt): '$_shameSecrets$_blessing',
   (VerseScheme.org, VerseScheme.rso):
       '$_greekSynodal$_tearsDried$_holyNameSynodal$_synodalStarts',
   (VerseScheme.eng, VerseScheme.org): '$_weeping$_jonathan',
@@ -78,13 +79,32 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
       '$_ownDouay$_ownSight$_ownFarewell',
   (VerseScheme.engalt, VerseScheme.engalt2):
       '$_ownWycliffe$_ownCroatian$_ownFarewell',
-  (VerseScheme.engalt2, VerseScheme.vul): _wycliffeVulgate,
+  (VerseScheme.engalt2, VerseScheme.vul): '$_wycliffeVulgate$_denKingSpeaks',
   (VerseScheme.engalt2, VerseScheme.rso):
       '$_wycliffeSlave$_wycliffeWatch$_croatianSynodal',
   (VerseScheme.engalt2, VerseScheme.org): _wycliffeSlave,
   (VerseScheme.engalt2, VerseScheme.lxx): '$_wycliffeSlave$_nineveh',
   (VerseScheme.engalt2, VerseScheme.rsc): _wycliffeHuli,
-  (VerseScheme.engalt2, VerseScheme.greekalt): _wycliffeCrampon,
+  (VerseScheme.engalt2, VerseScheme.greekalt):
+      '$_wycliffeCrampon$_denKingSpeaks',
+  (VerseScheme.dutch, VerseScheme.eng): _dutchMerciful,
+  (VerseScheme.dutch, VerseScheme.vul):
+      '$_dutchVulTobit$_dutchFear$_dutchVulJudith$_dutchVulMaccabees'
+      '$_dutchVulSirach',
+  (VerseScheme.dutch, VerseScheme.rso): _dutchRso,
+  (VerseScheme.dutch, VerseScheme.lxx):
+      '$_dutchHotSoul$_dutchSnow$_dutchDemon$_dutchReproof$_dutchAngel',
+  (VerseScheme.dutch, VerseScheme.org):
+      '$_dutchHotSoul$_dutchSnow$_dutchFarewell$_dutchReproof'
+      '$_dutchAngel',
+  (VerseScheme.dutch, VerseScheme.greek):
+      '$_letter$_dutchBrenton$_dutchAngelTokPisin$_dutchEcbatana',
+  (VerseScheme.dutch, VerseScheme.greekalt):
+      '$_dutchFear$_dutchDemon$_dutchCamels$_dutchLeave$_dutchCovenant'
+      '$_dutchAngel$_dutchTurn',
+  (VerseScheme.dutch, VerseScheme.engalt):
+      '$_dutchFear$_dutchHotSoul$_dutchCovenant$_dutchHidden$_dutchPasses',
+  (VerseScheme.dutch, VerseScheme.engalt2): _dutchBlessed,
 };
 
 const _vulTobit = '''
@@ -776,6 +796,14 @@ SIR 45:1 = SIR 45:1
 SIR 44:27 = SIR 44:24
 ''';
 
+// То же у нидерландских: «мужа милости» и «Моисея» они делят на два стиха.
+const _dutchMerciful = '''
+SIR 44:26 = SIR 45:1
+SIR 45:1 = SIR 45:1
+SIR 44:26 = SIR 44:24
+SIR 45:1 = SIR 44:24
+''';
+
 const _jonathanDouay = '1SA 20:42 = 1SA 20:42-43\n';
 
 // Облачение первосвященника, Сир 50: маслина и «надевал одежду» у Вульгаты —
@@ -1064,4 +1092,363 @@ TOB 11:12-13 = TOB 11:12
 TOB 11:14 = TOB 11:13
 TOB 11:13 = TOB 11:13
 TOB 11:14-15 = TOB 11:14
+''';
+
+// Ниже — счёт `dutch` (OpenVertaling и OpenWoord): перевод с греческого,
+// но короткими стихами Вульгаты, которая сам рассказ ведёт иначе.
+
+const _dutchVulTobit = '''
+TOB 1:4-5 = TOB 1:4-5
+TOB 1:6-7 = TOB 1:6
+TOB 1:8 = TOB 1:7
+TOB 1:16 = TOB 1:16-17
+TOB 1:15 = TOB 1:16
+TOB 1:17-18 = TOB 1:18
+TOB 2:14 = TOB 2:21
+TOB 2:15 = TOB 2:22-23
+TOB 5:5-6 = TOB 5:5-6
+TOB 5:7-8 = TOB 5:7
+TOB 5:9 = TOB 5:8
+TOB 5:9 ~ TOB 5:15
+TOB 5:10-11 = TOB 5:9-10
+TOB 5:21 = TOB 5:14
+TOB 5:16-21 = TOB 5:19
+TOB 5:24 = TOB 5:21
+TOB 5:22-23 = TOB 5:21
+TOB 5:22 ~ TOB 5:20
+TOB 5:24 = TOB 5:22
+TOB 5:25 = TOB 5:23
+TOB 5:25 = TOB 5:22
+TOB 6:17-18 = TOB 6:16
+TOB 6:19-20 = TOB 6:19
+TOB 6:22 = TOB 6:22
+TOB 6:21 = TOB 6:22
+TOB 6:23 = TOB 6:22
+TOB 7:1-2 = TOB 7:1-2
+TOB 7:2 = TOB 7:1
+TOB 6:23 = TOB 7:1
+TOB 10:7-8 = TOB 10:7
+TOB 10:9 ~ TOB 10:7
+TOB 10:11 = TOB 10:8-9
+TOB 10:10 = TOB 10:9
+TOB 10:11 = TOB 10:10
+TOB 10:12-13 = TOB 10:11
+TOB 10:12 = TOB 10:12-13
+TOB 11:1 = TOB 11:1
+TOB 10:13 = TOB 11:1
+TOB 11:10 = TOB 11:10
+TOB 11:10 = TOB 11:13-15
+TOB 11:11 = TOB 11:11
+TOB 11:12-15 = TOB 11:17
+TOB 11:12 = TOB 11:16
+TOB 13:4 = TOB 13:5-6
+TOB 13:5-8 = TOB 13:6-9
+TOB 13:18-19 = TOB 13:21
+TOB 13:18 ~ TOB 13:20
+TOB 14:9 = TOB 14:12
+TOB 14:9 = TOB 14:10-11
+TOB 14:9 = TOB 14:13
+TOB 14:10-11 ~ TOB 14:12
+TOB 14:12 ~ TOB 14:11
+TOB 14:13 ~ TOB 14:13
+''';
+
+// Страх Рагуила за Товию, Тов 7: у Вульгаты он — стих 11, а отказ от еды — 10.
+const _dutchFear = '''
+TOB 7:9-10 = TOB 7:9
+TOB 7:11 = TOB 7:11
+TOB 7:12 = TOB 7:10
+TOB 7:12-13 = TOB 7:14
+''';
+
+const _dutchVulJudith = '''
+JDT 3:10 = JDT 3:12
+JDT 3:11-12 = JDT 3:13
+JDT 6:17 = JDT 6:19-20
+JDT 6:18 = JDT 6:21
+JDT 7:7 = JDT 7:6
+JDT 7:6 = JDT 7:6
+JDT 7:7 = JDT 7:7
+JDT 9:10-11 = JDT 9:12
+JDT 9:12 = JDT 9:14
+JDT 9:16-17 = JDT 9:17
+JDT 11:10 = JDT 11:10-11
+JDT 11:11-12 = JDT 11:12
+JDT 11:14 = JDT 11:14
+JDT 11:15 = JDT 11:15
+JDT 11:14 = JDT 11:15
+JDT 11:16 = JDT 11:15
+JDT 11:17 = JDT 11:16-17
+JDT 13:4-6 = JDT 13:5-7
+JDT 13:7 = JDT 13:8-9
+JDT 13:8 = JDT 13:9
+JDT 13:9-10 = JDT 13:10
+JDT 13:11 = JDT 13:11
+''';
+
+const _dutchVulMaccabees = '''
+1MA 1:21 = 1MA 1:21
+1MA 1:22 = 1MA 1:22
+1MA 1:22 = 1MA 1:21
+1MA 1:23 = 1MA 1:23
+1MA 1:52-55 = 1MA 1:51-54
+''';
+
+const _dutchVulSirach = '''
+SIR 1:12 = SIR 1:13
+SIR 1:12 = SIR 1:19
+SIR 1:17 = SIR 1:23
+SIR 1:18 = SIR 1:22
+SIR 3:14-15 = SIR 3:15
+SIR 3:16 = SIR 3:16
+SIR 3:17 = SIR 3:17
+SIR 3:16 = SIR 3:17
+SIR 7:31-32 = SIR 7:34
+SIR 7:33 = SIR 7:35
+SIR 9:10-11 = SIR 9:12-13
+SIR 13:9-10 = SIR 13:10
+SIR 13:9 ~ SIR 13:9
+SIR 13:10 = SIR 13:11
+SIR 24:1-2 = SIR 24:1-2
+SIR 24:1-2 ~ SIR 24:3-4
+SIR 24:10-11 = SIR 24:14-15
+SIR 28:15-16 = SIR 28:16-17
+SIR 28:16 ~ SIR 28:18
+SIR 31:21 = SIR 31:22
+SIR 31:21 = SIR 31:24
+SIR 31:22 = SIR 31:23
+SIR 31:30 = SIR 31:32
+SIR 31:31 = SIR 31:33
+SIR 31:31 = SIR 31:35
+SIR 31:31 ~ SIR 31:34
+SIR 33:30 = SIR 33:31
+SIR 33:31 = SIR 33:32-33
+SIR 34:16 = SIR 34:17-18
+SIR 34:17 = SIR 34:19
+SIR 34:18 = SIR 34:20
+SIR 34:17 = SIR 34:20
+SIR 36:18 = SIR 36:18
+SIR 36:19 = SIR 36:18-19
+SIR 38:28-30 = SIR 38:28
+SIR 38:31-33 = SIR 38:29-31
+SIR 38:38 = SIR 38:36-37
+SIR 38:39 = SIR 38:38
+SIR 39:18 = SIR 39:19
+SIR 39:18 = SIR 39:18
+SIR 39:19 = SIR 39:20
+SIR 39:19 = SIR 39:19
+SIR 39:20 = SIR 39:21
+SIR 39:21 = SIR 39:22
+SIR 39:25 = SIR 39:26
+SIR 39:20 = SIR 39:26
+SIR 41:22-24 = SIR 41:22-24
+SIR 41:23 = SIR 41:24
+SIR 41:25 = SIR 41:25-26
+SIR 41:26 = SIR 41:26-27
+SIR 41:27-28 = SIR 41:27-28
+SIR 44:12 = SIR 44:12
+SIR 44:12 = SIR 44:11
+SIR 44:13 = SIR 44:13
+SIR 44:13 = SIR 44:12
+SIR 44:14 = SIR 44:13
+SIR 47:22 = SIR 47:22-23
+SIR 47:23-24 = SIR 47:24
+SIR 47:25 = SIR 47:25
+SIR 47:26 = SIR 47:26-28
+SIR 47:27 = SIR 47:29
+SIR 47:28 = SIR 47:30-31
+SIR 50:4-5 = SIR 50:4-5
+SIR 50:6-7 = SIR 50:6-7
+SIR 50:7 = SIR 50:8
+SIR 50:6 = SIR 50:8
+SIR 50:10-12 = SIR 50:11-13
+SIR 50:13 = SIR 50:13-15
+SIR 50:14 = SIR 50:15
+SIR 51:7 = SIR 51:7
+SIR 51:8 = SIR 51:8-9
+''';
+
+const _dutchRso = '''
+1ES 3:17-18 = 1ES 3:17
+1ES 3:19 = 1ES 3:18
+2ES 9:14 = 2ES 9:14-15
+2ES 9:15 = 2ES 9:15
+2ES 9:16-17 = 2ES 9:16-17
+TOB 5:5-6 = TOB 5:4
+TOB 5:7-8 = TOB 5:5
+TOB 11:10 = TOB 11:9-11
+TOB 11:11 = TOB 11:12
+TOB 11:10 = TOB 11:12
+TOB 11:12 = TOB 11:13
+TOB 11:11 = TOB 11:13
+TOB 11:13-14 = TOB 11:13
+TOB 11:14-17 = TOB 11:14
+SIR 3:21 = SIR 3:19
+SIR 13:15-18 = SIR 13:16-19
+SIR 17:6 = SIR 17:5-6
+SIR 17:5 ~ SIR 17:5
+SIR 17:7-8 = SIR 17:7-8
+SIR 17:7 = SIR 17:8
+SIR 20:7 = SIR 20:2-3
+SIR 22:10 = SIR 22:9
+SIR 22:11-12 = SIR 22:10
+SIR 36:17-18 = SIR 36:16-17
+SIR 36:19 = SIR 36:18-19
+SIR 37:12 = SIR 37:11-13
+SIR 37:13 = SIR 37:14-16
+SIR 38:28-29 = SIR 38:27
+SIR 38:30-33 = SIR 38:28-31
+SIR 39:18 = SIR 39:17-18
+SIR 39:19 = SIR 39:19-20
+SIR 47:23-24 = SIR 47:24
+SIR 47:25 = SIR 47:25
+SIR 47:26 = SIR 47:26-28
+SIR 47:27 = SIR 47:29
+SIR 47:28 = SIR 47:30-31
+SIR 47:27 = SIR 47:30
+''';
+
+// «Горячая душа — как пылающий огонь», Сир 23: у KJV — конец стиха 16,
+// у греческого и у переводов с него — начало 17-го.
+const _dutchHotSoul = '''
+SIR 23:19 = SIR 23:16
+SIR 23:20-22 = SIR 23:17
+''';
+
+// «Признающий вину избежит вреда», Сир 20: у греческого — свой стих 3.
+const _dutchReproof = '''
+SIR 20:1 = SIR 20:2-3
+''';
+
+// «Рассыпает снег, как птиц», Сир 43: у KJV — конец стиха 17.
+const _dutchSnow = '''
+SIR 43:17 = SIR 43:17
+SIR 43:17-18 = SIR 43:16
+SIR 43:18 = SIR 43:17
+SIR 43:19-20 = SIR 43:18
+''';
+
+// Бегство демона и любовь Товии, Тов 6: у KJV всё это — стих 17.
+const _dutchDemon = '''
+TOB 6:20-22 = TOB 6:18
+TOB 6:23 = TOB 6:19
+TOB 7:1-2 = TOB 7:1-2
+TOB 7:2 = TOB 7:1
+TOB 6:23 = TOB 7:1
+''';
+
+// «И не знал, что это ангел», Тов 5: у KJV — начало стиха 5, у греческого —
+// конец стиха 4.
+const _dutchAngel = '''
+TOB 5:5-6 = TOB 5:4
+TOB 5:7-8 = TOB 5:5
+''';
+
+// А у ток-писина и хули эти слова начинают стих 5, как у KJV, но там нет
+// и слов «это был ангел»: они тоже в стихе 5.
+const _dutchAngelTokPisin = '''
+TOB 5:5 = TOB 5:4
+TOB 5:6-8 = TOB 5:5
+''';
+
+// Любовь Товии и приход в Екбатаны, Тов 6–7: глава 7 у Винокурова — по счёту
+// Брентона, а любовь Товии — в главе 6.
+const _dutchEcbatana = '''
+TOB 6:23 = TOB 6:17
+TOB 6:23 = TOB 7:1
+TOB 7:1-2 = TOB 7:1-2
+TOB 7:2 = TOB 7:1
+''';
+
+// Обращение к Богу, Тов 13: у хорватского стих 6 KJV — три стиха.
+const _dutchTurn = '''
+TOB 13:4 = TOB 13:5-6
+TOB 13:5 = TOB 13:7
+TOB 13:6-7 = TOB 13:8
+''';
+
+// «Там вход в Иудею», Иудифь 4: у перевода на ши — свой стих 7.
+const _dutchPasses = '''
+JDT 4:5-6 = JDT 4:6-7
+''';
+
+// Враги Даниила во рву, Дан 14: у Crampon — свой стих.
+const _denKingSpeaks = '''
+DAN 14:40 = DAN 14:40-41
+DAN 14:41 = DAN 14:42
+''';
+
+// Просьба Товии отпустить его, Тов 10: у Брентона — свой стих 8.
+const _dutchBrenton = '''
+TOB 10:7-9 = TOB 10:7
+TOB 10:10 = TOB 10:8
+TOB 10:12 = TOB 10:12-13
+TOB 10:13 = TOB 10:13
+''';
+
+// «Возьми слугу и двух верблюдов», Тов 9: у Crampon клятва Рагуила — уже
+// после счёта дней.
+const _dutchCamels = '''
+TOB 9:2-3 = TOB 9:2
+TOB 9:3 = TOB 9:3
+TOB 9:4-5 = TOB 9:4
+TOB 9:6-7 = TOB 9:5
+TOB 9:3 = TOB 9:5
+''';
+
+// Та же просьба у Винокурова и хорватского: ответ тестя у них — стих 9.
+const _dutchLeave = '''
+TOB 10:7-9 = TOB 10:7
+TOB 10:10 = TOB 10:8
+TOB 10:11 = TOB 10:9-10
+TOB 10:12 = TOB 10:11-12
+TOB 10:13 = TOB 10:13-14
+''';
+
+// Прощание Едны и отъезд, Тов 10: у Crampon — стихи 13 и 14.
+const _dutchFarewell = '''
+TOB 10:12 = TOB 10:11-12
+TOB 10:13 = TOB 10:13-14
+''';
+
+// «Отпусти меня», Тов 10: у Винокурова и хорватского просьба — стих 8,
+// у Вульгаты — стих 9, уже после ответа тестя.
+const _leaveLatin = '''
+TOB 10:8 = TOB 10:9
+TOB 10:9 = TOB 10:8-9
+''';
+
+// Вопль вдовы, Сир 35: у Вульгаты слёзы и вопль — один стих, а «они восходят
+// до неба» — её вставка.
+const _widow = '''
+SIR 35:18-19 = SIR 35:18
+SIR 35:19 ~ SIR 35:19
+''';
+
+// Драгоценные камни Иерусалима, Тов 13: у Вульгаты — стих 21, а «блажен
+// я» — её вставка.
+const _jewels = '''
+TOB 13:21 = TOB 13:16
+TOB 13:20 ~ TOB 13:16
+''';
+
+// «Перед истиной Божией и заветом», Сир 41: у KJV — конец стиха 19.
+const _dutchCovenant = '''
+SIR 41:23-24 = SIR 41:19-20
+SIR 41:24-25 = SIR 41:21
+SIR 41:25 = SIR 41:22
+''';
+
+// «Дети, храните наставление», Сир 41: у Библии 1939 года — начало стиха 16.
+const _dutchHidden = '''
+SIR 41:18 = SIR 41:14
+SIR 41:20 = SIR 41:16
+SIR 41:17 = SIR 41:16
+''';
+
+// «Благословен Ты, Боже», Тов 11: у Винокурова и хорватского — стих 14.
+const _dutchBlessed = '''
+TOB 11:11 = TOB 11:13
+TOB 11:12-15 = TOB 11:14
+TOB 11:16-17 = TOB 11:15
 ''';

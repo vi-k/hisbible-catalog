@@ -9,6 +9,7 @@ const vul = VerseScheme.vul;
 const lxx = VerseScheme.lxx;
 const greek = VerseScheme.greek;
 const greekalt = VerseScheme.greekalt;
+const dutch = VerseScheme.dutch;
 const engalt = VerseScheme.engalt;
 const engalt2 = VerseScheme.engalt2;
 
@@ -170,7 +171,9 @@ void main() {
     });
 
     test('Bel after Susanna of 65 verses', () {
-      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13, DAN 14'});
+      expect(read('DAN 13:65, DAN 14:42'), {vul: 'DAN 13, DAN 14'});
+      // Библия 1939 года.
+      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13', engalt2: 'DAN 14'});
       expect(read('DAN 13:64, DAN 14:42', other: rso), isEmpty);
     });
 
@@ -249,7 +252,7 @@ void main() {
       const daniel = 'DAN 3:97, DAN 5:31, DAN 6:28';
       expect(read('$daniel, DAN 14:42', other: rso), {
         greekalt: 'DAN 3',
-        engalt2: 'DAN 14',
+        engalt: 'DAN 14',
       });
       // У Синодального в третьей главе сто стихов.
       expect(
@@ -285,11 +288,14 @@ void main() {
       });
       expect(read('SIR 16:30, SIR 22:27', stored: stored), isEmpty);
       const own =
-          'SIR 12:18, SIR 23:27, SIR 29:28, SIR 41:27, SIR 47:25, BAR 6:73';
+          'TOB 7:20, WIS 16:29, SIR 12:18, SIR 23:27, SIR 29:28, SIR 41:27, '
+          'SIR 45:26, SIR 47:25, BAR 6:73, 2MA 8:36';
       expect(read('SIR 16:31, SIR 22:27, $own', stored: stored), {
         greekalt: 'SIR 16, SIR 22',
         greek: 'SIR 29',
-        engalt: 'SIR 12, SIR 23, SIR 41, SIR 47, BAR 6',
+        engalt:
+            'TOB 7, WIS 16, SIR 12, SIR 23, SIR 41, SIR 45, SIR 47, BAR 6, '
+            '2MA 8',
       });
     });
 
@@ -349,6 +355,14 @@ void main() {
         greek: 'DAN 14',
       });
       expect(read('DAN 13:63, DAN 14:41', other: org), isEmpty);
+      expect(
+        read(
+          'DAN 13:64, DAN 14:41, SIR 22:27',
+          stored: const {'DAN': org, 'SIR': org},
+        ),
+        {rso: 'DAN 13', greek: 'DAN 14', greekalt: 'SIR 22'},
+      );
+      expect(read('SIR 22:27', other: org), isEmpty);
     });
 
     test('Dutch: the count of the Statenvertaling goes by Exodus 5 and 6', () {
@@ -368,6 +382,50 @@ void main() {
       // У амхарского в Ин 1 тоже 52 стиха, а Исход обычный.
       expect(read('EXO 5:23, EXO 6:30, $ends', stored: stored), isEmpty);
       expect(read('JHN 1:52'), isEmpty);
+      // NBG 1951; у греческой Септуагинты в главе тоже 72 стиха.
+      expect(read('EXO 5:24, EXO 6:29, NEH 7:72'), {
+        greek: 'EXO 5, EXO 6',
+        org: 'NEH 7',
+      });
+      expect(read('EXO 5:23, EXO 6:30, NEH 7:72'), isEmpty);
+    });
+
+    test('OpenVertaling: the deuterocanon goes by Tobit 5 too', () {
+      const other =
+          'WIS 5:24, WIS 6:25, WIS 9:19, SIR 48:28, SIR 49:19, '
+          'WIS 12:27, 1MA 12:54, 1MA 13:54, 2MA 12:46, 2MA 15:40, 1ES 4:63';
+      const books = 'TOB JDT ESG WIS SIR BAR S3Y BEL 1MA 3MA 1ES 2ES MAN';
+      const stored = {
+        'TOB': rso, 'WIS': rso, 'SIR': rso, '2MA': rso, '3MA': rso, //
+        '1ES': rso, '2ES': rso,
+      };
+      // Все главы таблиц `tool/dutch`, их длины называет сама схема.
+      final own = [
+        for (final code in books.split(' '))
+          for (final MapEntry(:key, :value)
+              in Versification.standard.lastVerses(dutch, n(code)).entries)
+            '$code $key:$value',
+      ];
+      expect(own, hasLength(101));
+      final ends = '$other, ${own.join(', ')}';
+      final found = read('EXO 5:24, EXO 6:29, $ends', stored: stored);
+      expect(found.keys, unorderedEquals([greek, dutch, vul, eng]));
+      expect(
+        sorted(found[dutch]!),
+        sorted([for (final place in own) place.split(':').first].join(', ')),
+      );
+      expect(
+        sorted(found[vul]!),
+        sorted('WIS 5, WIS 9, SIR 48, SIR 49, 1MA 12, 1MA 13, 2MA 12, 2MA 15'),
+      );
+      expect(sorted(found[eng]!), sorted('WIS 6, WIS 12, 1ES 4'));
+      // Без Товита 5 из 29 стихов — ни одной главы схемы `dutch`.
+      final without = ends.replaceFirst('TOB 5:29', 'TOB 5:22');
+      expect(
+        read('EXO 5:24, EXO 6:29, $without', stored: stored)[dutch],
+        isNull,
+      );
+      expect(read('EXO 5:23, EXO 6:30, $ends', stored: stored)[dutch], isNull);
     });
 
     test('Croatian: the title of a psalm in one verse', () {
@@ -398,7 +456,7 @@ void main() {
         'JOS 20:9, 1KI 8:66, EZR 17:73, PSA 1:6, PSA 150:6, PRO 24:62, '
         'ISA 3:26, ISA 9:21, JER 25:19, JER 29:7, JER 30:11, JER 32:24, '
         'LAM 3:66, HOS 6:11, ZEC 3:10, TOB 4:21, PSA 12:6, TOB 13:18, '
-        'SIR 31:26, '
+        'SIR 22:27, SIR 31:26, '
         'SIR 32:20, SIR 33:12, SIR 34:31, SIR 35:24, SIR 36:31';
 
     Map<VerseScheme, String> edition(String own) {
@@ -495,9 +553,9 @@ void main() {
     test('Psalm 12 with the title in its first verse', () {
       const own = 'SIR 30:40, JOS 9:27';
       for (final proverbs in const ['', ', PRO 30:33']) {
-        expect(edition('$own$proverbs')[greekalt], 'PSA 12');
+        expect(edition('$own$proverbs')[greekalt], 'PSA 12, SIR 22');
       }
-      expect(edition('$own, PRO 30:1')[greekalt], isNull);
+      expect(edition('$own, PRO 30:1')[greekalt], 'SIR 22');
     });
 
     test('Vinokurov: only Joshua 9 and Sirach 43', () {
@@ -738,6 +796,152 @@ void main() {
     expect(Versification.isRenumbered(VerseRef(n('BEL'), 1, 1)), isTrue);
   });
 
+  VerseRef at(String place) {
+    final [code, numbers] = place.split(' ');
+    final [chapter, verse] = numbers.split(':').map(int.parse).toList();
+
+    return VerseRef(n(code), chapter, verse);
+  }
+
+  test(
+    'the deuterocanon of the Dutch and of Crampon opens on the same text',
+    () {
+      final vs = Versification.standard;
+
+      // Стих издания, схема его главы и стих KJV (в 3 Макк — WEB) с тем же
+      // текстом; [file] — схема книги в файле.
+      for (final (file, own, scheme, common) in const [
+        // OpenVertaling и OpenWoord.
+        (rso, 'TOB 5:9', dutch, 'TOB 5:6'),
+        (rso, 'TOB 14:17', dutch, 'TOB 14:15'),
+        (eng, 'JDT 8:28', dutch, 'JDT 8:33'),
+        (rso, 'SIR 2:9', dutch, 'SIR 2:7'),
+        (rso, 'SIR 20:7', dutch, 'SIR 20:3'),
+        (rso, 'SIR 36:10', vul, 'SIR 36:8'),
+        (rso, 'WIS 5:24', vul, 'WIS 5:23'),
+        (eng, 'BAR 6:10', dutch, 'BAR 6:11'),
+        (eng, 'ESG 11:3', dutch, 'ESG 11:4'),
+        (eng, 'ESG 15:9', dutch, 'ESG 15:11'),
+        (eng, 'MAN 1:12', dutch, 'MAN 1:13'),
+        (lxx, 'S3Y 1:59', dutch, 'S3Y 1:36'),
+        (eng, 'BEL 1:5', dutch, 'BEL 1:6'),
+        (rso, '1ES 8:50', dutch, '1ES 8:49'),
+        (eng, '1MA 1:30', dutch, '1MA 1:29'),
+        (rso, '3MA 7:17', dutch, '3MA 7:20'),
+        // Crampon.
+        (eng, 'SIR 3:20', greek, 'SIR 3:21'),
+        (eng, 'SIR 19:18', greek, 'SIR 19:20'),
+        (eng, 'SIR 33:29', greekalt, 'SIR 33:30'),
+        (rso, 'DAN 14:20', greekalt, 'BEL 1:21'),
+        (org, 'TOB 5:22', greekalt, 'TOB 5:21'),
+        (org, 'TOB 6:1', greekalt, 'TOB 5:22'),
+        (org, 'TOB 14:8', greekalt, 'TOB 14:9'),
+        // Библия 1939 года.
+        (org, 'SIR 22:9', greekalt, 'SIR 22:7'),
+        (org, 'SIR 41:22', engalt, 'SIR 41:21'),
+        (eng, 'BAR 6:50', engalt, 'BAR 6:49'),
+        (eng, '2MA 8:33', engalt, '2MA 8:30'),
+        (eng, 'BAR 6:16', engalt, 'BAR 6:17'),
+        (org, 'SIR 12:18', engalt, 'SIR 12:17'),
+        (org, 'SIR 47:25', engalt, 'SIR 47:24'),
+        (eng, 'DAN 14:40', engalt2, 'BEL 1:41'),
+      ]) {
+        final verse = at(own);
+        final schemes = BookSchemes(
+          schemes: {verse.book: file},
+          chapters: {
+            verse.book: {verse.chapter: scheme},
+          },
+        );
+        expect(vs.toCanonicalIn(verse, schemes), at(common), reason: own);
+        expect(
+          vs.fromCanonical(at(common), scheme, within: verse.book),
+          verse,
+          reason: common,
+        );
+        expect(vs.versesIn(verse, scheme, eng), contains(at(common)));
+        expect(vs.versesIn(at(common), eng, scheme), contains(verse));
+        expect(Versification.isRenumbered(verse), isTrue, reason: own);
+      }
+    },
+  );
+
+  test('a verse opens where its text is: the Dutch of 1939 and Crampon', () {
+    final vs = Versification.standard;
+    for (final (scheme, common, own) in [
+      // Библия 1939 года: текст стоит в соседнем стихе.
+      (engalt, 'TOB 7:4', 'TOB 7:4'),
+      (engalt, 'TOB 7:7', 'TOB 7:7'),
+      (engalt, 'TOB 7:18', 'TOB 7:20'),
+      (engalt, 'WIS 16:17', 'WIS 16:16'),
+      (engalt, 'SIR 12:16', 'SIR 12:16'),
+      (engalt, 'SIR 12:17', 'SIR 12:18'),
+      (engalt, 'SIR 45:21', 'SIR 45:20'),
+      (engalt, 'SIR 47:23', 'SIR 47:23'),
+      (engalt, 'SIR 47:24', 'SIR 47:25'),
+      (engalt, 'BAR 6:16', 'BAR 6:15'),
+      (engalt, 'BAR 6:17', 'BAR 6:16'),
+      (engalt2, 'BEL 1:42', 'DAN 14:40'),
+      // Crampon.
+      (greek, 'SIR 10:19', 'SIR 10:19'),
+      (greek, 'SIR 10:20', 'SIR 10:20'),
+      (greek, 'SIR 13:22', 'SIR 13:21'),
+      (greek, 'SIR 13:23', 'SIR 13:22'),
+      (greek, 'SIR 17:9', 'SIR 17:8'),
+      (greek, 'SIR 20:3', 'SIR 20:3'),
+      (greek, 'SIR 20:4', 'SIR 20:3'),
+      (greek, 'SIR 20:20', 'SIR 20:19'),
+      (greek, 'SIR 22:18', 'SIR 22:16'),
+    ]) {
+      final verse = at(own);
+      expect(
+        vs.fromCanonical(at(common), scheme, within: verse.book),
+        verse,
+        reason: '$common, ${scheme.name}',
+      );
+    }
+    // И обратно: по первому из мест стиха.
+    for (final (scheme, own, common) in [
+      (engalt, 'TOB 7:5', 'TOB 7:5'),
+      (engalt, 'SIR 12:17', 'SIR 12:16'),
+      (engalt, 'SIR 47:24', 'SIR 47:23'),
+      (engalt, 'BAR 6:17', 'BAR 6:17'),
+      (greek, 'SIR 13:21', 'SIR 13:22'),
+      (greek, 'SIR 20:3', 'SIR 20:4'),
+      (greek, 'SIR 20:18', 'SIR 20:19'),
+    ]) {
+      expect(vs.toCanonical(at(own), scheme), at(common), reason: own);
+    }
+  });
+
+  test('the Prayer of Manasseh of the Dutch meets the one in 2 Chronicles', () {
+    final vs = Versification.standard;
+    final chronicles = n('2CH');
+    final prayer = n('MAN');
+    // Нидерландский шестой стих — шестой и седьмой KJV.
+    for (final (verse, links) in [
+      (6, [4, 5]),
+      (12, [11]),
+    ]) {
+      final there = vs.versesIn(
+        VerseRef(prayer, 1, verse),
+        dutch,
+        rso,
+        toManasseh: ManassehHome.chronicles37,
+      );
+      expect(there.map((ref) => (ref.book, ref.chapter)).toSet(), {
+        (chronicles, 37),
+      });
+      expect(there.map((ref) => ref.verse), links);
+      for (final ref in there) {
+        expect(
+          vs.versesIn(ref, rso, dutch, manasseh: ManassehHome.chronicles37),
+          contains(VerseRef(prayer, 1, verse)),
+        );
+      }
+    }
+  });
+
   test('verses open on the same text', () {
     final vs = Versification.standard;
     for (final (code, scheme, chapter, verse, toChapter, to) in const [
@@ -856,6 +1060,44 @@ void main() {
     final psalm = VerseRef(n('PSA'), 51, 2);
     expect(vs.toCanonical(psalm, greek), VerseRef(n('PSA'), 51, 1));
     expect(vs.fromCanonical(VerseRef(n('PSA'), 51, 1), greek), psalm);
+  });
+
+  // Одна схема держит и книгу, и главу Даниила — у разных изданий: Вил
+  // меланезийского и хули и Дан 14 Библии 1939 года — оба `engalt`.
+  test('a book of its own opens in it, not in a chapter of Daniel', () {
+    final vs = Versification.standard;
+    final daniel = BookCatalog.numberOfCode('DAN')!;
+    final checked = <String>{};
+    for (final scheme in VerseScheme.values.where((s) => !s.inFiles)) {
+      for (final code in ['S3Y', 'BEL']) {
+        final book = BookCatalog.numberOfCode(code)!;
+        final own = vs.lastVerses(scheme, book);
+        if (own.isEmpty || vs.lastVerses(scheme, daniel).isEmpty) {
+          continue;
+        }
+        checked.add('${scheme.name} $code');
+        for (var verse = 1; verse <= own[1]!; verse++) {
+          final place = vs.fromCanonical(VerseRef(book, 1, verse), scheme);
+          expect(place.book, book, reason: '${scheme.name} $code 1:$verse');
+        }
+      }
+    }
+    expect(checked, containsAll(['engalt BEL', 'engalt S3Y', 'greek S3Y']));
+
+    final bel = BookCatalog.numberOfCode('BEL')!;
+    for (final (verse, own, chapter, inside) in const [
+      (0, 0, 14, 0),
+      (1, 1, 14, 1),
+      (2, 2, 14, 2),
+      (12, 11, 14, 12),
+    ]) {
+      final place = VerseRef(bel, 1, verse);
+      expect(vs.fromCanonical(place, engalt), VerseRef(bel, 1, own));
+      expect(
+        vs.fromCanonical(place, engalt, within: daniel),
+        VerseRef(daniel, chapter, inside),
+      );
+    }
   });
 }
 

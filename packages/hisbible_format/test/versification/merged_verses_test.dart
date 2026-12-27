@@ -173,7 +173,8 @@ DAN 14:8 = BEL 1:8, BEL 1:9
 HOS 6:3 = HOS 6:2, HOS 6:3
 ''',
   VerseScheme.engalt: '',
-  VerseScheme.engalt2: '',
+  VerseScheme.engalt2: 'DAN 14:40 = BEL 1:41, BEL 1:42',
+  VerseScheme.dutch: '',
 };
 
 /// Стихи канонических книг, которым в `eng` пары нет, кроме надписаний
@@ -240,7 +241,8 @@ JER 25:14-33
 DAN 14:42
 ''',
   VerseScheme.engalt: '',
-  VerseScheme.engalt2: '',
+  VerseScheme.engalt2: 'DAN 14:41',
+  VerseScheme.dutch: '',
 };
 
 String show(VerseRef ref) =>

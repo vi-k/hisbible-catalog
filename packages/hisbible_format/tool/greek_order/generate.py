@@ -1,5 +1,6 @@
 """Собирает lib/src/versification/greek_order_vrs.dart из таблиц этой папки
-и lib/src/versification/vulgate_vrs.dart из таблиц tool/vulgate.
+и lib/src/versification/vulgate_vrs.dart из таблиц tool/vulgate,
+а dutch_vrs.dart — из таблиц tool/dutch.
 
 Запуск из packages/hisbible_format:
 
@@ -27,12 +28,16 @@ LIB = HERE.parent.parent / 'lib/src/versification'
 TARGET = LIB / 'greek_order_vrs.dart'
 VULGATE = HERE.parent / 'vulgate'
 VULGATE_TARGET = LIB / 'vulgate_vrs.dart'
-# S3Y — раньше DAN: место Песни трёх отроков — в её книге, а в Данииле его
-# ищут отдельно (`fromCanonical`, within).
+DUTCH = HERE.parent / 'dutch'
+DUTCH_TARGET = LIB / 'dutch_vrs.dart'
+# S3Y и BEL — раньше DAN: место Песни трёх отроков и Вила — в их книгах, а
+# в Данииле его ищут отдельно (`fromCanonical`, within). Одна схема может
+# держать и книгу, и главу Даниила: это разные издания.
 BOOKS = [
     'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', '1SA', '1KI', 'EZR', 'NEH',
     'JOB', 'PSA', 'PRO', 'ISA', 'JER', 'LAM', 'EZK', 'HOS', 'HAG', 'ZEC', 'S3Y',
-    'DAN', 'TOB', 'JDT', 'SIR', '1ES', 'LJE', 'BAR', 'JHN', 'ROM',
+    'BEL', 'DAN', 'TOB', 'JDT', 'WIS', 'SIR', '1ES', '2MA', 'LJE', 'BAR', 'JHN',
+    'ROM',
 ]
 # Послание Иеремии хорватский и сербский переводы держат шестой главой Варуха,
 # а стихи считают так же: код → таблица и глава, под которой она стоит.
@@ -40,6 +45,10 @@ SAME = {'BAR': ('LJE', 6)}
 VULGATE_BOOKS = [
     'EXO', 'NUM', 'EST', 'ISA', 'HOS', 'DAN', 'TOB', 'JDT', 'SIR', 'BAR',
     '1TH', '2TH',
+]
+DUTCH_BOOKS = [
+    'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'S3Y', 'BEL', '1MA', '3MA',
+    '1ES', '2ES', 'MAN',
 ]
 # Книги, где главы `greek` и `greekalt` — разные издания: главы 30–36
 # Септуагинты делили бы места KJV с главами Crampon, и обратно стих вёл бы
@@ -257,7 +266,7 @@ def generate():
 def own_chapters(scheme):
     """Строки таблиц `<КНИГА>.<схема>.tsv` по порядку книг [BOOKS]."""
     lines = []
-    for book in BOOKS + ['BEL']:
+    for book in BOOKS:
         path = HERE / f'{book}.{scheme}.tsv'
         if path.exists():
             lines += block(book, list(rows(path)), {})
@@ -282,7 +291,30 @@ def vulgate():
     ])
 
 
-FILES = {TARGET: generate, VULGATE_TARGET: vulgate}
+def dutch():
+    lines = []
+    for book in DUTCH_BOOKS:
+        lines += block(book, list(rows(DUTCH / f'{book}.tsv')), {})
+    return '\n'.join([
+        '// Собрано `tool/greek_order/generate.py` из таблиц',
+        '// `tool/dutch/<КНИГА>.tsv`; руками не править. Слева место',
+        '// нидерландского издания, справа — сразу каноническое (`eng`),',
+        '// а не еврейское, как в файлах SIL.',
+        '',
+        '/// Таблица схемы `dutch`: неканонические главы OpenVertaling',
+        '/// и OpenWoord.',
+        "const String dutchVrs = '''",
+        *lines,
+        "''';",
+        '',
+    ])
+
+
+FILES = {
+    TARGET: generate,
+    VULGATE_TARGET: vulgate,
+    DUTCH_TARGET: dutch,
+}
 
 
 def main(args):

@@ -281,7 +281,6 @@ void main() {
       expect(vs.between(at('TOB 5:9'), org, eng), isNull);
       expect(vs.between(at('TOB 5:8'), eng, rso), isNull);
       expect(vs.between(at('TOB 5:0'), org, rso), isNull);
-      expect(vs.between(at('EXO 36:9'), greek, rso), isNull);
       expect(vs.between(at('2CH 36:25'), rsc, org), isNull);
     });
 

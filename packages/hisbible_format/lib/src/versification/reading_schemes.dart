@@ -52,9 +52,9 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   глава 16 у книги `lxx`: она из 78 стихов, как у Вульгаты;
 /// - Тов 10 — по счёту издания: Брентона, где просьба Товии отпустить его —
 ///   отдельный стих 8 (13 стихов, `eng`), — `greek`, Винокурова (14 стихов
-///   у `eng`) — `greekalt`, 13 у `org` и `lxx` — `rso`; Тов 11 из 19 стихов
-///   у `org`, где радость в Ниневии — отдельный стих 18, — `engalt2`,
-///   а у Crampon — `greek`;
+///   у `eng`) и хорватского (14 у `org`, где и Тов 11 из 19) — `greekalt`,
+///   13 у `org` и `lxx` — `rso`; Тов 11 из 19 стихов у `org`, где радость
+///   в Ниневии — отдельный стих 18, — `engalt2`, а у Crampon — `greek`;
 /// - Дан 3 вместе с песнью: порядок Вульгаты — `vul`, Брентона — `greek`,
 ///   WEB Catholic — `greekalt`. Песнь отдельной книгой с номерами Даниила,
 ///   24–90, — `lxx`, а у Септуагинты — `greek` или `greekalt`. Из 68 стихов
@@ -71,7 +71,11 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   записанных иначе, узнают по длине;
 /// - нидерландские переводы со счётом Statenvertaling выдают Исх 5 из 24
 ///   стихов вместе с Исх 6 из 29: у них свои Исх 5 и 6, Неем 7 и 8, Иов 39–41,
-///   Ос 1 и 2, Ин 1 и Рим 7;
+///   Ос 1 и 2, Ин 1 и Рим 7. Неканонические книги OpenVertaling и OpenWoord —
+///   их выдаёт ещё и Товит 5 из 29 стихов — `dutch`;
+/// - Crampon выдают Сир 35 из 26 стихов и Сир 36 из 28 у книги `eng`,
+///   нидерландскую Библию 1939 года — Сир 16 из 31 и Сир 22 из 27 у книги
+///   `org`: у обоих несколько глав неканонических книг — свои;
 /// - прочие главы, где перевод считает не так, как его книга, — поимённо
 ///   и по длине ([_byLength]); главы той же длины, что у других, но
 ///   с другими границами стихов, — `engalt`, а где она занята, — `engalt2`;
@@ -156,21 +160,27 @@ Map<int, Map<int, VerseScheme>> readingChapterSchemes(
     found.putIfAbsent(_tobit, () => {})[10] = VerseScheme.greekalt;
   }
   // Счёт издания Ральфса, у Винокурова: «и перестала плакать» — стих 5:23,
-  // отъезд — 10:14, а путь к Ниневии — 11:1, как у хорватского перевода.
+  // «отпусти меня» — 10:8, отъезд — 10:14, а путь к Ниневии — 11:1, как
+  // у хорватского перевода.
   // Схема `eng` в файле у глав 10 и 11 — только за их длину.
   if (stored.of(_tobit) == VerseScheme.lxx &&
       (end(_tobit, 5), end(_tobit, 10), end(_tobit, 11)) == (23, 14, 19)) {
     found.putIfAbsent(_tobit, () => {}).addAll(const {
       5: VerseScheme.org,
-      10: VerseScheme.org,
+      10: VerseScheme.greekalt,
       11: VerseScheme.engalt2,
     });
   }
   _vulgateChapters(stored, end, put);
   _ownChapters(stored, end, put);
-  // После глав Crampon: его Тов 11 той же длины, а делит стихи иначе.
-  if (stored.of(_tobit) == VerseScheme.org && end(_tobit, 11) == 19) {
+  // После глав Crampon: его Тов 10 и 11 той же длины, а делят стихи иначе.
+  if (stored.of(_tobit) == VerseScheme.org &&
+      end(_tobit, 11) == 19 &&
+      found[_tobit]?[11] == null) {
     put(_tobit, 11, VerseScheme.engalt2);
+    if (end(_tobit, 10) == 14) {
+      put(_tobit, 10, VerseScheme.greekalt);
+    }
   }
   _songChapters(stored, end, put, septuagint: septuagint);
   if (_songStarts.entries.any(
@@ -264,7 +274,7 @@ void _songChapters(
   if ((stored.of(_daniel), end(_daniel, 3), end(_daniel, 14)) ==
           (VerseScheme.rso, 97, 42) &&
       daniel == (31, 28)) {
-    put(_daniel, 14, VerseScheme.engalt2);
+    put(_daniel, 14, VerseScheme.engalt);
   }
   final last = end(_song, 1);
   if (last != null && last >= 90) {
@@ -367,6 +377,8 @@ const _dutch = <(String, int, int, VerseScheme)>[
   ('EXO', 6, 29, VerseScheme.greek),
   // Счёт у неё обычный, но её последний стих кончается в 8:1.
   ('NEH', 7, 73, VerseScheme.greekalt),
+  // NBG 1951 считает эту главу по-еврейски.
+  ('NEH', 7, 72, VerseScheme.org),
   ('NEH', 8, 19, VerseScheme.greekalt),
   ('JOB', 39, 38, VerseScheme.greek),
   ('JOB', 40, 28, VerseScheme.vul),
@@ -375,6 +387,31 @@ const _dutch = <(String, int, int, VerseScheme)>[
   ('HOS', 2, 22, VerseScheme.greek),
   ('JHN', 1, 52, VerseScheme.greek),
   ('ROM', 7, 26, VerseScheme.greek),
+];
+
+// Неканонические книги, у которых есть главы схемы `dutch`.
+final List<int> _dutchBooks = [
+  for (final code in const [
+    'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'S3Y', 'BEL', //
+    '1MA', '3MA', '1ES', '2ES', 'MAN',
+  ])
+    BookCatalog.numberOfCode(code)!,
+];
+
+// Прочие неканонические главы OpenVertaling и OpenWoord: их счёт — тот же,
+// что у схемы, названной в строке.
+const _dutchDeutero = <(String, int, int, VerseScheme)>[
+  ('WIS', 5, 24, VerseScheme.vul),
+  ('WIS', 6, 25, VerseScheme.eng),
+  ('WIS', 9, 19, VerseScheme.vul),
+  ('WIS', 12, 27, VerseScheme.eng),
+  ('SIR', 48, 28, VerseScheme.vul),
+  ('SIR', 49, 19, VerseScheme.vul),
+  ('1MA', 12, 54, VerseScheme.vul),
+  ('1MA', 13, 54, VerseScheme.vul),
+  ('2MA', 12, 46, VerseScheme.vul),
+  ('2MA', 15, 40, VerseScheme.vul),
+  ('1ES', 4, 63, VerseScheme.eng),
 ];
 
 // Главы Crampon: у него в Сирахе свои и те главы, чья длина обычная.
@@ -415,6 +452,22 @@ const _crampon = <(String, int, int, VerseScheme)>[
   ('SIR', 35, 26, VerseScheme.greekalt),
   ('SIR', 42, 25, VerseScheme.greek),
   ('SIR', 50, 29, VerseScheme.greek),
+];
+
+// Главы нидерландской Библии 1939 года.
+const _dutch1939 = <(String, int, int, VerseScheme)>[
+  ('TOB', 7, 20, VerseScheme.engalt),
+  ('WIS', 16, 29, VerseScheme.engalt),
+  ('SIR', 12, 18, VerseScheme.engalt),
+  // 16:29 — конец KJV 16:28, а стихов 22:7–8 в ней нет, и под номерами 9–10 —
+  // KJV 7–8, как у Брентона.
+  ('SIR', 16, 31, VerseScheme.greekalt),
+  ('SIR', 22, 27, VerseScheme.greekalt),
+  ('SIR', 23, 27, VerseScheme.engalt),
+  ('SIR', 41, 27, VerseScheme.engalt),
+  ('SIR', 45, 26, VerseScheme.engalt),
+  ('SIR', 47, 25, VerseScheme.engalt),
+  ('2MA', 8, 36, VerseScheme.engalt),
 ];
 
 // Главы [_byLength] и те, кому одной своей длины мало.
@@ -502,22 +555,10 @@ void _ownChapters(
       put(_sirach, 33, VerseScheme.rsc);
     }
   }
-  // Нидерландская Библия 1939 года. 16:29 — конец KJV 16:28, а стихов 22:7–8
-  // в ней нет, и под номерами 9–10 — KJV 7–8, как у Брентона.
+  // Нидерландская Библия 1939 года.
   if (stored.of(_sirach) == VerseScheme.org &&
       (end(_sirach, 16), end(_sirach, 22)) == (31, 27)) {
-    put(_sirach, 16, VerseScheme.greekalt);
-    put(_sirach, 22, VerseScheme.greekalt);
-    for (final (chapter, last) in const [
-      (12, 18),
-      (23, 27),
-      (41, 27),
-      (47, 25),
-    ]) {
-      if (end(_sirach, chapter) == last) {
-        put(_sirach, chapter, VerseScheme.engalt);
-      }
-    }
+    all(_dutch1939);
     if (stored.of(_baruch) == VerseScheme.eng && end(_baruch, 6) == 73) {
       put(_baruch, 6, VerseScheme.engalt);
     }
@@ -544,6 +585,17 @@ void _ownChapters(
   // в Ин 1 и у амхарского 52 стиха, а делит он её иначе.
   if ((end(_exodus, 5), end(_exodus, 6)) case (24, 29)) {
     all(_dutch);
+    if (end(_tobit, 5) == 29) {
+      all(_dutchDeutero);
+      for (final book in _dutchBooks) {
+        final ends = Versification.standard.lastVerses(VerseScheme.dutch, book);
+        for (final MapEntry(key: chapter, value: last) in ends.entries) {
+          if (end(book, chapter) == last) {
+            put(book, chapter, VerseScheme.dutch);
+          }
+        }
+      }
+    }
   }
   // Перевод на ши: Тов 11 той же длины, что у Синодального. От него
   // отличает Малахия, у которого три главы.
@@ -621,7 +673,10 @@ void _vulgateChapters(
   }
   if (end(_daniel, 13) == 65) {
     put(_daniel, 13, vul);
-    put(_daniel, 14, vul);
+    // У нидерландской Библии 1939 года глава короче: стихи 40 и 41 Вульгаты
+    // в ней — один. Схема — `engalt2`: у неё нет Вила отдельной книгой,
+    // и сборник читает его из этой главы тем же счётом.
+    put(_daniel, 14, end(_daniel, 14) == 41 ? VerseScheme.engalt2 : vul);
   }
   if ((end(_esther, 11), end(_esther, 15)) case (12, 19)) {
     for (var chapter = 10; chapter <= 16; chapter++) {

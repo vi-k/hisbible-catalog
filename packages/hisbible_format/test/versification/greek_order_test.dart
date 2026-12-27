@@ -79,10 +79,13 @@ List<_Row> _rows(String name, {String folder = 'greek_order'}) {
 /// Строки схемы [scheme] книги [code]: у `greekalt` главы своего счёта —
 /// из `<code>.alt.tsv`, остальные — те же, что у `greek`, а у Сираха
 /// и Притчей их нет.
-/// У `vul`, `lxx`, `engalt` и `engalt2` — только главы своей таблицы.
+/// У `vul`, `dutch`, `lxx`, `engalt` и `engalt2` — только главы своей таблицы.
 List<_Row> _table(String code, VerseScheme scheme) {
   if (scheme == VerseScheme.vul) {
     return _rows(code, folder: 'vulgate');
+  }
+  if (scheme == VerseScheme.dutch) {
+    return _rows(code, folder: 'dutch');
   }
   if (const {
     VerseScheme.lxx,
@@ -127,11 +130,13 @@ void main() {
       else
         (name, VerseScheme.greek),
     for (final name in namesIn('vulgate')) (name, VerseScheme.vul),
+    for (final name in namesIn('dutch')) (name, VerseScheme.dutch),
   ];
 
   test('tables are there', () {
-    expect(names, hasLength(56));
+    expect(names, hasLength(59));
     expect(namesIn('vulgate'), hasLength(12));
+    expect(namesIn('dutch'), hasLength(13));
   });
 
   for (final (code, scheme) in tables) {
@@ -291,6 +296,7 @@ void main() {
             reason: '$start',
           );
           expect(
+            // Вил у нидерландских есть и отдельной книгой.
             vs.fromCanonical(place, scheme, within: book).chapter,
             chapter,
             reason: '$start',
