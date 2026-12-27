@@ -117,6 +117,38 @@ void main() {
     }
   });
 
+  test('words of Jeremiah the Septuagint leaves out open where they would '
+      'stand', () {
+    // Её собственные 33:14 и 39:4 — о суде над Иеремией и о покупке поля.
+    for (final (chapter, verses, there) in [
+      (33, [for (var v = 14; v <= 26; v++) v], r('JER', 40, 13)),
+      (39, [for (var v = 4; v <= 13; v++) v], r('JER', 46, 3)),
+    ]) {
+      for (final verse in verses) {
+        final ref = r('JER', chapter, verse);
+        for (final scheme in const [
+          VerseScheme.eng,
+          VerseScheme.org,
+          VerseScheme.rso,
+          VerseScheme.vul,
+        ]) {
+          expect(open(ref, scheme, VerseScheme.lxx), there, reason: '$ref');
+          expect(vs.versesIn(ref, scheme, VerseScheme.lxx), isEmpty);
+        }
+      }
+    }
+    // Стихи вокруг пропуска — на своих местах, и туда, и обратно.
+    for (final (common, own) in [
+      (r('JER', 33, 13), r('JER', 40, 13)),
+      (r('JER', 39, 3), r('JER', 46, 3)),
+      (r('JER', 39, 14), r('JER', 46, 14)),
+      (r('JER', 26, 14), r('JER', 33, 14)),
+    ]) {
+      expect(open(common, VerseScheme.eng, VerseScheme.lxx), own);
+      expect(open(own, VerseScheme.lxx, VerseScheme.eng), common);
+    }
+  });
+
   test('a passage around a named place keeps its order', () {
     // Иер 25:13 Септуагинты — конец слов о Вавилоне и у Брентона.
     for (final verse in const [12, 13]) {
