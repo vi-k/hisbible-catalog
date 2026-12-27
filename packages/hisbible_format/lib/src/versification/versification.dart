@@ -104,7 +104,7 @@ final class Versification {
     },
     canonical: const {
       VerseScheme.vul: vulgateVrs,
-      VerseScheme.lxx: lxxOwnVrs,
+      VerseScheme.lxx: '$lxxOwnVrs\n$lxxProverbsVrs',
       VerseScheme.rsc: rscOwnVrs,
     },
     named: namedVrs,
