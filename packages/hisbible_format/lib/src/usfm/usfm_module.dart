@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:hisbible_format/hisbible_format.dart';
 import 'package:hisbible_format/src/usfm/book_names.dart';
@@ -565,27 +566,31 @@ UsfmBook _slice(
   VerseScheme? scheme,
 }) {
   bool inside(int c, int v) => c == chapter && v >= from && v <= to;
-  // Последний стих, который в кусок попал: [to] бывает с запасом.
+  // Первый и последний стихи, которые в кусок попали: [from] и [to] бывают
+  // с запасом.
+  int? first;
   var last = 0;
   for (final verse in book.verses) {
-    final end = verse.verseEnd ?? verse.verse;
-    if (inside(verse.chapter, verse.verse) && end > last) {
-      last = end;
+    if (!inside(verse.chapter, verse.verse) || verse.verse < 1) {
+      continue;
     }
+    first = first == null ? verse.verse : math.min(first, verse.verse);
+    last = math.max(last, verse.verseEnd ?? verse.verse);
   }
   // Отрывок сноски в новой книге: то, что осталось от него в куске.
   FootnoteRange? movedRange(FootnoteRange? range) {
     if (range == null ||
+        first == null ||
         range.chapter > chapter ||
         range.chapterEnd < chapter) {
       return null;
     }
-    final start = range.chapter < chapter || range.verse < from
-        ? from
-        : range.verse;
-    final end = range.chapterEnd > chapter || range.verseEnd > last
+    final start = range.chapter < chapter
+        ? first
+        : math.max(range.verse, first);
+    final end = range.chapterEnd > chapter
         ? last
-        : range.verseEnd;
+        : math.min(range.verseEnd, last);
     final moved = FootnoteRange(
       newChapter,
       start - shift,
@@ -1062,10 +1067,33 @@ void _writeText(
       part: heading.part,
     );
   }
+  // Отрывок [range], который весь лежит в одном куске, — не отрывок: сноска
+  // и так к этому куску. Концы — те, что записаны; соседняя часть того же
+  // стиха (3a и 3b–4 у отрывка 3–4) — другой кусок.
+  bool inOnePiece(FootnoteRange range) {
+    if (range.chapterEnd != range.chapter) {
+      return false;
+    }
+    final touched = [
+      for (final verse in usfm.verses)
+        if (verse.chapter == range.chapter &&
+            verse.verse <= range.verseEnd &&
+            (ends[verse]?.verse ?? verse.verse) >= range.verse &&
+            !skipped.repeated.contains(verse) &&
+            !skipped.outOfRange.contains(verse))
+          verse,
+    ];
+
+    return touched.length == 1 &&
+        touched.single.verse <= range.verse &&
+        (ends[touched.single]?.verse ?? 0) >= range.verseEnd;
+  }
+
   for (final note in usfm.notes) {
     if (skipped.notes.contains(note.id)) {
       continue;
     }
+    final range = note.range;
     writer.addFootnote(
       offset + note.id,
       number,
@@ -1086,7 +1114,7 @@ void _writeText(
           offset,
         ),
       ),
-      range: note.range,
+      range: range == null || inOnePiece(range) ? null : range,
     );
   }
 }

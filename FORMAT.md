@@ -297,18 +297,19 @@ Notes:
   `id` differs from the ids of footnotes of books. A reader that does not know
   them never asks for the book `FRT` and shows the preface without its
   footnotes.
-- `footnote_ranges` holds the verses a footnote is about when there is more than
-  one: from `chapter`:`verse` to `chapter_end`:`verse_end`, in the numbering of
-  the module; the book is that of the footnote. The table exists only when some
-  footnote has such a passage, and a reader of an earlier version ignores it.
-  The mark of the footnote stays where `<f id>` stands. `text` repeats the text
-  of the footnote: a program that does not know the table may replace
-  `footnotes` and leave old rows here, while the new footnotes keep the ids and
-  the places. A reader skips a row, and shows a plain footnote, when `text`
-  differs from `footnotes.text`, when the end is not after the start, or when
-  the piece of text with the mark has no verse of the passage. In USFM the
-  passage is the range in `\fr` or `\xo` (`3:3-4`, `3:3–4:2`); a range inside one
-  merged verse is not written.
+- `footnote_ranges` holds the verses a footnote is about when there is more
+  than one: from `chapter`:`verse` to `chapter_end`:`verse_end`, in the
+  numbering of the module; the book is that of the footnote. The table is made
+  for the first such passage; replacing the footnotes may leave it empty. A
+  reader of an earlier version ignores it. The mark of the footnote stays where
+  `<f id>` stands. `text` repeats the text of the footnote: a program that does
+  not know the table may replace `footnotes` and leave old rows here, while the
+  new footnotes keep the ids and the places. A reader skips a row, and shows a
+  plain footnote, when `text` differs from `footnotes.text`, when the end is
+  not after the start, or when the piece of text with the mark has no verse of
+  the passage. In USFM the passage is the range in `\fr` or `\xo` (`3:3-4`,
+  `3:3–4:2`); a range that lies inside one piece of text (`3:3-4` in the merged
+  verses 3–4) is not written.
 - The preface may be split into articles, each under its own name. A part of
   kind `article` is the name of an article: the article is the parts after it
   up to the next `article` part. Parts before the first name form an article

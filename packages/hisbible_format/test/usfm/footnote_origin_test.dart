@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:hisbible_format/hisbible_format.dart';
+import 'package:hisbible_format/testing.dart';
 import 'package:test/test.dart';
 
 FootnoteRange? _range(String origin, {String marker = r'\fr'}) {
@@ -18,6 +19,33 @@ FootnoteRange? _range(String origin, {String marker = r'\fr'}) {
 UsfmSource _file(String name, String text) =>
     (name: name, bytes: utf8.encode(text));
 
+/// Отрывки сносок глав [chapters] книги [book] в модуле, записанном из [files]:
+/// текст сноски → отрывок.
+Map<String, FootnoteRange?> _written(
+  List<String> files, {
+  int book = 10,
+  List<int> chapters = const [1],
+}) {
+  final dir = Directory.systemTemp.createTempSync('footnote_origin');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final path = '${dir.path}/m.hb';
+  writeUsfmModule(
+    path,
+    fixtureMeta,
+    readUsfmBooks([
+      for (final (index, text) in files.indexed) _file('$index.usfm', text),
+    ]),
+  );
+  expect(checkModuleFile(path), isNull);
+  final module = BibleModule.open(path);
+  addTearDown(module.close);
+
+  return {
+    for (final chapter in chapters)
+      for (final note in module.footnotes(book, chapter)) note.text: note.range,
+  };
+}
+
 void main() {
   group('the place of a footnote', () {
     for (final (origin, range) in const [
@@ -27,6 +55,8 @@ void main() {
       ('3:3–4:2', FootnoteRange(3, 3, 4, 2)),
       ('3-4', FootnoteRange(3, 3, 3, 4)),
       ('3:3b-4a', FootnoteRange(3, 3, 3, 4)),
+      ('3:3B-4A', FootnoteRange(3, 3, 3, 4)),
+      ('3:3А-4Б', FootnoteRange(3, 3, 3, 4)),
       ('3:4', null),
       ('3:4:', null),
       ('3:4-3', null),
@@ -49,18 +79,6 @@ void main() {
       ).notes.single;
       expect(note.nodes, [const TextRun('Text.')]);
       expect(note.range, const FootnoteRange(1, 1, 1, 2));
-    });
-
-    test('inside one merged verse is not a range', () {
-      const text =
-          '\\id GEN\n\\c 1\n\\p\n\\v 3-4 a\\f + \\fr 1:3-4 \\ft A.\\f* '
-          'b\\f + \\fr 1:4-5 \\ft B.\\f*\n\\v 5 c\n';
-      final notes = parseUsfm(text).notes;
-      expect(notes.map((note) => note.verse), [3, 3]);
-      expect(notes.map((note) => note.range), [
-        null,
-        const FootnoteRange(1, 4, 1, 5),
-      ]);
     });
 
     test('of a footnote in a heading', () {
@@ -113,32 +131,168 @@ void main() {
     );
   });
 
-  test('a module of USFM keeps the ranges', () {
-    final dir = Directory.systemTemp.createTempSync('footnote_origin');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final path = '${dir.path}/m.hb';
-    writeUsfmModule(
-      path,
-      const ModuleMeta(
-        type: ModuleType.bible,
-        abbreviation: 'TST',
-        name: 'Test',
-        language: 'en',
-        direction: WritingDirection.ltr,
-      ),
-      readUsfmBooks([
-        _file(
-          'a.usfm',
-          '\\id GEN\n\\c 1\n\\p\n\\v 1 a\n'
-              '\\v 2 b\\f + \\fr 1:1-2 \\ft A.\\f*\n',
-        ),
-      ]),
-    );
-    final module = BibleModule.open(path);
-    addTearDown(module.close);
+  test('a range that starts before psalm 151 starts with it', () {
     expect(
-      module.footnotes(10, 1).single.range,
-      const FootnoteRange(1, 1, 1, 2),
+      _written(
+        [
+          '\\id PSA\n\\c 1\n\\p\n\\v 1 a\n',
+          r'''
+\id PS2
+\c 151
+\p
+\v 1 a\f + \fr 150:6-151:2 \ft A.\f*
+\v 2 b
+\v 3 c\f + \fr 151:2-152:1 \ft B.\f*
+''',
+        ],
+        book: BookCatalog.numberOfCode('PSA')!,
+        chapters: [151],
+      ),
+      {
+        'A.': const FootnoteRange(151, 1, 151, 2),
+        'B.': const FootnoteRange(151, 2, 151, 3),
+      },
     );
+  });
+
+  group('a module of USFM', () {
+    test('keeps the ranges', () {
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 1 a
+\v 2 b\f + \fr 1:1-2 \ft A.\f*
+''',
+        ]),
+        {'A.': const FootnoteRange(1, 1, 1, 2)},
+      );
+    });
+
+    test('has no range inside one merged verse', () {
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3-4 a\f + \fr 1:3-4 \ft A.\f* b\f + \fr 1:4-5 \ft B.\f*
+\v 5 c
+''',
+        ]),
+        {'A.': null, 'B.': const FootnoteRange(1, 4, 1, 5)},
+      );
+    });
+
+    test('keeps a range over a part and the merged verse beside it', () {
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3a a\f + \fr 1:3a-4 \ft A.\f*
+\v 3b-4 b
+\v 5-6a c
+\v 6b d\x + \xo 1:5-6b \xt B.\x*
+''',
+        ]),
+        {
+          'A.': const FootnoteRange(1, 3, 1, 4),
+          'B.': const FootnoteRange(1, 5, 1, 6),
+        },
+      );
+    });
+
+    test('keeps a range over a merged verse whose end is dropped', () {
+      // Кусок 3–4 заходит на стих 4 и пишется одним стихом 3.
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3-4 a\f + \fr 1:3-4 \ft A.\f*
+\v 4 b
+''',
+        ]),
+        {'A.': const FootnoteRange(1, 3, 1, 4)},
+      );
+    });
+
+    test('has no range inside a merged verse after a dropped end', () {
+      // Кусок 3–9 заходит на 5–6 и пишется стихом 3: отрывок 5–6 — в одном
+      // куске.
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3-9 a
+\v 5-6 b\f + \fr 1:5-6 \ft A.\f*
+''',
+        ]),
+        {'A.': null},
+      );
+    });
+
+    test('has no range cut down to one merged verse of an addition', () {
+      expect(
+        _written([
+          '\\id DAN\n\\c 3\n\\p\n\\v 1 a\n',
+          r'''
+\id DAG
+\c 3
+\p
+\v 23 a
+\v 24-25 b\f + \fr 3:23-25 \ft A.\f*
+\v 26 c
+''',
+        ], book: BookCatalog.numberOfCode('S3Y')!),
+        {'A.': null},
+      );
+    });
+
+    test('keeps a range whose mark is in any of its chapters', () {
+      const range = FootnoteRange(1, 1, 3, 2);
+      expect(
+        _written(
+          [
+            r'''
+\id GEN
+\c 1
+\p
+\v 1 a\f + \fr 1:1-3:2 \ft A.\f*
+\c 2
+\p
+\v 1 b\f + \fr 1:1-3:2 \ft B.\f*
+\c 3
+\p
+\v 1 c
+\v 2 d\f + \fr 1:1-3:2 \ft C.\f*
+''',
+          ],
+          chapters: [1, 2, 3],
+        ),
+        {'A.': range, 'B.': range, 'C.': range},
+      );
+    });
+
+    test('has no range of a footnote in the introduction', () {
+      expect(
+        parseUsfm(r'''
+\id GEN
+\ip Intro\f + \fr 1:1-2 \ft A.\f*
+\c 1
+\p
+\v 1 a
+\v 2 b
+''').notes.map((note) => note.range),
+        everyElement(isNull),
+      );
+    });
   });
 }

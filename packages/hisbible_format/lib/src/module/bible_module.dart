@@ -726,6 +726,10 @@ final class BibleModule {
           )
         : ('NULL, NULL, NULL, NULL', '');
 
+    // Две строки отрывка у одной сноски бывают только в испорченном файле:
+    // сноска от этого не двоится.
+    final seen = <int>{};
+
     return [
       for (final row in _db.select(
         'SELECT f.id, f.chapter, f.verse, f.kind, f.caller, f.text, $range '
@@ -733,7 +737,8 @@ final class BibleModule {
         'WHERE f.book = ? AND f.chapter = ? ORDER BY f.verse, f.id',
         [code, chapter],
       ))
-        ?_footnoteOf(row, book),
+        if (_footnoteOf(row, book) case final note? when seen.add(note.id))
+          note,
     ];
   }
 
@@ -743,6 +748,8 @@ final class BibleModule {
     if (code == null || !_hasFootnoteRanges) {
       return const [];
     }
+
+    final seen = <int>{};
 
     return [
       for (final row in _db.select(
@@ -755,7 +762,8 @@ final class BibleModule {
         'ORDER BY f.chapter, f.verse, f.id',
         [code, chapter, chapter, chapter],
       ))
-        if (_footnoteOf(row, book) case final note? when note.range != null)
+        if (_footnoteOf(row, book) case final note?
+            when note.range != null && seen.add(note.id))
           note,
     ];
   }

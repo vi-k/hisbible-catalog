@@ -123,6 +123,94 @@ void main() {
       ),
     ]);
     expect(hasTable(), isFalse);
+    // Сами сноски остаются.
+    const plain = [
+      Footnote(1, 680, 3, 4, FootnoteKind.note, 'а', 'т'),
+      Footnote(2, 680, 3, 4, FootnoteKind.note, 'б', 'т'),
+    ];
+    expect(read((m) => m.footnotes(680, 3)), plain);
+  });
+
+  test('replaceFootnotes does not write a bad range', () {
+    write(const [_passage]);
+    replaceFootnotes(path, const [
+      Footnote(
+        1,
+        680,
+        3,
+        4,
+        FootnoteKind.note,
+        'а',
+        'т',
+        range: FootnoteRange(3, 4, 2, 8),
+      ),
+    ]);
+    expect(raw((db) => db.select('SELECT id FROM footnote_ranges')), isEmpty);
+    expect(read((m) => m.footnotes(680, 3)), const [
+      Footnote(1, 680, 3, 4, FootnoteKind.note, 'а', 'т'),
+    ]);
+  });
+
+  test('replaceFootnotes with plain footnotes drops the old ranges', () {
+    write(const [_passage, _crossing]);
+    replaceFootnotes(path, const [_single]);
+    expect(raw((db) => db.select('SELECT id FROM footnote_ranges')), isEmpty);
+    expect(read((m) => m.footnotes(680, 3)), const [_single]);
+  });
+
+  test('a footnote reaches every chapter of its range but its own', () {
+    const long = Footnote(
+      1,
+      680,
+      2,
+      1,
+      FootnoteKind.note,
+      'а',
+      'Через три главы.',
+      range: FootnoteRange(1, 5, 3, 2),
+    );
+    writeBibleFixture(
+      path,
+      books: const [FixtureBook(680, '2 Пет'), FixtureBook(690, '1 Ин')],
+      verses: const {
+        (680, 1, 5): 'а',
+        (680, 2, 1): 'б',
+        (680, 3, 2): 'в',
+        (690, 1, 1): 'г',
+      },
+      footnotes: const [long],
+    );
+    expect(read((m) => m.footnotesReaching(680, 1)), const [long]);
+    expect(read((m) => m.footnotesReaching(680, 2)), isEmpty);
+    expect(read((m) => m.footnotesReaching(680, 3)), const [long]);
+    expect(read((m) => m.footnotesReaching(680, 4)), isEmpty);
+    // Другая книга с той же главой.
+    expect(read((m) => m.footnotesReaching(690, 1)), isEmpty);
+    expect(read((m) => m.footnotesReaching(690, 3)), isEmpty);
+  });
+
+  test('a row of the file that ends in an earlier chapter is no range', () {
+    write(const [_passage]);
+    raw(
+      (db) => db.execute(
+        'UPDATE footnote_ranges SET chapter_end = 2, verse_end = 9',
+      ),
+    );
+    expect(read((m) => m.footnotes(680, 3)).single.range, isNull);
+  });
+
+  test('two rows of one footnote do not double it', () {
+    write(const [_passage, _crossing]);
+    raw((db) {
+      db
+        ..execute('CREATE TABLE copy AS SELECT * FROM footnote_ranges')
+        ..execute('DROP TABLE footnote_ranges')
+        ..execute('ALTER TABLE copy RENAME TO footnote_ranges')
+        ..execute('INSERT INTO footnote_ranges SELECT * FROM footnote_ranges');
+    });
+    expect(checkModuleFile(path), isNull);
+    expect(read((m) => m.footnotes(680, 3)), const [_passage]);
+    expect(read((m) => m.footnotesReaching(680, 3)), const [_crossing]);
   });
 
   test('a bad row of the file leaves a plain footnote', () {

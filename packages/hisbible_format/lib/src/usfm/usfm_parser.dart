@@ -975,10 +975,10 @@ final _verseNumber = RegExp(
   r'(\d+)([a-zA-Zа-яА-Я])?(?:[-–](\d+)([a-zA-Zа-яА-Я])?)?',
 );
 // Отрывок в `\fr` и `\xo`: `3:3-4`, `3.3–4:`, `3:3–4:2`, `3-4`. Буква части
-// стиха не важна: отрывок хранит целые стихи.
+// стиха не важна: отрывок хранит целые стихи. Буквы — те же, что у `\v`.
 final _originRange = RegExp(
-  r'^(?:(\d+)\s*[:.]\s*)?(\d+)[a-zа-я]?\s*[-–—]\s*'
-  r'(?:(\d+)\s*[:.]\s*)?(\d+)[a-zа-я]?\s*[:.]?$',
+  r'^(?:(\d+)\s*[:.]\s*)?(\d+)[a-zA-Zа-яА-Я]?\s*[-–—]\s*'
+  r'(?:(\d+)\s*[:.]\s*)?(\d+)[a-zA-Zа-яА-Я]?\s*[:.]?$',
 );
 final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
@@ -1139,8 +1139,9 @@ final class _Parser {
   }
 
   // Отрывок сноски [note] по её `\fr` или `\xo`. `null` — места нет, оно
-  // не разобрано или к одному стиху, глава сноски в отрывок не входит, весь
-  // отрывок лежит в одном куске стихов.
+  // не разобрано или к одному стиху, глава сноски в отрывок не входит. Лежит
+  // ли он весь в одном куске, здесь ещё не известно: концы кусков решает
+  // запись (`_verseEnds`).
   FootnoteRange? _rangeOf(_NoteBuilder note) {
     final match = _originRange.firstMatch(note.origin.trim());
     if (match == null || note.verse == null) {
@@ -1157,22 +1158,14 @@ final class _Parser {
       number(3) ?? chapter,
       number(4) ?? 0,
     );
-    if (!range.isValid ||
-        note.chapter < range.chapter ||
-        note.chapter > range.chapterEnd ||
-        range.chapterEnd > maxChapterNumber ||
-        range.verseEnd > maxVerseNumber) {
-      return null;
-    }
-    final inOnePiece = _verses.any(
-      (verse) =>
-          verse.chapter == range.chapter &&
-          range.chapterEnd == range.chapter &&
-          verse.verse <= range.verse &&
-          (verse.verseEnd ?? verse.verse) >= range.verseEnd,
-    );
 
-    return inOnePiece ? null : range;
+    return !range.isValid ||
+            note.chapter < range.chapter ||
+            note.chapter > range.chapterEnd ||
+            range.chapterEnd > maxChapterNumber ||
+            range.verseEnd > maxVerseNumber
+        ? null
+        : range;
   }
 
   void _text(String raw) {
