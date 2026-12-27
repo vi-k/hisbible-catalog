@@ -86,11 +86,13 @@ final class BuildFailed extends BuildOutcome {
 /// и попадает в [Built.warnings]; книги из [periphBookCodes] (глоссарий,
 /// введения, приложения) становятся статьями предисловия. Книги идут
 /// по номерам, у языков `ru`, `uk` и `be` — по [BookCatalog.russianOrder].
-/// Схема нумерации каждой книги распознаётся по последним стихам её глав;
-/// книга с сомнительной схемой (`moduleSchemeDoubts`) попадает
-/// в [Built.warnings]. Сноски нумеруются по книгам подряд. Лицензия берётся
-/// из `copr.htm` архива, `created` — дата [now], `version` — [version],
-/// по умолчанию `UpdateDate` перевода.
+/// Книга, которой [Overrides.books] даёт другой код, идёт в модуль под ним;
+/// такой книги нет в архиве — предупреждение, а новый код уже занят другой
+/// книгой архива — [BuildFailed]. Схема нумерации каждой книги распознаётся
+/// по последним стихам её глав; книга с сомнительной схемой
+/// (`moduleSchemeDoubts`) попадает в [Built.warnings]. Сноски нумеруются
+/// по книгам подряд. Лицензия берётся из `copr.htm` архива, `created` — дата
+/// [now], `version` — [version], по умолчанию `UpdateDate` перевода.
 ///
 /// Файл пишется рядом, в `<outPath>.part`, проверяется [validateModule]
 /// и только потом встаёт на место [outPath]. Не прочёлся архив, не
@@ -113,7 +115,7 @@ BuildOutcome buildModule(
     return BuildFailed(['${usfmZip.path} is not a zip: ${e.message}']);
   }
   // Архив распаковывается лениво: битая запись видна только при чтении.
-  final UsfmBooks read;
+  UsfmBooks read;
   final String? copyrightPage;
   try {
     read = readUsfmBooks([
@@ -127,6 +129,13 @@ BuildOutcome buildModule(
   }
   if (read.books.isEmpty) {
     return BuildFailed(['no books in ${usfmZip.path}', ...read.warnings]);
+  }
+  if (overrides.books[t.translationId] case final codes?) {
+    final taken = _takenCodes(read.books, codes);
+    if (taken.isNotEmpty) {
+      return BuildFailed([...taken, ...read.warnings]);
+    }
+    read = _recoded(read, codes);
   }
   final language = bcp47Of(t.languageCode);
   // Описание берёт письменность и слово «глава» из книг в порядке модуля.
@@ -209,6 +218,60 @@ BuildOutcome buildModule(
     xtLinked: xt.linked,
     xtByHref: xt.byHref,
     xtUnresolved: xt.unresolved,
+  );
+}
+
+// Код книги из [Overrides.books]: другие книги туда не попадают.
+String _codeOf(int book) => BookCatalog.byNumber(book)!.silCode!;
+
+// Начало сообщения о строке [Overrides.books], которой мешает исходник.
+String _override(int from, int to) =>
+    'overrides.json: ${_codeOf(from)} is ${_codeOf(to)}, but the source';
+
+// Почему книгам [books] нельзя дать коды [codes] ([Overrides.books]): новый
+// код уже у другой книги архива. Книга, чей код меняется сам, не мешает.
+List<String> _takenCodes(List<UsfmBookEntry> books, Map<int, int> codes) {
+  final numbers = {for (final book in books) book.number};
+
+  return [
+    for (final MapEntry(key: from, value: to) in codes.entries)
+      if (numbers.contains(from) &&
+          numbers.contains(to) &&
+          !codes.containsKey(to))
+        '${_override(from, to)} has its own ${_codeOf(to)}',
+  ];
+}
+
+// Книги [read] под кодами [codes] ([Overrides.books]). Стихи, которые
+// `translations.csv` считал по прежнему коду неканоническими, а новый код
+// держит в Ветхом Завете, — в [UsfmBooks.movedVerses]; обратно — со знаком
+// минус.
+UsfmBooks _recoded(UsfmBooks read, Map<int, int> codes) {
+  final books = <UsfmBookEntry>[];
+  var moved = 0;
+  for (final book in read.books) {
+    final number = codes[book.number] ?? book.number;
+    final info = BookCatalog.byNumber(number)!;
+    if (info.deuterocanonical != book.info.deuterocanonical) {
+      final verses = book.usfm.verses.length;
+      moved += info.deuterocanonical ? -verses : verses;
+    }
+    books.add((number: number, info: info, usfm: book.usfm));
+  }
+  final numbers = {for (final book in read.books) book.number};
+
+  return UsfmBooks(
+    books: books,
+    skippedVerses: read.skippedVerses,
+    movedVerses: read.movedVerses + moved,
+    warnings: [
+      ...read.warnings,
+      for (final MapEntry(key: from, value: to) in codes.entries)
+        if (!numbers.contains(from))
+          '${_override(from, to)} has no ${_codeOf(from)}',
+    ],
+    preface: read.preface,
+    prefaceNotes: read.prefaceNotes,
   );
 }
 

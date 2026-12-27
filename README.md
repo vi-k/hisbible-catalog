@@ -93,6 +93,22 @@ dart run catalog_builder:build --fill-numbering
   translation is looked up in the given `translations.csv`. It ignores
   `overrides.json`.
 
+### A book under a wrong code
+
+A source may hold a book under the code of another one: in `grclxx` Ezra is
+`2ES` and 4 Maccabees is `2MA`. The app then says that the translation has no
+Ezra and shows Ezra as 2 Esdras. Name the real book in `overrides.json`:
+`"books": {"<translationId>": {"<code in the source>": "<real code>"}}`, and
+rebuild the module. The title of the book stays as in the source; `schemes`
+below take the real code. A place that a reader saved under the wrong code
+finds no book in the rebuilt module.
+
+When the source has a book of its own under the real code, the build fails.
+When it no longer has a book under the wrong one, the report warns: eBible has
+probably corrected the source, so check the translation and remove the line. A
+sign of a wrong code is a doubtful scheme in the report that matches none of
+the chapters ("0 of 18 chapters").
+
 ### Verse numbering of a book
 
 The builder finds the numbering scheme of each book (`eng`, `org`, `rso`,

@@ -8,17 +8,19 @@ final class Overrides {
   const Overrides({
     this.abbreviations = const {},
     this.exclude = const {},
+    this.books = const {},
     this.schemes = const {},
     this.copyrights = const {},
   });
 
   /// Читает `{"abbreviations": {"<id>": "<аббревиатура>"}, "exclude":
-  /// ["<id>"], "schemes": {"<id>": {"<код книги>": "<схема>"}}, "copyrights":
-  /// {"<id>": "<строка о правах>"}}`; все ключи необязательны. Код книги — код
-  /// SIL (`TOB`), схема — имя [VerseScheme] (`org`).
+  /// ["<id>"], "books": {"<id>": {"<код в файле>": "<код книги>"}}, "schemes":
+  /// {"<id>": {"<код книги>": "<схема>"}}, "copyrights": {"<id>": "<строка
+  /// о правах>"}}`; все ключи необязательны. Код книги — код SIL (`TOB`),
+  /// схема — имя [VerseScheme] (`org`).
   ///
-  /// Не JSON, другая форма, неизвестный код книги или схема, пустая строка
-  /// о правах —
+  /// Не JSON, другая форма, неизвестный код книги или схема, две книги
+  /// с одним новым кодом, книга другого Завета, пустая строка о правах —
   /// [FormatException].
   factory Overrides.parse(String json) {
     final root = jsonDecode(json);
@@ -27,6 +29,7 @@ final class Overrides {
     }
     final abbreviations = root['abbreviations'] ?? const <String, Object?>{};
     final exclude = root['exclude'] ?? const <Object?>[];
+    final books = root['books'] ?? const <String, Object?>{};
     final schemes = root['schemes'] ?? const <String, Object?>{};
     final copyrights = root['copyrights'] ?? const <String, Object?>{};
     if (abbreviations is! Map<String, Object?> ||
@@ -41,6 +44,9 @@ final class Overrides {
       );
     }
 
+    if (books is! Map<String, Object?>) {
+      throw const FormatException('overrides.json: books is not a map');
+    }
     if (schemes is! Map<String, Object?>) {
       throw const FormatException('overrides.json: schemes is not a map');
     }
@@ -56,6 +62,10 @@ final class Overrides {
     return Overrides(
       abbreviations: Map.unmodifiable(abbreviations.cast<String, String>()),
       exclude: Set.unmodifiable(exclude.cast<String>()),
+      books: Map.unmodifiable({
+        for (final MapEntry(key: id, value: codes) in books.entries)
+          id: _bookCodes(id, codes),
+      }),
       schemes: Map.unmodifiable({
         for (final MapEntry(key: id, value: books) in schemes.entries)
           id: _bookSchemes(id, books),
@@ -63,6 +73,40 @@ final class Overrides {
       copyrights: Map.unmodifiable(copyrights.cast<String, String>()),
     );
   }
+
+  // Настоящие книги одного перевода: `{"<код в файле>": "<код книги>"}`.
+  static Map<int, int> _bookCodes(String id, Object? codes) {
+    if (codes is! Map<String, Object?>) {
+      throw FormatException('overrides.json: books of $id is not a map');
+    }
+    final result = <int, int>{};
+    for (final MapEntry(key: code, value: name) in codes.entries) {
+      final from = BookCatalog.bySilCode(code);
+      final to = name is String ? BookCatalog.bySilCode(name) : null;
+      if (from == null || to == null) {
+        throw FormatException(
+          'overrides.json: books of $id: unknown book',
+          '$code: $name',
+        );
+      }
+      if (_ofNewTestament(from) != _ofNewTestament(to) ||
+          result.containsValue(to.number)) {
+        throw FormatException(
+          'overrides.json: books of $id: another Testament or a second book '
+              'with this code',
+          '$code: $name',
+        );
+      }
+      result[from.number] = to.number;
+    }
+
+    return Map.unmodifiable(result);
+  }
+
+  // Каноническая книга Нового Завета: неканонические справочник относит
+  // к Новому Завету тоже.
+  static bool _ofNewTestament(BookInfo book) =>
+      !book.deuterocanonical && book.testament == Testament.newTestament;
 
   // Схемы книг одного перевода: `{"<код книги>": "<схема>"}`.
   static Map<int, VerseScheme> _bookSchemes(String id, Object? books) {
@@ -91,8 +135,13 @@ final class Overrides {
   /// Id переводов, которых в каталоге не будет.
   final Set<String> exclude;
 
-  /// Схема нумерации книг, заданная руками: id перевода → номер книги →
-  /// схема. Она побеждает схему, которую сборка распознала по длинам глав.
+  /// Книги, у которых в исходнике код другой книги: id перевода → номер
+  /// книги по коду в файле → номер настоящей книги.
+  final Map<String, Map<int, int>> books;
+
+  /// Схема нумерации книг, заданная руками: id перевода → номер книги ([books]
+  /// уже учтены) → схема. Она побеждает схему, которую сборка распознала
+  /// по длинам глав.
   final Map<String, Map<int, VerseScheme>> schemes;
 
   /// Строка о правах вместо той, что даёт eBible.org: id перевода → строка.

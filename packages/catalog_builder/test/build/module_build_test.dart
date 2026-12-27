@@ -215,6 +215,123 @@ void main() {
     });
   });
 
+  // Как в `grclxx`: Ездра под кодом 3 Ездры, 4 Маккавейская — под 2-й.
+  Map<String, String> septuagint() => {
+    '17-NEHtest.usfm': _usfm('NEH', [11]),
+    '53-2MAtest.usfm': _usfm('2MA', [35, 24], fields: '\\h Maccabees IV\n'),
+    '57-3MAtest.usfm': _usfm('3MA', [29]),
+    '58-2EStest.usfm': _usfm(
+      '2ES',
+      [11, 70],
+      fields: '\\h Esdras II\n',
+      texts: {(1, 1): r'In the first year of Cyrus\f + \ft A note.\f*'},
+    ),
+  };
+
+  const recoded =
+      '{"books": {"eng-test": {"2ES": "EZR", "2MA": "4MA"}, '
+      '"other": {"NEH": "EZR"}}}';
+
+  test('a book under a wrong code becomes the book from overrides', () {
+    final outcome = build(
+      _translation(ot: 11, dc: 81 + 59 + 29),
+      zip(septuagint()),
+      overrides: Overrides.parse(recoded),
+    );
+
+    final module = built(outcome);
+    expect(module.books, (ot: 2, nt: 0, dc: 2));
+    expect(module.warnings, isEmpty);
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    // Место в списке книг — тоже настоящей книги.
+    expect([for (final b in bible.books) b.code], ['EZR', 'NEH', '3MA', '4MA']);
+    // Название остаётся своим.
+    expect(bible.books.first.longName, 'Esdras II');
+    final ezra = BookCatalog.numberOfCode('EZR')!;
+    expect(bible.chapter(ezra, 2), hasLength(70));
+    expect(bible.footnotes(ezra, 1), hasLength(1));
+  });
+
+  test('books from overrides may trade their codes', () {
+    final outcome = build(
+      _translation(ot: 11, dc: 29),
+      zip({
+        'EZR.usfm': _usfm('EZR', [11]),
+        '2ES.usfm': _usfm('2ES', [29]),
+      }),
+      overrides: Overrides.parse(
+        '{"books": {"eng-test": {"2ES": "EZR", "EZR": "2ES"}}}',
+      ),
+    );
+
+    built(outcome);
+    final bible = BibleModule.open(out());
+    addTearDown(bible.close);
+    expect(bible.chapter(BookCatalog.numberOfCode('EZR')!, 1), hasLength(29));
+    expect(bible.chapter(BookCatalog.numberOfCode('2ES')!, 1), hasLength(11));
+  });
+
+  test('a book from overrides never replaces a book of the source', () {
+    final outcome = build(
+      _translation(ot: 11 + 10, dc: 81 + 59 + 29),
+      zip({
+        ...septuagint(),
+        '16-EZRtest.usfm': _usfm('EZR', [10]),
+      }),
+      overrides: Overrides.parse(recoded),
+    );
+
+    expect(
+      outcome,
+      isA<BuildFailed>().having((f) => f.reasons, 'reasons', [
+        allOf(contains('2ES'), contains('EZR')),
+      ]),
+    );
+    expect(File(out()).existsSync(), isFalse);
+  });
+
+  test('a book from overrides that the source lacks is reported', () {
+    final outcome = build(
+      _translation(ot: 11 + 81, dc: 59 + 29),
+      zip({
+        for (final MapEntry(:key, :value) in septuagint().entries)
+          key: value.replaceFirst(r'\id 2ES', r'\id EZR'),
+      }),
+      overrides: Overrides.parse(recoded),
+    );
+
+    final module = built(outcome);
+    expect(module.books, (ot: 2, nt: 0, dc: 2));
+    expect(module.warnings, [contains('2ES')]);
+  });
+
+  test('overrides with a wrong book code do not parse', () {
+    for (final json in [
+      '{"books": []}',
+      '{"books": {"eng-test": ["2ES"]}}',
+      '{"books": {"eng-test": {"2ES": 1}}}',
+      '{"books": {"eng-test": {"2ES": "XYZ"}}}',
+      '{"books": {"eng-test": {"XYZ": "EZR"}}}',
+      // Две книги в одну и книга другого Завета.
+      '{"books": {"eng-test": {"2ES": "EZR", "1ES": "EZR"}}}',
+      '{"books": {"eng-test": {"2ES": "MAT"}}}',
+    ]) {
+      expect(() => Overrides.parse(json), throwsFormatException, reason: json);
+    }
+  });
+
+  test('the Greek Septuagint has Ezra and 4 Maccabees under their codes', () {
+    final overrides = Overrides.parse(
+      File('../../overrides.json').readAsStringSync(),
+    );
+    int number(String code) => BookCatalog.numberOfCode(code)!;
+    expect(overrides.books['grclxx'], {
+      number('2ES'): number('EZR'),
+      number('2MA'): number('4MA'),
+    });
+  });
+
   test('a copyright line from overrides leaves the license alone', () {
     ModuleMeta meta(Overrides overrides) {
       final outcome = build(
