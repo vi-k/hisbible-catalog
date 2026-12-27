@@ -4,7 +4,7 @@ import 'package:hisbible_format/src/books/book_catalog.dart';
 import 'package:hisbible_format/src/module/bible_module.dart';
 import 'package:hisbible_format/src/module/crossref_module.dart';
 import 'package:hisbible_format/src/module/module_check.dart'
-    show hasModuleTable;
+    show hasFootnoteRanges;
 import 'package:hisbible_format/src/module/module_meta.dart';
 import 'package:hisbible_format/src/module/schema.dart';
 import 'package:hisbible_format/src/module_type.dart';
@@ -482,10 +482,14 @@ void _replaceFootnoteRanges(Database db, List<Footnote> footnotes) {
       if (footnote.range case final range? when range.isValid)
         _rangeRow(footnote.id, range, footnote.text),
   ];
-  if (hasModuleTable(db, footnoteRangesTable.name)) {
+  if (hasFootnoteRanges(db)) {
     db.execute('DELETE FROM footnote_ranges');
-  } else if (rows.isNotEmpty) {
-    db.execute(footnoteRangesTable.create);
+  } else {
+    // Негодную таблицу читатель не берёт: её заменяет своя.
+    db.execute('DROP TABLE IF EXISTS footnote_ranges');
+    if (rows.isNotEmpty) {
+      db.execute(footnoteRangesTable.create);
+    }
   }
   if (rows.isEmpty) {
     return;

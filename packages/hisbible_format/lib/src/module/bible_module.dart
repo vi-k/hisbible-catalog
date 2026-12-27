@@ -465,7 +465,7 @@ final class BibleModule {
         hasModuleTable(db, introsTable.name),
         hasModuleTable(db, verseLabelsTable.name),
         hasModuleTable(db, verseNumbersTable.name),
-        _hasRanges(db),
+        hasFootnoteRanges(db),
       );
       done = true;
 
@@ -710,18 +710,6 @@ final class BibleModule {
 
   // Порядок кусков по номерам в запросах.
   String get _byNumbers => _byNumbersOf(_version);
-
-  // Есть ли в [db] отрывки сносок. Таблица, где номер сноски не ключ, —
-  // не наша: у одной сноски в ней бывает несколько отрывков.
-  static bool _hasRanges(Database db) => switch ([
-    for (final row in db.select(
-      'PRAGMA table_info("${footnoteRangesTable.name}")',
-    ))
-      if (row['pk'] != 0) row['name'],
-  ]) {
-    [final String key] => key.toLowerCase() == 'id',
-    _ => false,
-  };
 
   /// Сноски главы по стихам и номерам; незнакомый вид пропускается. Негодный
   /// отрывок сноски — не отрывок, сноска остаётся.

@@ -199,6 +199,50 @@ void main() {
     expect(read((m) => m.footnotes(680, 3)).single.range, isNull);
   });
 
+  test('a table with a text key is not read', () {
+    write(const [_passage, _crossing]);
+    // Ключи '1' и '01' разные, а номер сноски у них один.
+    raw((db) {
+      db
+        ..execute('ALTER TABLE footnote_ranges RENAME TO old')
+        ..execute(
+          'CREATE TABLE footnote_ranges (id TEXT PRIMARY KEY, chapter INT, '
+          'verse INT, chapter_end INT, verse_end INT, text TEXT)',
+        )
+        ..execute('INSERT INTO footnote_ranges SELECT * FROM old')
+        ..execute(
+          "INSERT INTO footnote_ranges SELECT '0' || id, chapter, verse, "
+          'chapter_end, verse_end, text FROM old',
+        )
+        ..execute('DROP TABLE old');
+    });
+    expect(checkModuleFile(path), isNull);
+    expect(read((m) => m.footnotes(680, 3)).single.range, isNull);
+    expect(read((m) => m.footnotesReaching(680, 3)), isEmpty);
+  });
+
+  test('replaceFootnotes replaces a table that is not read', () {
+    for (final footnotes in const [
+      [_passage, _crossing],
+      [_single],
+    ]) {
+      write(const [_passage]);
+      raw((db) {
+        db
+          ..execute('CREATE TABLE copy AS SELECT * FROM footnote_ranges')
+          ..execute('DROP TABLE footnote_ranges')
+          ..execute('ALTER TABLE copy RENAME TO footnote_ranges');
+      });
+      replaceFootnotes(path, footnotes);
+      expect(checkModuleFile(path), isNull);
+      expect(hasTable(), footnotes.length > 1);
+      expect(
+        read((m) => [...m.footnotes(680, 2), ...m.footnotes(680, 3)]),
+        unorderedEquals(footnotes),
+      );
+    }
+  });
+
   test('a table with two rows of one footnote is not read', () {
     write(const [_passage, _crossing]);
     raw((db) {

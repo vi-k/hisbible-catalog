@@ -1080,14 +1080,14 @@ void _writeText(
       part: heading.part,
     );
   }
-  // Записанные куски глав по началам: начало и последний стих.
-  final pieces = <int, List<({_End start, int last})>>{};
+  // Записанные куски глав по началам: начало и конец.
+  final pieces = <int, List<({_End start, _End end})>>{};
   for (final verse in usfm.verses) {
     if (!skipped.repeated.contains(verse) &&
         !skipped.outOfRange.contains(verse)) {
       pieces.putIfAbsent(verse.chapter, () => []).add((
         start: (verse: verse.verse, part: verse.part),
-        last: ends[verse]?.verse ?? verse.verse,
+        end: ends[verse] ?? (verse: verse.verse, part: verse.part),
       ));
     }
   }
@@ -1108,7 +1108,7 @@ void _writeText(
     var first = list.lastIndexWhere(
       (piece) => _compareEnds(piece.start, start) <= 0,
     );
-    if (first < 0 || list[first].last < range.verse) {
+    if (first < 0 || list[first].end.verse < range.verse) {
       first++;
     }
     final last = list.lastIndexWhere(
@@ -1119,9 +1119,23 @@ void _writeText(
                   piece.start.part.compareTo(note.rangePartEnd) <= 0)),
     );
 
-    return first == last &&
-        list[first].start.verse <= range.verse &&
-        list[first].last >= range.verseEnd;
+    if (first != last) {
+      return false;
+    }
+    // Края отрывка — внутри куска; часть стиха, которой в тексте нет, — вне.
+    final piece = list[first];
+    final starts =
+        piece.start.verse < range.verse ||
+        (piece.start.verse == range.verse &&
+            (note.rangePart.isEmpty ||
+                piece.start.part.compareTo(note.rangePart) <= 0));
+    final reaches =
+        piece.end.verse > range.verseEnd ||
+        (piece.end.verse == range.verseEnd &&
+            (piece.end.part.isEmpty ||
+                piece.end.part.compareTo(note.rangePartEnd) >= 0));
+
+    return starts && reaches;
   }
 
   for (final note in usfm.notes) {

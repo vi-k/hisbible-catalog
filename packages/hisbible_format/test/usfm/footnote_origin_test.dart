@@ -334,6 +334,28 @@ void main() {
       );
     });
 
+    test('keeps a range whose part of a verse is not in the text', () {
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3a a
+\v 3b-4a b\f + \fr 1:3b-4b \ft A.\f* c\f + \fr 1:3b-4a \ft B.\f*
+\v 5b-6a d\f + \fr 1:5a-6a \ft C.\f* e\f + \fr 1:5b-6a \ft D.\f*
+\v 6b f
+''',
+        ]),
+        {
+          'A.': const FootnoteRange(1, 3, 1, 4),
+          'B.': null,
+          'C.': const FootnoteRange(1, 5, 1, 6),
+          'D.': null,
+        },
+      );
+    });
+
     test('keeps a range whose last verse is not in the text', () {
       expect(
         _written([

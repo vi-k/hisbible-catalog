@@ -301,10 +301,10 @@ Notes:
   than one: from `chapter`:`verse` to `chapter_end`:`verse_end`, in the
   numbering of the module; the book is that of the footnote. The table is made
   for the first such passage; replacing the footnotes may leave it empty. A
-  reader of an earlier version ignores it. A table whose primary key is not
-  `id` is ignored too. The mark of the footnote stays where `<f id>` stands.
-  `text` repeats the text of the footnote: a program that does not know the
-  table may replace `footnotes` and leave old rows here, while the new
+  reader of an earlier version ignores it. A table whose primary key is not the
+  integer `id` is ignored too. The mark of the footnote stays where `<f id>`
+  stands. `text` repeats the text of the footnote: a program that does not know
+  the table may replace `footnotes` and leave old rows here, while the new
   footnotes keep the ids and the places. A reader skips a row, and shows a
   plain footnote, when `text` differs from `footnotes.text`, when the end is
   not after the start, or when the piece of text with the mark has no verse of
