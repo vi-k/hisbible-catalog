@@ -195,6 +195,8 @@ dutch greekalt TOB 13:5=13:7, 13:6=13:8
 dutch engalt JDT 4:5=4:6, 4:6=4:7
 engalt greekalt DAN 14:41=14:42
 greekalt engalt DAN 14:42=14:41
+engalt vul DAN 14:40=14:40, 14:41=14:42
+vul engalt DAN 14:40=14:40, 14:41=14:40, 14:42=14:41
 dutch vul BAR 6:11=6:11, 6:12=6:12, 6:13=6:13
 dutch vul JDT 6:18=6:21, 7:7=7:6, 11:16=11:15
 dutch vul SIR 1:18=1:22, 3:16=3:16, 13:10=13:10, 31:22=31:23, 31:31=31:33

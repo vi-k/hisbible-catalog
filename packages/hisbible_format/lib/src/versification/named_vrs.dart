@@ -67,7 +67,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.eng, VerseScheme.rso):
       '$_repentance$_question$_healing$_grave$_burial$_captain'
       '$_merciful',
-  (VerseScheme.engalt, VerseScheme.vul): _ownVulgate,
+  (VerseScheme.engalt, VerseScheme.vul): '$_ownVulgate$_denKingSpeaks',
   (VerseScheme.engalt, VerseScheme.rso): _ownSynodal,
   (VerseScheme.engalt, VerseScheme.org):
       '$_ownHebrew$_ownNameApart$_ownFarewell',
@@ -76,7 +76,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.engalt, VerseScheme.greek):
       '$_ownNameAlone$_ownCrampon$_ownSight$_ownLetter$_ownFarewell',
   (VerseScheme.engalt, VerseScheme.greekalt):
-      '$_ownDouay$_ownSight$_ownFarewell$_denCrampon',
+      '$_ownDouay$_ownSight$_ownFarewell$_denKingSpeaks',
   (VerseScheme.engalt, VerseScheme.engalt2):
       '$_ownWycliffe$_ownCroatian$_ownFarewell',
   (VerseScheme.engalt2, VerseScheme.vul): _wycliffeVulgate,
@@ -1372,7 +1372,7 @@ JDT 4:5-6 = JDT 4:6-7
 ''';
 
 // Враги Даниила во рву, Дан 14: у Crampon — свой стих.
-const _denCrampon = '''
+const _denKingSpeaks = '''
 DAN 14:40 = DAN 14:40-41
 DAN 14:41 = DAN 14:42
 ''';
