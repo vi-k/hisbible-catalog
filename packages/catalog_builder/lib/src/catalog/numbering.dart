@@ -344,6 +344,33 @@ bool _sameCount(int book, int chapter, int last, VerseScheme a, VerseScheme b) {
 bool _sameRefs(List<VerseRef> a, List<VerseRef> b) =>
     a.length == b.length && a.toSet().containsAll(b);
 
+/// Строки отчёта о том, чем счёт [next] отличается от [released]; счёт
+/// один — пусто, хотя бы главы и стали другой длины.
+///
+/// Главы, где счёт прежний, а стихов стало больше или меньше, названы
+/// последней строкой: по длине такой главы узнают издание, и счёт других
+/// глав мог смениться из-за неё.
+List<String> describeNumbering(Numbering released, Numbering next) {
+  final changes = numberingChanges(released, next);
+  if (changes.isEmpty) {
+    return const [];
+  }
+  final changed = {for (final change in changes) (change.book, change.chapter)};
+  final lengths = [
+    for (final MapEntry(key: code, value: book) in next.books.entries)
+      for (final MapEntry(key: chapter, value: last) in book.lastVerses.entries)
+        if (released.books[code]?.lastVerses[chapter] case final old?
+            when old != last && !changed.contains((code, chapter)))
+          '$code $chapter: $old → $last',
+  ];
+
+  return [
+    ...describeChanges(changes),
+    if (lengths.isNotEmpty)
+      'the same numbering, another number of verses: ${lengths.join(', ')}',
+  ];
+}
+
 /// Строки отчёта о переменах [changes]: главы одной книги с одной и той же
 /// переменой — вместе.
 List<String> describeChanges(List<NumberingChange> changes) {
@@ -372,9 +399,8 @@ String _homeName(ManassehHome home) => switch (home) {
   ManassehHome.chronicles37 => '2CH 37',
 };
 
-// Сколько глав отчёт называет с длинами.
-const _shownLengths = 8;
-
+// Главы группы, где стихов стало больше или меньше, — все: ради них человек
+// и читает отчёт.
 String _lengths(List<NumberingChange> group) {
   final longer = [
     for (final change in group)
@@ -384,12 +410,16 @@ String _lengths(List<NumberingChange> group) {
     return 'the same number of verses: the rules changed or another chapter '
         'tells the edition';
   }
-  final shown = [
-    for (final change in group.take(_shownLengths))
-      '${change.fromLast} → ${change.toLast}',
-  ].join(', ');
+  String lengths(NumberingChange change) =>
+      '${change.fromLast} → ${change.toLast}';
+  final shown = group.length == 1
+      ? lengths(longer.single)
+      : [for (final change in longer) '${change.chapter}: ${lengths(change)}']
+            .join(', ');
 
-  return '$shown${group.length > _shownLengths ? ', …' : ''} verses';
+  return longer.length == group.length
+      ? '$shown verses'
+      : '$shown verses, the same number in the others';
 }
 
 // Числа [chapters] по возрастанию: `3–9, 11`.

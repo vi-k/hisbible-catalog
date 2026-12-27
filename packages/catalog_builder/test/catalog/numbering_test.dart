@@ -181,10 +181,42 @@ void main() {
       final to = 'org ${List.filled(12, 10).join(' ')}';
 
       // Псалмы 1, 2 и 10 без надписания считаются одинаково.
-      final lengths = List.filled(8, '9 → 10').join(', ');
+      final lengths = [
+        for (final chapter in [3, 4, 5, 6, 7, 8, 9, 11, 12]) '$chapter: 9 → 10',
+      ].join(', ');
       expect(_changes({'PSA': from}, {'PSA': to}), [
-        'PSA 3–9, 11–12: eng → org ($lengths, … verses)',
+        'PSA 3–9, 11–12: eng → org ($lengths verses)',
       ]);
+    });
+
+    test('the chapter with another length is named in a long group', () {
+      final from = 'eng ${List.filled(12, 9).join(' ')}';
+      final to = 'org ${List.filled(11, 9).join(' ')} 8';
+
+      const lengths = '12: 9 → 8 verses, the same number in the others';
+      expect(_changes({'PSA': from}, {'PSA': to}), [
+        'PSA 3–9, 11–12: eng → org ($lengths)',
+      ]);
+    });
+
+    test('the chapter that tells the edition is named with its lengths', () {
+      final genesis = 'eng ${'- ' * 30}55 32';
+      List<String> lines(Map<String, String> from, Map<String, String> to) =>
+          describeNumbering(_reading(from), _reading(to));
+
+      // Счёт Руфи прежний, а стихов в ней другое число.
+      expect(
+        lines(
+          {'GEN': genesis, 'RUT': 'eng 22 23'},
+          {'GEN': '$genesis=org', 'RUT': 'eng 22 22'},
+        ),
+        [
+          'GEN 32: eng → org ($_sameLengths)',
+          'the same numbering, another number of verses: RUT 2: 23 → 22',
+        ],
+      );
+      // Счёт нигде не сменился: сообщать не о чем.
+      expect(lines({'RUT': 'eng 22 23'}, {'RUT': 'eng 22 22'}), isEmpty);
     });
   });
 

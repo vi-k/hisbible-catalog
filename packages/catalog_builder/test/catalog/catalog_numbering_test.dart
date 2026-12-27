@@ -286,6 +286,28 @@ void main() {
     expect(third.numbering['aaa']!.version, '2026-10-01');
   });
 
+  test('a record of another version does not let a change out', () async {
+    // У читателей 13 стихов, а запись осталась о прежней версии, где их 14:
+    // новая версия с 14 сошлась бы с нею.
+    final first = await run([offer('aaa', last: 13)], month: 11);
+    final other = await run([offer('ccc')], month: 11);
+    final stale = {
+      'aaa': NumberingRecord('2026-08-01', other.numbering['ccc']!.numbering),
+    };
+
+    final second = await run(
+      [offer('aaa', date: '2026-10-01')],
+      after: first,
+      numbering: stale,
+    );
+
+    expect(second.report.built, isEmpty);
+    expect(
+      second.report.numberingHeld['aaa']!.first,
+      contains('does not remember'),
+    );
+  });
+
   test('the record of a withdrawn module waits for its return', () async {
     final first = await run([offer('aaa'), offer('bbb')], month: 11);
     final second = await run([offer('bbb')], after: first);
@@ -368,6 +390,21 @@ void main() {
         held: readNumberingHeld(root),
       );
       expect(third.report.built, ['aaa']);
+    });
+
+    test('accept takes a version held by a dry run', () async {
+      final first = await run([offer('aaa')], month: 11);
+      save(first);
+      final second = await run([
+        offer('aaa', date: '2026-10-01', last: 13),
+      ], after: first);
+      write(dryRunNumberingHeldPath, numberingHeldToJson(second.numberingHeld));
+      final fingerprint = second.numberingHeld['aaa']!.fingerprint;
+
+      expect(acceptNumbering(root, 'aaa', '00000000', out: out, err: err), 1);
+      expect(acceptNumbering(root, 'aaa', fingerprint, out: out, err: err), 0);
+
+      expect(readNumberingHeld(root)['aaa']!.allowed, isTrue);
     });
 
     test('the rules read the records again', () async {

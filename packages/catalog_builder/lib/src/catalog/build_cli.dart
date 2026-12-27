@@ -667,7 +667,7 @@ final class _Cli {
         ),
         dryRun ? p.join(out, 'numbering.lock.json') : numberingLockPath:
             numberingLockToJson(result.numbering),
-        dryRun ? p.join(out, 'numbering-held.json') : numberingHeldPath:
+        dryRun ? dryRunNumberingHeldPath : numberingHeldPath:
             numberingHeldToJson(result.numberingHeld),
       };
       for (final MapEntry(:key, :value) in written.entries) {

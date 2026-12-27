@@ -140,6 +140,7 @@ right, run the command from the report and push `sources/`:
 dart run catalog_builder:build --accept-numbering <id> <fingerprint>
 ```
 
+The command takes a version held by `--dry-run` too, from `out/dry-run/`.
 The next run releases that version first, past `--limit`. If the version has
 changed again by then, it goes out when its changes are among the allowed ones,
 and is held again otherwise. If the count is wrong, correct the builder or

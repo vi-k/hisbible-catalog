@@ -17,6 +17,9 @@ Map<String, NumberingRecord> readNumberingLock(Directory root) =>
 Map<String, HeldNumbering> readNumberingHeld(Directory root) =>
     _read(root, numberingHeldPath, parseNumberingHeld) ?? const {};
 
+/// Задержанные версии пробной сборки (`--dry-run`).
+const dryRunNumberingHeldPath = 'out/dry-run/numbering-held.json';
+
 T? _read<T>(Directory root, String path, T Function(String json) parse) {
   final file = File(p.join(root.path, path));
 
@@ -33,8 +36,10 @@ void _write(Directory root, String path, String json) {
 /// [fingerprint]: ставит в `sources/numbering-held.json` репозитория [root]
 /// отметку, с которой следующая сборка версию выпустит.
 ///
-/// Запись о выпущенной версии остаётся: она о том, что у читателей. Нет
-/// такой версии или отпечаток другой — код 1 и ничего не пишется.
+/// Версию, которую задержала пробная сборка (`--dry-run`), берёт
+/// из [dryRunNumberingHeldPath]. Запись о выпущенной версии остаётся: она
+/// о том, что у читателей. Нет такой версии или отпечаток другой — код 1
+/// и ничего не пишется.
 int acceptNumbering(
   Directory root,
   String id,
@@ -43,15 +48,21 @@ int acceptNumbering(
   required StringSink err,
 }) {
   final held = readNumberingHeld(root);
-  final version = held[id];
-  if (version == null) {
+  final seen = [
+    ?held[id],
+    ?_read(root, dryRunNumberingHeldPath, parseNumberingHeld)?[id],
+  ];
+  if (seen.isEmpty) {
     err.writeln('no held version of $id in $numberingHeldPath');
 
     return 1;
   }
-  if (version.fingerprint != fingerprint) {
+  final version = seen
+      .where((version) => version.fingerprint == fingerprint)
+      .firstOrNull;
+  if (version == null) {
     err.writeln(
-      'the held version of $id is ${version.fingerprint}, not $fingerprint: '
+      'the held version of $id is ${seen.first.fingerprint}, not $fingerprint: '
       'read the report of the last build',
     );
 
@@ -62,10 +73,15 @@ int acceptNumbering(
     numberingHeldPath,
     numberingHeldToJson({...held, id: version.allow()}),
   );
-  final released = readNumberingLock(root)[id]?.numbering;
+  final index = _read(root, 'index/index.json', CatalogIndex.parse);
+  final released = NumberingCheck(
+    records: readNumberingLock(root),
+    held: held,
+    known: index == null ? const {} : knownBibles(index),
+  ).releasedNumbering(id);
   final lines = released == null
       ? const ['the first record of how it counts verses']
-      : describeChanges(numberingChanges(released, version.numbering));
+      : describeNumbering(released, version.numbering);
   for (final line in lines) {
     out.writeln('allowed: $id: $line');
   }
@@ -93,7 +109,7 @@ int rereadNumbering(Directory root, {required StringSink out}) {
     }
     rewritten++;
     next[id] = NumberingRecord(record.version, reading);
-    final lines = describeChanges(numberingChanges(record.numbering, reading));
+    final lines = describeNumbering(record.numbering, reading);
     if (lines.isNotEmpty) {
       changed++;
     }
@@ -187,7 +203,7 @@ Future<int> fillNumbering(
         file.writeAsBytesSync(bytes);
         final reading = Numbering.ofFile(file.path);
         if (records[id]?.numbering case final old?) {
-          for (final line in describeChanges(numberingChanges(old, reading))) {
+          for (final line in describeNumbering(old, reading)) {
             out.writeln('$id: $line');
           }
         }

@@ -130,24 +130,25 @@ String _encode<T>(Map<String, T> items, Map<String, Object?> Function(T) of) {
   return '${const JsonEncoder.withIndent('  ').convert(sorted)}\n';
 }
 
-/// Id Библий, которые в каталоге [index] есть, и всех отозванных: вида модуля
-/// у отозванного указатель не помнит.
-Set<String> knownBibles(CatalogIndex index) => {
+/// Версии Библий, которые в каталоге [index] есть, по id, и все отозванные —
+/// `null`: ни вида, ни версии отозванного модуля указатель не помнит.
+Map<String, String?> knownBibles(CatalogIndex index) => {
+  for (final module in index.withdrawn) module.id: null,
   for (final module in index.modules)
-    if (module.type == 'bible') module.id,
-  for (final module in index.withdrawn) module.id,
+    if (module.type == 'bible') module.id: module.version,
 };
 
 /// Сверка счёта собранных Библий с выпущенными.
 final class NumberingCheck {
   /// Создаёт сверку с записями [records] и задержанными версиями [held];
-  /// [known] — id Библий, которые в каталоге есть или были: без записи они
-  /// не выходят.
+  /// [known] — Библии, которые в каталоге есть или были ([knownBibles]):
+  /// без записи о выпущенной версии они не выходят.
   NumberingCheck({
     required Map<String, NumberingRecord> records,
     required Map<String, HeldNumbering> held,
-    required this.known,
-  }) : records = {...records},
+    required Map<String, String?> known,
+  }) : known = {...known},
+       records = {...records},
        held = {...held};
 
   /// Записи выпущенных версий; меняются по ходу прогона.
@@ -156,8 +157,19 @@ final class NumberingCheck {
   /// Задержанные версии; меняются по ходу прогона.
   final Map<String, HeldNumbering> held;
 
-  /// Id Библий, которые в каталоге есть или были.
-  final Set<String> known;
+  /// Версии Библий, которые в каталоге есть или были, по id.
+  final Map<String, String?> known;
+
+  /// Счёт выпущенной версии издания [id]; `null` — записи нет или она
+  /// о другой версии, не о той, что у читателей.
+  Numbering? releasedNumbering(String id) {
+    final record = records[id];
+    final version = known[id];
+
+    return record == null || (version != null && version != record.version)
+        ? null
+        : record.numbering;
+  }
 
   /// Id задержанных версий, чью перемену подтвердили.
   Set<String> get allowed => {
@@ -173,8 +185,8 @@ final class NumberingCheck {
   /// перемены, которые видел человек: пришла версия с другой — она снова
   /// задержана.
   List<String>? refusal(String id, Numbering next) {
-    final released = records[id]?.numbering;
-    if (released == null && !known.contains(id)) {
+    final released = releasedNumbering(id);
+    if (released == null && !known.containsKey(id)) {
       return null;
     }
     final seen = held[id];
@@ -207,7 +219,7 @@ final class NumberingCheck {
         '--accept-numbering $id $fingerprint';
 
     return [
-      if (changes == null) forgotten else ...describeChanges(changes),
+      if (released == null) forgotten else ...describeNumbering(released, next),
       command,
     ];
   }
@@ -216,6 +228,7 @@ final class NumberingCheck {
   /// вышла.
   void released(String id, String version, Numbering numbering) {
     records[id] = NumberingRecord(version, numbering);
+    known[id] = version;
     held.remove(id);
   }
 }

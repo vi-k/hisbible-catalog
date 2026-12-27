@@ -537,7 +537,9 @@ void main() {
         modules: [later],
       ),
       lock: const SourcesLock({'russyn': _ebibleSource}),
-      numbering: _released,
+      numbering: {
+        'russyn': NumberingRecord('2026-11-20', _released['russyn']!.numbering),
+      },
       editions: scanEditions(root).editions,
       overrides: const Overrides(),
       fetcher: fetcher,
