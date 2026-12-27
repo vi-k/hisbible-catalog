@@ -31,6 +31,10 @@ const commentaryTags = {
   'a',
 };
 
+/// Класс абзаца, в котором статья приводит слова своего стиха: приложение
+/// сворачивает его в плашку с подписью из `title`.
+const commentaryVerseClass = 'hisbible-verse';
+
 /// Сколько причин отказа называет сборка: остальные — числом.
 const _namedProblems = 20;
 
@@ -99,14 +103,15 @@ final class CommentaryOutcome {
 ///
 /// Архив — `commentary.json` со сведениями о модуле и `<КОД>.jsonl` на книгу:
 /// в строке статья `{"c": глава, "v": стих, "ec": глава конца, "e": конец,
-/// "h": HTML}`; глава 0 — статья к книге, стих 0 — к главе, `e` есть только
-/// у промежутка, `ec` — только у промежутка, который кончается в другой
-/// главе.
+/// "n": номер, "h": HTML}`; глава 0 — статья к книге, стих 0 — к главе, `e`
+/// есть только у промежутка, `ec` — только у промежутка, который кончается
+/// в другой главе, `n` — только у второй и следующих статей одного места.
 ///
 /// Архив принимается целиком или никак. Место каждой статьи и каждая ссылка
 /// `ref:` обязаны существовать в нумерации архива, тег — быть
-/// из [commentaryTags] и закрываться на своём месте, статья к одному месту —
-/// быть одна, число статей книги — то, что названо в `commentary.json`,
+/// из [commentaryTags] и закрываться на своём месте, статьи одного места —
+/// идти по номерам `n`, за абзацем [commentaryVerseClass] — стоять обычный
+/// абзац, число статей книги — то, что названо в `commentary.json`,
 /// и не ноль, файл с одним именем — один.
 /// Иначе [FormatException] с причинами, а файл [outPath] не трогается.
 ///
@@ -146,15 +151,25 @@ CommentaryOutcome buildCommentary(
     if (own.length != count) {
       problems.add('$code: ${own.length} articles, $count declared');
     }
-    final places = <(int, int, int, int)>{};
+    final counts = <(int, int, int, int), int>{};
     for (final article in own) {
-      if (!places.add((
-        article.chapter,
-        article.verse,
-        article.endChapter ?? article.chapter,
-        article.end ?? 0,
-      ))) {
-        problems.add('${article.place}: a second article');
+      final expected = counts.update(
+        (
+          article.chapter,
+          article.verse,
+          article.endChapter ?? article.chapter,
+          article.end ?? 0,
+        ),
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      if (article.number != (expected == 1 ? null : expected)) {
+        problems.add(
+          article.number == null
+              ? '${article.place}: a second article'
+              : '${article.place}: article number ${article.number}, '
+                    'not $expected',
+        );
       }
       check.article(article);
     }
@@ -446,6 +461,7 @@ final class _Article {
     this.verse,
     this.endChapter,
     this.end,
+    this.number,
     this.html,
   );
 
@@ -456,6 +472,8 @@ final class _Article {
   // Глава конца, если она другая.
   final int? endChapter;
   final int? end;
+  // Какая она по счёту у своего места; у первой номера нет.
+  final int? number;
   final String html;
 
   String get place {
@@ -485,7 +503,7 @@ List<_Article> _readBook(
           'v': final int verse,
           'h': final String html,
         }
-        when row['ec'] is int? && row['e'] is int?) {
+        when row['ec'] is int? && row['e'] is int? && row['n'] is int?) {
       articles.add(
         _Article(
           book,
@@ -494,6 +512,7 @@ List<_Article> _readBook(
           verse,
           row['ec'] as int?,
           row['e'] as int?,
+          row['n'] as int?,
           html,
         ),
       );
@@ -506,6 +525,10 @@ List<_Article> _readBook(
 }
 
 final _tag = RegExp('<(/?)([A-Za-z][A-Za-z0-9]*)([^<>]*)>');
+
+final _verseAttributes = RegExp(
+  '^ class="$commentaryVerseClass" title="([^"]*)"\$',
+);
 
 final _href = RegExp(r'^ href="ref:([^"]+)"$');
 
@@ -572,6 +595,8 @@ final class _Checker {
         open.add(tag);
         if (tag == 'a') {
           _link(place, attributes);
+        } else if (tag == 'p' && _verseAttributes.hasMatch(attributes)) {
+          _verse(place, html, match, nested: open.length > 1);
         } else if (attributes.isNotEmpty) {
           _problems.add('$place: attributes of <$tag>');
         }
@@ -582,6 +607,22 @@ final class _Checker {
     }
     if (html.replaceAll(_tag, '').contains(RegExp('[<>]'))) {
       _problems.add('$place: a bare < or >');
+    }
+  }
+
+  // Абзац слов стиха: свёрнутый, он виден только плашкой в начале абзаца
+  // за ним.
+  void _verse(String place, String html, Match tag, {required bool nested}) {
+    if (_verseAttributes.firstMatch(tag[3]!)![1]!.trim().isEmpty) {
+      _problems.add('$place: a verse paragraph without a title');
+    }
+    final end = html.indexOf('</p>', tag.end);
+    if (nested || end < 0 || !html.startsWith('<p>', end + 4)) {
+      _problems.add('$place: no paragraph after the verse');
+    }
+    if (end >= 0 &&
+        html.substring(tag.end, end).replaceAll(_tag, '').trim().isEmpty) {
+      _problems.add('$place: an empty verse paragraph');
     }
   }
 

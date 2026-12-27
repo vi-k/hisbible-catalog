@@ -560,6 +560,24 @@ two forms:
 Converters rewrite links of the source into these forms. Other links lose their
 `href`; their text stays.
 
+## The verse in a commentary
+
+A commentary may quote the verse it explains, for instance in Church Slavonic.
+The words that repeat the verse stand in a paragraph of their own, right before
+a plain paragraph of the commentary:
+
+```html
+<p class="hisbible-verse" title="по-славянски"><i>И изшедше…</i></p>
+<p>О том, что апостолы…</p>
+```
+
+HisBible folds such a paragraph into a button at the start of the next one:
+the reader already has the verse on the screen. `title` is the label of the
+button, in the language of the commentary; both attributes are required. A
+reader that does not know the class shows the words as a paragraph. A paragraph
+that is not followed by a plain `<p>`, is empty, or has an empty `title` is
+shown as it is.
+
 ## Index
 
 The catalog is described by `index/index.json` in this repository. HisBible

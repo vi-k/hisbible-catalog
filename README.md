@@ -311,9 +311,12 @@ It holds:
   `{"text": text, "ref": "MAT.5.3-MAT.5.5"}` in the numbering of the archive; a
   link that leads nowhere is an error;
 - `<CODE>.jsonl` for each book, an article per line: `{"c": chapter, "v":
-  verse, "ec": last chapter, "e": last verse, "h": HTML}`. Chapter 0 is an
-  article on the book, verse 0 on the chapter; `e` is there only for a range,
-  `ec` only for a range that ends in another chapter.
+  verse, "ec": last chapter, "e": last verse, "n": number, "h": HTML}`.
+  Chapter 0 is an article on the book, verse 0 on the chapter; `e` is there
+  only for a range, `ec` only for a range that ends in another chapter, `n`
+  only for the second article of the same place (`2`) and those after it. The
+  words of the verse may stand in a paragraph of their own, see "The verse in
+  a commentary" in `FORMAT.md`.
 
 ```
 dart run catalog_builder:build --commentary <zip> <out.hb>

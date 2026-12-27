@@ -152,6 +152,77 @@ void main() {
     refuses({'c': 1, 'v': 1, 'h': ' '}, 'empty');
   });
 
+  test('a paragraph with the words of the verse', () {
+    const verse = '<p class="hisbible-verse" title="по-славянски">';
+    const html = '$verse<i>И бысть.</i></p><p>Толкование.</p>';
+    buildCommentary(
+      commentaryZip({
+        'MRK': [
+          {'c': 1, 'v': 1, 'h': html},
+        ],
+      }),
+      path,
+      now: now,
+    );
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    expect(
+      module.comments(BookCatalog.bySilCode('MRK')!.number, 1).single.html,
+      html,
+    );
+  });
+
+  test('refuses a verse paragraph that the app could not fold', () {
+    const verse = '<p class="hisbible-verse" title="по-славянски">';
+    for (final (html, reason) in [
+      ('$verse<i>а</i></p>', 'no paragraph after'),
+      ('$verse<i>а</i></p><h4>б</h4><p>в</p>', 'no paragraph after'),
+      ('$verse<i>а</i></p>$verse<i>б</i></p><p>в</p>', 'no paragraph after'),
+      ('$verse</p><p>в</p>', 'empty verse'),
+      (
+        '<p class="hisbible-verse" title=" "><i>а</i></p><p>в</p>',
+        'without a title',
+      ),
+      ('<p class="hisbible-verse"><i>а</i></p><p>в</p>', 'attributes'),
+      ('<p title="по-славянски"><i>а</i></p><p>в</p>', 'attributes'),
+      ('<h4 class="hisbible-verse" title="а">а</h4><p>в</p>', 'attributes'),
+      (
+        '<table><tr><td>$verse<i>а</i></p><p>б</p></td></tr></table>',
+        'no paragraph after',
+      ),
+    ]) {
+      refuses({'c': 1, 'v': 1, 'h': html}, reason);
+    }
+  });
+
+  test('a second article of a place has its number', () {
+    void build(List<Object?> numbers) => buildCommentary(
+      commentaryZip({
+        'MRK': [
+          for (final (i, number) in numbers.indexed)
+            {'c': 1, 'v': 1, 'n': ?number, 'h': '<p>${i + 1}</p>'},
+        ],
+      }),
+      path,
+      now: now,
+    );
+
+    build([null, 2, 3]);
+    final module = CommentaryModule.open(path);
+    addTearDown(module.close);
+    expect(
+      module
+          .comments(BookCatalog.bySilCode('MRK')!.number, 1)
+          .map((c) => c.html),
+      ['<p>1</p>', '<p>2</p>', '<p>3</p>'],
+    );
+    expect(() => build([null, null]), fails('a second article'));
+    expect(() => build([null, 3]), fails('article number 3, not 2'));
+    expect(() => build([2]), fails('article number 2, not 1'));
+    expect(() => build([null, 1]), fails('article number 1, not 2'));
+    expect(() => build([null, '2']), fails('not an article'));
+  });
+
   test('refuses a link that leads nowhere', () {
     for (final href in ['ref:MRK.9.51', 'ref:XXX.1.1', 'https://a.b']) {
       refuses({
