@@ -785,6 +785,27 @@ void main() {
       );
     });
 
+    test('the moves of KD start with the heading of the introduction', () {
+      // Места, пропущенные при первом чтении (ревью #97): псалом 82 и Иов 28
+      // стояли без введения, у Плача 2 заголовок и перевод остались в главе 1.
+      expect(
+        {
+          for (final move in kdMoves)
+            if (const {
+              'Ps.81.11',
+              'Job.27.19',
+              'Lam.1.20',
+            }.contains(move.verse))
+              move.verse: (move.to, move.from),
+        },
+        {
+          'Job.27.19': (28, 'Before we now pass on to the detailed exposition'),
+          'Ps.81.11': (82, 'God’s Judgment upon the Gods of the Earth'),
+          'Lam.1.20': (2, 'Lamentation over the Judgment of Destruction'),
+        },
+      );
+    });
+
     test('the moves of KD: each names its record and another chapter', () {
       final froms = <(String, bool)>{};
       final targets = <(int, int)>{};

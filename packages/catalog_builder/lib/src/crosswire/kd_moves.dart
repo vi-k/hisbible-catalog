@@ -585,6 +585,12 @@ const kdMoves = <ArticleMove>[
     to: 12,
   ),
   ArticleMove.tail(
+    'Job.27.19',
+    'a4f2c54343dbcbdb',
+    from: 'Before we now pass on to the detailed exposition',
+    to: 28,
+  ),
+  ArticleMove.tail(
     'Job.29.21',
     'aa01ef7cd134661d',
     from: 'From the prosperous and happy past',
@@ -736,6 +742,12 @@ const kdMoves = <ArticleMove>[
     '08773b72f920d3a6',
     from: 'Appeal to God against Religious Persecution',
     to: 74,
+  ),
+  ArticleMove.tail(
+    'Ps.81.11',
+    'f29d7d9fa33c4463',
+    from: 'God’s Judgment upon the Gods of the Earth',
+    to: 82,
   ),
   ArticleMove.tail(
     'Ps.119.169',
@@ -957,7 +969,7 @@ const kdMoves = <ArticleMove>[
   ArticleMove.tail(
     'Lam.1.20',
     'c8440acbe6e931b3',
-    from: 'This second poem contains',
+    from: 'Lamentation over the Judgment of Destruction',
     to: 2,
   ),
   ArticleMove.tail(
