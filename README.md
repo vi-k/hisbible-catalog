@@ -197,7 +197,10 @@ read; the code of the book is the one in the source, whatever `books` says. The
 piece must stand in the chapter exactly once. Otherwise the module is built
 without the fix and the report warns: the source has changed, so check the
 place and correct or remove the line. Change numbers only, never the words of a
-translation.
+translation. Leave a merged verse alone where the numbering of the edition
+already opens it by its present number: Tobit 4:7a–7l of Brenton are 4:7 in the
+tables, and 4:8–18 would lead a link to the wrong verse. Give such a verse a
+range at most.
 
 ### Copyright line of a module
 
