@@ -465,7 +465,7 @@ final class BibleModule {
         hasModuleTable(db, introsTable.name),
         hasModuleTable(db, verseLabelsTable.name),
         hasModuleTable(db, verseNumbersTable.name),
-        hasModuleTable(db, footnoteRangesTable.name),
+        _hasRanges(db),
       );
       done = true;
 
@@ -492,7 +492,7 @@ final class BibleModule {
   final bool _hasVerseLabels;
   // Есть ли в файле необязательная таблица `verse_numbers`.
   final bool _hasVerseNumbers;
-  // Есть ли в файле необязательная таблица `footnote_ranges`.
+  // Есть ли в файле годная необязательная таблица `footnote_ranges`.
   final bool _hasFootnoteRanges;
   bool _closed = false;
 
@@ -711,6 +711,18 @@ final class BibleModule {
   // Порядок кусков по номерам в запросах.
   String get _byNumbers => _byNumbersOf(_version);
 
+  // Есть ли в [db] отрывки сносок. Таблица, где номер сноски не ключ, —
+  // не наша: у одной сноски в ней бывает несколько отрывков.
+  static bool _hasRanges(Database db) => switch ([
+    for (final row in db.select(
+      'PRAGMA table_info("${footnoteRangesTable.name}")',
+    ))
+      if (row['pk'] != 0) row['name'],
+  ]) {
+    [final String key] => key.toLowerCase() == 'id',
+    _ => false,
+  };
+
   /// Сноски главы по стихам и номерам; незнакомый вид пропускается. Негодный
   /// отрывок сноски — не отрывок, сноска остаётся.
   List<Footnote> footnotes(int book, int chapter) {
@@ -726,10 +738,6 @@ final class BibleModule {
           )
         : ('NULL, NULL, NULL, NULL', '');
 
-    // Две строки отрывка у одной сноски бывают только в испорченном файле:
-    // сноска от этого не двоится.
-    final seen = <int>{};
-
     return [
       for (final row in _db.select(
         'SELECT f.id, f.chapter, f.verse, f.kind, f.caller, f.text, $range '
@@ -737,8 +745,7 @@ final class BibleModule {
         'WHERE f.book = ? AND f.chapter = ? ORDER BY f.verse, f.id',
         [code, chapter],
       ))
-        if (_footnoteOf(row, book) case final note? when seen.add(note.id))
-          note,
+        ?_footnoteOf(row, book),
     ];
   }
 
@@ -748,8 +755,6 @@ final class BibleModule {
     if (code == null || !_hasFootnoteRanges) {
       return const [];
     }
-
-    final seen = <int>{};
 
     return [
       for (final row in _db.select(
@@ -762,8 +767,7 @@ final class BibleModule {
         'ORDER BY f.chapter, f.verse, f.id',
         [code, chapter, chapter, chapter],
       ))
-        if (_footnoteOf(row, book) case final note?
-            when note.range != null && seen.add(note.id))
+        if (_footnoteOf(row, book) case final note? when note.range != null)
           note,
     ];
   }

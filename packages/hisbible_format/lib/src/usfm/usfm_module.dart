@@ -566,42 +566,7 @@ UsfmBook _slice(
   VerseScheme? scheme,
 }) {
   bool inside(int c, int v) => c == chapter && v >= from && v <= to;
-  // Первый и последний стихи, которые в кусок попали: [from] и [to] бывают
-  // с запасом.
-  int? first;
-  var last = 0;
-  for (final verse in book.verses) {
-    if (!inside(verse.chapter, verse.verse) || verse.verse < 1) {
-      continue;
-    }
-    first = first == null ? verse.verse : math.min(first, verse.verse);
-    last = math.max(last, verse.verseEnd ?? verse.verse);
-  }
-  // Отрывок сноски в новой книге: то, что осталось от него в куске.
-  FootnoteRange? movedRange(FootnoteRange? range) {
-    if (range == null ||
-        first == null ||
-        range.chapter > chapter ||
-        range.chapterEnd < chapter) {
-      return null;
-    }
-    final start = range.chapter < chapter
-        ? first
-        : math.max(range.verse, first);
-    final end = range.chapterEnd > chapter
-        ? last
-        : math.min(range.verseEnd, last);
-    final moved = FootnoteRange(
-      newChapter,
-      start - shift,
-      newChapter,
-      end - shift,
-    );
-
-    return moved.isValid ? moved : null;
-  }
-
-  return UsfmBook(
+  final slice = UsfmBook(
     code: code,
     scheme: scheme,
     intros: const [],
@@ -631,21 +596,69 @@ UsfmBook _slice(
             part: heading.part,
           ),
     ],
-    notes: [
-      for (final note in book.notes)
-        if (inside(note.chapter, note.verse))
-          UsfmNote(
-            id: note.id + noteShift,
-            chapter: newChapter,
-            verse: note.verse - shift,
-            kind: note.kind,
-            caller: note.caller,
-            nodes: _shiftNotes(note.nodes, noteShift),
-            range: movedRange(note.range),
-          ),
-    ],
+    notes: const [],
     droppedFragments: 0,
     unknownMarkers: const {},
+  );
+  // Первый и последний стихи отрезанного: [from] и [to] бывают с запасом,
+  // а конец куска, который заходит на следующий, запись отбросит.
+  final skipped = _skipped(slice);
+  final ends = _verseEnds(slice, skipped, []);
+  int? first;
+  var last = 0;
+  for (final verse in slice.verses) {
+    final end = ends[verse]?.verse ?? verse.verse;
+    if (end < 1 ||
+        skipped.repeated.contains(verse) ||
+        skipped.outOfRange.contains(verse)) {
+      continue;
+    }
+    final start = math.max(verse.verse, 1);
+    first = first == null ? start : math.min(first, start);
+    last = math.max(last, end);
+  }
+  // Сноска в новой книге; от отрывка — то, что попало в отрезанное.
+  UsfmNote moved(UsfmNote note) {
+    final range = note.range;
+    final (start, part) = range == null || range.chapter < chapter
+        ? (0, '')
+        : (range.verse - shift, note.rangePart);
+    final (end, partEnd) = range == null || range.chapterEnd > chapter
+        ? (maxVerseNumber, '')
+        : (range.verseEnd - shift, note.rangePartEnd);
+    final from = first ?? 1;
+    final cut = FootnoteRange(
+      newChapter,
+      math.max(start, from),
+      newChapter,
+      math.min(end, last),
+    );
+
+    return UsfmNote(
+      id: note.id + noteShift,
+      chapter: newChapter,
+      verse: note.verse - shift,
+      kind: note.kind,
+      caller: note.caller,
+      nodes: _shiftNotes(note.nodes, noteShift),
+      range:
+          range == null ||
+              range.chapter > chapter ||
+              range.chapterEnd < chapter ||
+              !cut.isValid
+          ? null
+          : cut,
+      rangePart: start < from ? '' : part,
+      rangePartEnd: end > last ? '' : partEnd,
+    );
+  }
+
+  return _copy(
+    slice,
+    notes: [
+      for (final note in book.notes)
+        if (inside(note.chapter, note.verse)) moved(note),
+    ],
   );
 }
 
@@ -1067,26 +1080,48 @@ void _writeText(
       part: heading.part,
     );
   }
+  // Записанные куски глав по началам: начало и последний стих.
+  final pieces = <int, List<({_End start, int last})>>{};
+  for (final verse in usfm.verses) {
+    if (!skipped.repeated.contains(verse) &&
+        !skipped.outOfRange.contains(verse)) {
+      pieces.putIfAbsent(verse.chapter, () => []).add((
+        start: (verse: verse.verse, part: verse.part),
+        last: ends[verse]?.verse ?? verse.verse,
+      ));
+    }
+  }
+  for (final list in pieces.values) {
+    list.sort((a, b) => _compareEnds(a.start, b.start));
+  }
   // Отрывок [range], который весь лежит в одном куске, — не отрывок: сноска
-  // и так к этому куску. Концы — те, что записаны; соседняя часть того же
-  // стиха (3a и 3b–4 у отрывка 3–4) — другой кусок.
-  bool inOnePiece(FootnoteRange range) {
-    if (range.chapterEnd != range.chapter) {
+  // и так к этому куску. Соседняя часть того же стиха — другой кусок: рядом
+  // с 3a и 3b–4 отрывок 3b–4 — в одном куске, а 3–4 и 3a–4 — в двух.
+  bool inOnePiece(UsfmNote note, FootnoteRange range) {
+    final list = pieces[range.chapter];
+    if (list == null || range.chapterEnd != range.chapter) {
       return false;
     }
-    final touched = [
-      for (final verse in usfm.verses)
-        if (verse.chapter == range.chapter &&
-            verse.verse <= range.verseEnd &&
-            (ends[verse]?.verse ?? verse.verse) >= range.verse &&
-            !skipped.repeated.contains(verse) &&
-            !skipped.outOfRange.contains(verse))
-          verse,
-    ];
+    // Куски, в которых отрывок начинается и кончается. Стих без буквы
+    // начинается первой своей частью и кончается последней.
+    final start = (verse: range.verse, part: note.rangePart);
+    var first = list.lastIndexWhere(
+      (piece) => _compareEnds(piece.start, start) <= 0,
+    );
+    if (first < 0 || list[first].last < range.verse) {
+      first++;
+    }
+    final last = list.lastIndexWhere(
+      (piece) =>
+          piece.start.verse < range.verseEnd ||
+          (piece.start.verse == range.verseEnd &&
+              (note.rangePartEnd.isEmpty ||
+                  piece.start.part.compareTo(note.rangePartEnd) <= 0)),
+    );
 
-    return touched.length == 1 &&
-        touched.single.verse <= range.verse &&
-        (ends[touched.single]?.verse ?? 0) >= range.verseEnd;
+    return first == last &&
+        list[first].start.verse <= range.verse &&
+        list[first].last >= range.verseEnd;
   }
 
   for (final note in usfm.notes) {
@@ -1114,7 +1149,7 @@ void _writeText(
           offset,
         ),
       ),
-      range: range == null || inOnePiece(range) ? null : range,
+      range: range == null || inOnePiece(note, range) ? null : range,
     );
   }
 }

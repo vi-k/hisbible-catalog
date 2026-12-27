@@ -155,6 +155,60 @@ void main() {
     );
   });
 
+  test('psalm 151 cuts a range by its written verses', () {
+    for (final (text, range) in const [
+      // Кусок 0–1 держит первый стих.
+      (
+        r'''
+\v 0-1 a
+\v 2 b\f + \fr 151:1-2 \ft A.\f*
+''',
+        FootnoteRange(151, 1, 151, 2),
+      ),
+      // Кусок 1–4 заходит на стих 2 и пишется одним стихом 1.
+      (
+        r'''
+\v 1-4 a\f + \fr 151:1-4 \ft A.\f*
+\v 2 b
+''',
+        FootnoteRange(151, 1, 151, 2),
+      ),
+      (
+        r'''
+\v 1-4 a\f + \fr 150:6-151:4 \ft A.\f*
+\v 2 b
+''',
+        FootnoteRange(151, 1, 151, 2),
+      ),
+      // Буква у края остаётся: сноска ровно к куску 2b–3.
+      (
+        r'''
+\v 1-2a a
+\v 2b-3 b\f + \fr 151:2b-3 \ft A.\f*
+''',
+        null,
+      ),
+      // Обрезанный край — без буквы.
+      (
+        r'''
+\v 1a a
+\v 1b-3 b\f + \fr 150:6b-151:3 \ft A.\f*
+''',
+        FootnoteRange(151, 1, 151, 3),
+      ),
+    ]) {
+      expect(
+        _written(
+          ['\\id PSA\n\\c 1\n\\p\n\\v 1 a\n', '\\id PS2\n\\c 151\n\\p\n$text'],
+          book: BookCatalog.numberOfCode('PSA')!,
+          chapters: [151],
+        ),
+        {'A.': range},
+        reason: text,
+      );
+    }
+  });
+
   group('a module of USFM', () {
     test('keeps the ranges', () {
       expect(
@@ -206,6 +260,47 @@ void main() {
       );
     });
 
+    test('tells the parts of a verse at the ends of a range', () {
+      expect(
+        _written(
+          [
+            r'''
+\id GEN
+\c 1
+\p
+\v 3a a\f + \fr 1:3a-4 \ft 3a-4.\f*
+\v 3b-4 b\f + \fr 1:3B-4 \ft 3b-4.\f* c\f + \fr 1:3-4 \ft 3-4.\f*
+\v 5-6a d\x + \xo 1:5-6A \xt 5-6a.\x* e\f + \fr 1:5-6 \ft 5-6.\f*
+\v 6b f\x + \xo 1:5-6B \xt 5-6b.\x*
+\c 2
+\p
+\v 1-5 a
+\v 6a b
+\v 10b-14 c\f + \fr 2:6b-10b \ft 6b-10b.\f*
+\v 6b-10a d\f + \fr 2:6b-10a \ft 6b-10a.\f* e\f + \fr 2:6-10a \ft 6-10a.\f*
+\c 3
+\p
+\v 1 a
+\v 2a-3b b\f + \fr 3:2-3 \ft one.\f*
+''',
+          ],
+          chapters: [1, 2, 3],
+        ),
+        {
+          '3a-4.': const FootnoteRange(1, 3, 1, 4),
+          '3b-4.': null,
+          '3-4.': const FootnoteRange(1, 3, 1, 4),
+          '5-6a.': null,
+          '5-6.': const FootnoteRange(1, 5, 1, 6),
+          '5-6b.': const FootnoteRange(1, 5, 1, 6),
+          '6b-10b.': const FootnoteRange(2, 6, 2, 10),
+          '6b-10a.': null,
+          '6-10a.': const FootnoteRange(2, 6, 2, 10),
+          'one.': null,
+        },
+      );
+    });
+
     test('keeps a range over a merged verse whose end is dropped', () {
       // Кусок 3–4 заходит на стих 4 и пишется одним стихом 3.
       expect(
@@ -236,6 +331,37 @@ void main() {
 ''',
         ]),
         {'A.': null},
+      );
+    });
+
+    test('keeps a range whose last verse is not in the text', () {
+      expect(
+        _written([
+          r'''
+\id GEN
+\c 1
+\p
+\v 3 a\f + \fr 1:3-4 \ft A.\f*
+''',
+        ]),
+        {'A.': const FootnoteRange(1, 3, 1, 4)},
+      );
+    });
+
+    test('starts a range cut by an addition with its whole first verse', () {
+      expect(
+        _written([
+          '\\id DAN\n\\c 3\n\\p\n\\v 1 a\n',
+          r'''
+\id DAG
+\c 3
+\p
+\v 23b a
+\v 24a b
+\v 24b-25 c\f + \fr 3:23b-25 \ft A.\f*
+''',
+        ], book: BookCatalog.numberOfCode('S3Y')!),
+        {'A.': const FootnoteRange(1, 1, 1, 2)},
       );
     });
 

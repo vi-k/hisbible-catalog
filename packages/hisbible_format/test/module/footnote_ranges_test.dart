@@ -199,18 +199,22 @@ void main() {
     expect(read((m) => m.footnotes(680, 3)).single.range, isNull);
   });
 
-  test('two rows of one footnote do not double it', () {
+  test('a table with two rows of one footnote is not read', () {
     write(const [_passage, _crossing]);
     raw((db) {
       db
         ..execute('CREATE TABLE copy AS SELECT * FROM footnote_ranges')
         ..execute('DROP TABLE footnote_ranges')
         ..execute('ALTER TABLE copy RENAME TO footnote_ranges')
-        ..execute('INSERT INTO footnote_ranges SELECT * FROM footnote_ranges');
+        ..execute(
+          'INSERT INTO footnote_ranges SELECT id, 1, 1, 3, 9, text '
+          'FROM footnote_ranges',
+        );
     });
     expect(checkModuleFile(path), isNull);
-    expect(read((m) => m.footnotes(680, 3)), const [_passage]);
-    expect(read((m) => m.footnotesReaching(680, 3)), const [_crossing]);
+    expect(read((m) => m.footnotes(680, 3)).single.range, isNull);
+    expect(read((m) => m.footnotes(680, 2)).single.range, isNull);
+    expect(read((m) => m.footnotesReaching(680, 3)), isEmpty);
   });
 
   test('a bad row of the file leaves a plain footnote', () {

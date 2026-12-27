@@ -974,11 +974,11 @@ final _lowercase = RegExp(r'^[a-z]+$');
 final _verseNumber = RegExp(
   r'(\d+)([a-zA-Zа-яА-Я])?(?:[-–](\d+)([a-zA-Zа-яА-Я])?)?',
 );
-// Отрывок в `\fr` и `\xo`: `3:3-4`, `3.3–4:`, `3:3–4:2`, `3-4`. Буква части
-// стиха не важна: отрывок хранит целые стихи. Буквы — те же, что у `\v`.
+// Отрывок в `\fr` и `\xo`: `3:3-4`, `3.3–4:`, `3:3b–4:2`, `3-4`. Буквы
+// частей — те же, что у `\v`.
 final _originRange = RegExp(
-  r'^(?:(\d+)\s*[:.]\s*)?(\d+)[a-zA-Zа-яА-Я]?\s*[-–—]\s*'
-  r'(?:(\d+)\s*[:.]\s*)?(\d+)[a-zA-Zа-яА-Я]?\s*[:.]?$',
+  r'^(?:(\d+)\s*[:.]\s*)?(\d+)([a-zA-Zа-яА-Я])?\s*[-–—]\s*'
+  r'(?:(\d+)\s*[:.]\s*)?(\d+)([a-zA-Zа-яА-Я])?\s*[:.]?$',
 );
 final _leadingDigits = RegExp(r'^\d+');
 final _whitespace = RegExp(r'\s');
@@ -1122,15 +1122,18 @@ final class _Parser {
       ],
       notes: [
         for (final note in _notes)
-          UsfmNote(
-            id: note.id,
-            chapter: note.chapter,
-            verse: note.verse ?? 0,
-            kind: note.kind,
-            caller: note.caller,
-            nodes: note.nodes,
-            range: _rangeOf(note),
-          ),
+          if (_rangeOf(note) case (final range, final part, final partEnd))
+            UsfmNote(
+              id: note.id,
+              chapter: note.chapter,
+              verse: note.verse ?? 0,
+              kind: note.kind,
+              caller: note.caller,
+              nodes: note.nodes,
+              range: range,
+              rangePart: part,
+              rangePartEnd: partEnd,
+            ),
       ],
       droppedFragments: _dropped,
       unknownMarkers: _unknown,
@@ -1138,14 +1141,14 @@ final class _Parser {
     );
   }
 
-  // Отрывок сноски [note] по её `\fr` или `\xo`. `null` — места нет, оно
-  // не разобрано или к одному стиху, глава сноски в отрывок не входит. Лежит
-  // ли он весь в одном куске, здесь ещё не известно: концы кусков решает
-  // запись (`_verseEnds`).
-  FootnoteRange? _rangeOf(_NoteBuilder note) {
+  // Отрывок сноски [note] по её `\fr` или `\xo` и буквы частей у его краёв.
+  // `null` — места нет, оно не разобрано или к одному стиху, глава сноски
+  // в отрывок не входит. Лежит ли он весь в одном куске, здесь ещё
+  // не известно: концы кусков решает запись (`_verseEnds`).
+  (FootnoteRange?, String part, String partEnd) _rangeOf(_NoteBuilder note) {
     final match = _originRange.firstMatch(note.origin.trim());
     if (match == null || note.verse == null) {
-      return null;
+      return (null, '', '');
     }
     int? number(int group) => switch (match[group]) {
       final digits? => int.tryParse(digits),
@@ -1155,8 +1158,8 @@ final class _Parser {
     final range = FootnoteRange(
       chapter,
       number(2) ?? 0,
-      number(3) ?? chapter,
-      number(4) ?? 0,
+      number(4) ?? chapter,
+      number(5) ?? 0,
     );
 
     return !range.isValid ||
@@ -1164,8 +1167,8 @@ final class _Parser {
             note.chapter > range.chapterEnd ||
             range.chapterEnd > maxChapterNumber ||
             range.verseEnd > maxVerseNumber
-        ? null
-        : range;
+        ? (null, '', '')
+        : (range, match[3]?.toLowerCase() ?? '', match[6]?.toLowerCase() ?? '');
   }
 
   void _text(String raw) {
