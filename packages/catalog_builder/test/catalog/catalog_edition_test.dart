@@ -101,6 +101,17 @@ const _ebibleIndex = CatalogIndex(
   modules: [_ebibleEntry],
 );
 
+// Запись о счёте прежней версии: общих глав с изданием в ней нет.
+const _released = {'russyn': NumberingRecord('2022-11-25.2', Numbering({}))};
+
+// Прежняя версия считала псалом 114 по-еврейски.
+final _countedDifferently = {
+  'russyn': NumberingRecord(
+    '2022-11-25.2',
+    Numbering.fromJson({'PSA': 'org ${'- ' * 113}8'}, 'test'),
+  ),
+};
+
 void main() {
   late Directory root;
   late Directory dir;
@@ -164,11 +175,15 @@ void main() {
     Set<String> rebuild = const {},
     String? rebuildBefore,
     Map<String, CommentarySource> commentaries = const {},
+    Map<String, NumberingRecord>? numbering,
+    Map<String, HeldNumbering>? held,
   }) => runCatalogBuild(
     pause: (_) async {},
     translations: translations ?? [_russynRow],
     previous: after?.index ?? _ebibleIndex,
     lock: after?.lock ?? const SourcesLock({'russyn': _ebibleSource}),
+    numbering: numbering ?? after?.numbering ?? _released,
+    numberingHeld: held ?? after?.numberingHeld ?? const {},
     pending: after?.deletions ?? const [],
     editions: scanEditions(root).editions,
     brokenEditions: scanEditions(root).broken,
@@ -219,6 +234,36 @@ void main() {
     final third = await run(after: second, now: DateTime.utc(2026, 11, 12));
     expect(entry(third), entry(second));
     expect(third.report.failed, isEmpty);
+  });
+
+  test('an edition that counts verses differently is held', () async {
+    final result = await run(numbering: _countedDifferently);
+
+    // Модуль eBible и его исходник остаются, отпечатка у издания нет.
+    expect(entry(result), _ebibleEntry);
+    expect(result.lock.entries['russyn'], _ebibleSource);
+    expect(result.editionDigests, isEmpty);
+    expect(result.deletions, isEmpty);
+    expect(publisher.uploads, isEmpty);
+    expect(result.report.failed, isEmpty);
+    expect(result.report.editionsFailed, isEmpty);
+    expect(result.report.numberingHeld['russyn']!.first, startsWith('PSA 114'));
+    expect(
+      result.report.toMarkdown(),
+      contains('- `russyn`: held, see Numbering changed\n'),
+    );
+    expect(catalogExitCode(result.report), redRunExitCode);
+
+    final allowed = await run(
+      after: result,
+      numbering: _countedDifferently,
+      held: {'russyn': result.numberingHeld['russyn']!.allow()},
+      limit: 0,
+    );
+    expect(entry(allowed).source, 'edition');
+    expect(allowed.report.built, ['russyn']);
+    expect(allowed.numberingHeld, isEmpty);
+    expect(allowed.numbering['russyn']!.version, entry(allowed).version);
   });
 
   test('edition replaces the eBible module in place', () async {
@@ -492,6 +537,7 @@ void main() {
         modules: [later],
       ),
       lock: const SourcesLock({'russyn': _ebibleSource}),
+      numbering: _released,
       editions: scanEditions(root).editions,
       overrides: const Overrides(),
       fetcher: fetcher,

@@ -31,6 +31,7 @@ final class BuildReport {
     this.editionsFailed = const [],
     this.authors = const {},
     this.authorsFailed = const [],
+    this.numberingHeld = const {},
   });
 
   /// Дата прогона, `YYYY-MM-DD`.
@@ -135,6 +136,18 @@ final class BuildReport {
       : 'Author module not built: ${authorsFailed.join(', ')}. The previous '
             'entry stays; the reasons are under Authors';
 
+  /// Версии, которые не вышли, потому что считают стихи не так, как
+  /// выпущенные: id → перемены и чем их подтвердить. Прежняя версия осталась,
+  /// а прогон должен покраснеть.
+  final Map<String, List<String>> numberingHeld;
+
+  /// Что сказать о [numberingHeld], или `null`, если вышли все.
+  String? get numberingProblem => numberingHeld.isEmpty
+      ? null
+      : 'Numbering changed: ${(numberingHeld.keys.toList()..sort()).join(', ')}'
+            '. The previous version stays; the chapters are under Numbering '
+            'changed';
+
   /// Что сказать о [rebuildMissed], или `null`, если пересобраны все.
   String? get rebuildProblem => rebuildMissed.isEmpty
       ? null
@@ -185,6 +198,7 @@ final class BuildReport {
       ?rebuildProblem,
       ?editionProblem,
       ?authorProblem,
+      ?numberingProblem,
     ]) {
       out
         ..writeln()
@@ -245,6 +259,7 @@ final class BuildReport {
         }
       }
     }
+    sections('Numbering changed', numberingHeld);
     sections('Failed', failed);
     list('Skipped rows', [
       for (final id in skipped.keys.toList()..sort())

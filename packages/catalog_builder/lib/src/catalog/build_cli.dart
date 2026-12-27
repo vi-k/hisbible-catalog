@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,8 @@ import 'package:catalog_builder/src/catalog/catalog_run.dart';
 import 'package:catalog_builder/src/catalog/deletions.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
 import 'package:catalog_builder/src/catalog/fonts.dart';
+import 'package:catalog_builder/src/catalog/numbering_commands.dart';
+import 'package:catalog_builder/src/catalog/numbering_lock.dart';
 import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
@@ -34,7 +37,8 @@ import 'package:path/path.dart' as p;
 /// 0 — готово, 1 — не собрано или не всё удалено,
 /// [redRunExitCode] — прогон записал свои файлы, но должен покраснеть
 /// (отказ от массового отзыва, несобранный `--rebuild`, несобранное
-/// издание или модуль автора), 64 — неверные аргументы.
+/// издание или модуль автора, задержанная из-за счёта стихов версия),
+/// 64 — неверные аргументы.
 Future<int> runBuildCli(
   List<String> args, {
   StringSink? out,
@@ -53,18 +57,21 @@ Uri? csvAddress(String csv) {
 
 /// Код выхода прогона, который записал указатель, список исходников
 /// и отчёт, но должен покраснеть: отказался от массового отзыва,
-/// не собрал id из `--rebuild`, издание или модуль автора. Сборка `build`
-/// коммитит записанное и только потом падает с причинами из отчёта.
+/// не собрал id из `--rebuild`, издание или модуль автора, задержал версию
+/// с другим счётом стихов. Сборка `build` коммитит записанное и только потом
+/// падает с причинами из отчёта.
 const int redRunExitCode = 3;
 
 /// Код выхода прогона каталога, который дошёл до отчёта [report]: 0 или
 /// [redRunExitCode], если прогон отказался от массового отзыва, не собрал
-/// id из `--rebuild`, не собрал издание или модуль автора.
+/// id из `--rebuild`, не собрал издание или модуль автора или задержал
+/// версию с другим счётом стихов.
 int catalogExitCode(BuildReport report) =>
     report.withdrawalRefused == null &&
         report.rebuildMissed.isEmpty &&
         report.editionsFailed.isEmpty &&
-        report.authorsFailed.isEmpty
+        report.authorsFailed.isEmpty &&
+        report.numberingHeld.isEmpty
     ? 0
     : redRunExitCode;
 
@@ -86,7 +93,10 @@ const _usage =
     '[--dry-run]\n'
     '  dart run catalog_builder:build --check-withdrawal <id>\n'
     '  dart run catalog_builder:build --edition <dir> <out.hb>\n'
-    '  dart run catalog_builder:build --author <id> <zip> <out.hb>';
+    '  dart run catalog_builder:build --author <id> <zip> <out.hb>\n'
+    '  dart run catalog_builder:build --accept-numbering <id> <fingerprint>\n'
+    '  dart run catalog_builder:build --accept-numbering --rules\n'
+    '  dart run catalog_builder:build --fill-numbering';
 
 const _defaultCsv = 'https://ebible.org/Scriptures/translations.csv';
 
@@ -119,6 +129,11 @@ const authorZipKey = '--author <zip>';
 /// `--author <id> <zip> <out.hb>` — путь модуля.
 const authorOutKey = '--author <out.hb>';
 
+/// Ключ в `options`, под которым [parseCliOptions] кладёт второе значение
+/// `--accept-numbering <id> <fingerprint>` — отпечаток; первое лежит под
+/// `--accept-numbering`.
+const numberingFingerprintKey = '--accept-numbering <fingerprint>';
+
 /// Разобранные аргументы сборки: ключи со значениями и флаги в
 /// `options`, id из повторяемого ключа `--rebuild` в `rebuild`.
 typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
@@ -128,7 +143,9 @@ typedef CliOptions = ({Map<String, String> options, List<String> rebuild});
 /// пустая строка), повторяемый `--rebuild <id>`, `--crosswire`, `--edition`
 /// и `--commentary` с двумя значениями (второе — под [crosswireOutKey],
 /// [editionOutKey] и [commentaryOutKey]), `--author` с тремя (второе
-/// и третье — под [authorZipKey] и [authorOutKey]);
+/// и третье — под [authorZipKey] и [authorOutKey]), `--accept-numbering`
+/// с двумя (второе — под [numberingFingerprintKey]) или с `--rules`, флаг
+/// `--fill-numbering`;
 /// незнакомый ключ, ключ без значения, повтор другого ключа, id `--rebuild`
 /// не по [translationIdPattern] или `--rebuild-before` не датой `YYYY-MM-DD` —
 /// `null`.
@@ -146,7 +163,12 @@ CliOptions? parseCliOptions(List<String> args) {
     '--publish-commentary',
     '--check-withdrawal',
   };
-  const flags = {'--dry-run', '--allow-mass-withdrawal', '--accept-new-source'};
+  const flags = {
+    '--dry-run',
+    '--allow-mass-withdrawal',
+    '--accept-new-source',
+    '--fill-numbering',
+  };
   final options = <String, String>{};
   final rebuild = <String>[];
   for (var i = 0; i < args.length; i++) {
@@ -167,6 +189,13 @@ CliOptions? parseCliOptions(List<String> args) {
       options[key] = args[++i];
       options[authorZipKey] = args[++i];
       options[authorOutKey] = args[++i];
+    } else if (key == '--accept-numbering' &&
+        i + 1 < args.length &&
+        args[i + 1] == '--rules') {
+      options[key] = args[++i];
+    } else if (key == '--accept-numbering' && i + 2 < args.length) {
+      options[key] = args[++i];
+      options[numberingFingerprintKey] = args[++i];
     } else if (key == '--rebuild' && i + 1 < args.length) {
       final id = args[++i];
       if (!translationIdPattern.hasMatch(id)) {
@@ -208,6 +237,31 @@ final class _Cli {
         (options.containsKey('--one') ||
             options.containsKey('--apply-deletions'))) {
       return _badArguments();
+    }
+    final accepted = options['--accept-numbering'];
+    if (accepted != null) {
+      final fingerprint = options[numberingFingerprintKey];
+      if (rebuild.isNotEmpty ||
+          options.length != (fingerprint == null ? 1 : 2)) {
+        return _badArguments();
+      }
+
+      return _numbering(
+        () => fingerprint == null
+            ? rereadNumbering(Directory.current, out: _out)
+            : acceptNumbering(
+                Directory.current,
+                accepted,
+                fingerprint,
+                out: _out,
+                err: _err,
+              ),
+      );
+    }
+    if (options.containsKey('--fill-numbering')) {
+      return rebuild.isEmpty && options.length == 1
+          ? _numbering(_fillNumbering)
+          : _badArguments();
     }
     final openBible = options['--openbible'];
     if (openBible != null) {
@@ -332,6 +386,38 @@ final class _Cli {
     );
   }
 
+  // Команда [command] над записями о счёте стихов; нечитаемый файл — код 1.
+  Future<int> _numbering(FutureOr<int> Function() command) async {
+    try {
+      return await command();
+    } on Exception catch (e) {
+      _err.writeln('numbering: $e');
+
+      return 1;
+    }
+  }
+
+  Future<int> _fillNumbering() async {
+    final fetcher = HttpFetcher(timeout: _largeFile);
+    try {
+      return await fillNumbering(
+        Directory.current,
+        fetcher: fetcher,
+        out: _out,
+        err: _err,
+      );
+    } finally {
+      fetcher.close();
+    }
+  }
+
+  // Код выхода команды, собравшей модуль [path] издания [id]: 0, а если
+  // стихи он считает не так, как выпущенный, — [redRunExitCode].
+  int _counted(String id, String path) =>
+      checkNumbering(Directory.current, id, path, out: _out)
+      ? 0
+      : redRunExitCode;
+
   // Встроенный модуль ссылок OpenBible.info в [outPath].
   Future<int> _openBible(String outPath, bool acceptNewSource) async {
     final fetcher = HttpFetcher();
@@ -352,8 +438,9 @@ final class _Cli {
   Future<int> _edition(String dir, String outPath) async {
     final now = DateTime.now().toUtc();
     try {
+      final edition = readEdition(Directory(dir));
       final outcome = await buildEdition(
-        readEdition(Directory(dir)),
+        edition,
         outPath,
         version: isoDate(now),
         now: now,
@@ -363,7 +450,7 @@ final class _Cli {
         _out.writeln('warning: $warning');
       }
 
-      return 0;
+      return _counted(edition.id, outPath);
     } on FormatException catch (e) {
       _err.writeln('edition not built: ${e.message}');
 
@@ -470,7 +557,7 @@ final class _Cli {
         _out.writeln('$key: letters $value');
       }
 
-      return 0;
+      return _counted(id, outPath);
     } on FormatException catch (e) {
       _err.writeln('author module not built: ${e.message}');
 
@@ -548,6 +635,8 @@ final class _Cli {
         authors: authors.authors,
         brokenAuthors: authors.broken,
         authorLocks: _readJson(editionsLockPath, parseAuthorLocks) ?? const {},
+        numbering: readNumberingLock(Directory.current),
+        numberingHeld: readNumberingHeld(Directory.current),
         fetcher: fetcher,
         publisher: publisher,
         work: Directory(work)..createSync(recursive: true),
@@ -576,6 +665,10 @@ final class _Cli {
           result.editionDigests,
           authors: result.authorLocks,
         ),
+        dryRun ? p.join(out, 'numbering.lock.json') : numberingLockPath:
+            numberingLockToJson(result.numbering),
+        dryRun ? p.join(out, 'numbering-held.json') : numberingHeldPath:
+            numberingHeldToJson(result.numberingHeld),
       };
       for (final MapEntry(:key, :value) in written.entries) {
         File(key)
@@ -587,6 +680,7 @@ final class _Cli {
       _out.writeln(
         'built ${report.built.length}, unchanged ${report.unchanged.length}, '
         'withdrawn ${report.withdrawn.length}, failed ${report.failed.length}, '
+        'held ${report.numberingHeld.length}, '
         'waiting ${report.waiting.length}, '
         'skipped ${report.skipped.length}, '
         'deleted ${report.deleted.length}, '
@@ -610,6 +704,7 @@ final class _Cli {
         ?report.rebuildProblem,
         ?report.editionProblem,
         ?report.authorProblem,
+        ?report.numberingProblem,
       ]) {
         _err.writeln(line);
       }

@@ -33,13 +33,18 @@ root after `dart pub get`:
 dart run catalog_builder:build [--csv <path or url>] [--limit <N>] [--deadline <minutes>] [--rebuild <id>]... [--rebuild-before <YYYY-MM-DD>] [--allow-mass-withdrawal] [--dry-run] [--work <dir>]
 dart run catalog_builder:build --one <zip> --csv <csv> [--out <file>]
 dart run catalog_builder:build --apply-deletions <deletions.json>
+dart run catalog_builder:build --accept-numbering <id> <fingerprint>
+dart run catalog_builder:build --accept-numbering --rules
+dart run catalog_builder:build --fill-numbering
 ```
 
-- Without `--one` or `--apply-deletions`, the command builds the catalog. It
+- Without `--one`, `--apply-deletions` or a numbering key, the command builds
+  the catalog. It
   publishes through `gh release` (credentials from `GH_TOKEN`) and writes
   `index/index.json`, `sources/sources.lock.json`,
-  `sources/pending-deletions.json`, `sources/editions.lock.json`, and
-  `out/report.md`. `--limit` caps the number of translation builds in one run,
+  `sources/pending-deletions.json`, `sources/editions.lock.json`,
+  `sources/numbering.lock.json`, `sources/numbering-held.json` (see "A module
+  that counts verses differently"), and `out/report.md`. `--limit` caps the number of translation builds in one run,
   and the rest wait for the next run (commentaries, editions and authors'
   translations do not count toward it); `--work` is the folder for downloaded
   archives and built modules (default `out/work`).
@@ -110,6 +115,47 @@ with a scheme in `overrides.json` is not checked. To check modules already
 built, download them into a folder and run
 `dart run catalog_builder:scheme_doubts <folder> overrides.json <out.tsv>` in
 `packages/catalog_builder`: a line per doubtful book.
+
+### A module that counts verses differently
+
+Bookmarks, notes and links keep a place by verse number, so a new version that
+counts the verses of a chapter differently moves them without a word. The
+builder keeps, in `sources/numbering.lock.json`, how each released Bible counts
+its verses: per book, the numbering of the book and the last verse of every
+chapter, with the numbering of a chapter after `:` (stored in the module) or
+`=` (found by the reading rules) when it is another one. A run compares every
+Bible it builds with this record before the upload. A chapter changed when a
+verse number of it leads to another place in any other numbering, or a place of
+another numbering leads to another verse of it. Another number of verses alone,
+a new chapter or a new book is not a change.
+
+A changed version is not published: the previous one stays in the catalog, the
+new reading goes to `sources/numbering-held.json`, the report lists the
+chapters under "Numbering changed", and the run ends with exit code 3, so the
+`build` workflow commits the index and then turns red. The rest of the catalog
+is built as usual. Read the chapters in both versions. If the new count is
+right, run the command from the report and push `sources/`:
+
+```
+dart run catalog_builder:build --accept-numbering <id> <fingerprint>
+```
+
+The next run releases that version first, past `--limit`. If the version has
+changed again by then, it goes out when its changes are among the allowed ones,
+and is held again otherwise. If the count is wrong, correct the builder or
+`overrides.json`; a version that counts verses as before goes out by itself.
+
+A change of the reading rules in `hisbible_format` can move places in modules
+that are already released, without any build. `dart test` fails then: run
+`--accept-numbering --rules`, which reads every record again and prints the
+chapters that count verses differently, read them, and commit the file with the
+change of the rules.
+
+`--fill-numbering` writes the records that are missing or belong to another
+version, from the released modules; it downloads them. `--edition` and
+`--author` compare the module they build as well, when they run in the root of
+this repository, and exit with code 3 when the next build would hold it: accept
+it before the push.
 
 ### Copyright line of a module
 

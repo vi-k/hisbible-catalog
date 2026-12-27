@@ -8,6 +8,8 @@ import 'package:catalog_builder/src/build/module_build.dart';
 import 'package:catalog_builder/src/catalog/catalog_index.dart';
 import 'package:catalog_builder/src/catalog/fetcher.dart';
 import 'package:catalog_builder/src/catalog/fonts.dart';
+import 'package:catalog_builder/src/catalog/numbering.dart';
+import 'package:catalog_builder/src/catalog/numbering_lock.dart';
 import 'package:catalog_builder/src/catalog/overrides.dart';
 import 'package:catalog_builder/src/catalog/publisher.dart';
 import 'package:catalog_builder/src/catalog/report.dart';
@@ -73,6 +75,8 @@ final class CatalogRun {
     this.deletions = const [],
     this.editionDigests = const {},
     this.authorLocks = const {},
+    this.numbering = const {},
+    this.numberingHeld = const {},
   });
 
   /// Новый указатель.
@@ -98,6 +102,14 @@ final class CatalogRun {
   /// Новые записи модулей авторов для того же файла: id → из чего собран
   /// модуль в указателе.
   final Map<String, AuthorLock> authorLocks;
+
+  /// Новые записи для `sources/numbering.lock.json`: как считают стихи
+  /// Библии указателя, а с ними — и отозванные.
+  final Map<String, NumberingRecord> numbering;
+
+  /// Версии для `sources/numbering-held.json`, которые не вышли: они считают
+  /// стихи не так, как выпущенные.
+  final Map<String, HeldNumbering> numberingHeld;
 }
 
 /// Собирает каталог из переводов [translations] поверх прежнего указателя
@@ -220,6 +232,15 @@ final class CatalogRun {
 /// за ними, а модуль автора — неудача. Новые записи —
 /// в [CatalogRun.authorLocks].
 ///
+/// Собранная Библия — перевод eBible, издание или модуль автора — до выкладки
+/// сверяется с записью [numbering] о выпущенной версии ([NumberingCheck]).
+/// Считает она стихи иначе или записи нет, хотя Библия есть в [previous] или
+/// среди отозванных, — версия не выходит: прежняя запись указателя остаётся,
+/// чтение новой версии встаёт в [CatalogRun.numberingHeld], а перемены —
+/// в [BuildReport.numberingHeld]. Издание из [numberingHeld], чью перемену
+/// подтвердили, прогон собирает первым, без [limit] и даже без новой даты,
+/// и выпускает, если других перемен в нём нет.
+///
 /// Удаления этого прогона не делаются сразу: они — в
 /// [CatalogRun.deletions], для следующего прогона. Файлы прогона лежат
 /// в [work]: `sources/`, `modules/`, `fonts/`; без [keepFiles] архив
@@ -244,6 +265,8 @@ Future<CatalogRun> runCatalogBuild({
   List<AuthorSource> authors = const [],
   Map<String, String> brokenAuthors = const {},
   Map<String, AuthorLock> authorLocks = const {},
+  Map<String, NumberingRecord> numbering = const {},
+  Map<String, HeldNumbering> numberingHeld = const {},
   int? limit,
   Set<String> rebuild = const {},
   String? rebuildBefore,
@@ -335,7 +358,16 @@ Future<CatalogRun> runCatalogBuild({
     for (final id in skipped.keys)
       if (!taken.containsKey(id)) id,
   };
+  final numberingCheck = NumberingCheck(
+    records: numbering,
+    held: numberingHeld,
+    known: knownBibles(previous),
+  );
+  // Издания с подтверждённой переменой счёта собираются, как из `rebuild`.
+  final allowed = numberingCheck.allowed;
+  final requestedIds = {...rebuild, ...allowed};
   final run = _Run(
+    numbering: numberingCheck,
     fetcher: fetcher,
     publisher: publisher,
     work: work,
@@ -379,7 +411,7 @@ Future<CatalogRun> runCatalogBuild({
         rebuildBefore != null &&
         _builtBefore(old.url, rebuildBefore);
     final stale = current && old.generator != currentGenerator;
-    if (rebuild.contains(id)) {
+    if (requestedIds.contains(id)) {
       requested.add(t);
     } else if (outdated || stale) {
       aged.add(t);
@@ -436,7 +468,9 @@ Future<CatalogRun> runCatalogBuild({
       if (old != null) {
         modules[id] = old;
       }
-      failed[id] = notes;
+      if (!run.held.containsKey(id)) {
+        failed[id] = notes;
+      }
 
       return false;
     }
@@ -499,7 +533,7 @@ Future<CatalogRun> runCatalogBuild({
       continue;
     }
     final forced =
-        rebuild.contains(id) ||
+        requestedIds.contains(id) ||
         staleIds.contains(id) ||
         (rebuildBefore != null &&
             old != null &&
@@ -527,7 +561,10 @@ Future<CatalogRun> runCatalogBuild({
       outcome = (null, ['unexpected error: $e'], null);
     }
     final (module, notes, result) = outcome;
-    if (module == null || result == null) {
+    if (run.held.containsKey(id)) {
+      settle(id, old, (null, notes));
+      editionLines[id] = (summary: _heldSummary, warnings: const []);
+    } else if (module == null || result == null) {
       editionFailed(id, notes);
     } else {
       settle(id, old, (module, notes));
@@ -551,7 +588,7 @@ Future<CatalogRun> runCatalogBuild({
     final locked = ownCommentaries[id]!;
     final old = before[id];
     final forced =
-        rebuild.contains(id) ||
+        requestedIds.contains(id) ||
         staleIds.contains(id) ||
         (rebuildBefore != null &&
             old != null &&
@@ -608,7 +645,7 @@ Future<CatalogRun> runCatalogBuild({
         crosswire[module]!,
         old,
         rebuild:
-            rebuild.contains(id) ||
+            requestedIds.contains(id) ||
             staleIds.contains(id) ||
             (rebuildBefore != null &&
                 old != null &&
@@ -679,7 +716,7 @@ Future<CatalogRun> runCatalogBuild({
         locks[id],
         version: _datedVersion(old, date),
         rebuild:
-            rebuild.contains(id) ||
+            requestedIds.contains(id) ||
             staleIds.contains(id) ||
             (rebuildBefore != null &&
                 old != null &&
@@ -694,6 +731,8 @@ Future<CatalogRun> runCatalogBuild({
     } else if (settle(id, old, (outcome.module, outcome.reasons))) {
       locks[id] = outcome.lock!;
       authorLines[id] = (summary: outcome.summary, warnings: const []);
+    } else if (run.held.containsKey(id)) {
+      authorLines[id] = (summary: _heldSummary, warnings: const []);
     } else {
       authorFailed(id, outcome.reasons);
     }
@@ -701,11 +740,18 @@ Future<CatalogRun> runCatalogBuild({
 
   var attempts = 0;
   var agedRebuilt = 0;
-  for (final t in [...requested, ...fresh, ...retries, ...aged]) {
+  for (final t in [
+    ...requested.where((t) => allowed.contains(t.translationId)),
+    ...requested.where((t) => !allowed.contains(t.translationId)),
+    ...fresh,
+    ...retries,
+    ...aged,
+  ]) {
     final id = t.translationId;
+    final free = allowed.contains(id);
     final old = before[id];
     stopped ??= stopReason();
-    if ((limit != null && attempts >= limit) || stopped != null) {
+    if ((limit != null && attempts >= limit && !free) || stopped != null) {
       if (old != null) {
         modules[id] = old;
       }
@@ -714,7 +760,9 @@ Future<CatalogRun> runCatalogBuild({
       }
       continue;
     }
-    attempts++;
+    if (!free) {
+      attempts++;
+    }
     (IndexModule?, List<String>) outcome;
     try {
       outcome = await run.build(
@@ -723,7 +771,7 @@ Future<CatalogRun> runCatalogBuild({
           t,
           old,
           rebuild:
-              rebuild.contains(id) ||
+              requestedIds.contains(id) ||
               agedIds.contains(id) ||
               staleIds.contains(id),
         ),
@@ -776,6 +824,7 @@ Future<CatalogRun> runCatalogBuild({
         run.deletions.add(file);
       }
     }
+    numberingCheck.held.removeWhere((id, _) => leaving(id));
     for (final id in run.entries.keys.toList()..sort()) {
       if (leaving(id)) {
         final source = run.entries.remove(id)!;
@@ -837,14 +886,20 @@ Future<CatalogRun> runCatalogBuild({
       authorsFailed: authorsFailed.toList()..sort(),
       rebuildMissed: [
         for (final id in rebuild.toList()..sort())
-          if (!built.contains(id)) id,
+          if (!built.contains(id) && !run.held.containsKey(id)) id,
       ],
+      numberingHeld: run.held,
     ),
     deletions: List.unmodifiable(deletions),
     editionDigests: Map.unmodifiable(digests),
     authorLocks: Map.unmodifiable(locks),
+    numbering: Map.unmodifiable(numberingCheck.records),
+    numberingHeld: Map.unmodifiable(numberingCheck.held),
   );
 }
+
+// Итог издания или модуля автора, чья версия задержана.
+const _heldSummary = 'held, see Numbering changed';
 
 // Версия модуля издания, толкования или автора при прежней записи [old]
 // и новой версии [version] — дате прогона или версии архива: [version],
@@ -1017,6 +1072,7 @@ final class _AuthorResult {
 // Состояние одного прогона: выпуски, исходники и файлы к удалению.
 final class _Run {
   _Run({
+    required this.numbering,
     required this.fetcher,
     required this.publisher,
     required this.work,
@@ -1027,6 +1083,12 @@ final class _Run {
     required this.pause,
   }) : _sources = _Releases(publisher, 'sources-${isoDate(now)}'),
        _builds = _Releases(publisher, 'build-${isoDate(now)}');
+
+  // Сверка счёта стихов с выпущенными версиями.
+  final NumberingCheck numbering;
+
+  // Задержанные ею версии этого прогона: id → строки отчёта.
+  final held = <String, List<String>>{};
 
   final Fetcher fetcher;
   final Publisher publisher;
@@ -1147,12 +1209,17 @@ final class _Run {
       case Built():
         final file = File(outcome.path);
         final moduleFormat = readModuleFormat(outcome.path);
+        final reading = _reading(id, file);
+        if (reading == null) {
+          return (null, held[id]!);
+        }
         final (:url, :problem, release: _) = await _upload(_builds, file);
         _remove(file);
 
         if (url == null) {
           return (null, [problem]);
         }
+        numbering.released(id, version, reading);
         xtLinked += outcome.xtLinked;
         xtByHref += outcome.xtByHref;
         xtUnresolved += outcome.xtUnresolved;
@@ -1503,6 +1570,10 @@ final class _Run {
         ...e.message.split('\n'),
       ]);
     }
+    final reading = _reading(id, file);
+    if (reading == null) {
+      return _AuthorResult.failed(held[id]!);
+    }
     final copy = File(p.join(work.path, 'sources', '$id-$version.zip'))
       ..parent.createSync(recursive: true)
       ..writeAsBytesSync(bytes);
@@ -1517,6 +1588,7 @@ final class _Run {
     if (url == null) {
       return _AuthorResult.failed([problem]);
     }
+    numbering.released(id, version, reading);
     final meta = outcome.meta;
 
     return _AuthorResult(
@@ -1582,6 +1654,10 @@ final class _Run {
         null,
       );
     }
+    final reading = _reading(id, file);
+    if (reading == null) {
+      return (null, held[id]!, null);
+    }
     final size = file.lengthSync();
     final moduleFormat = readModuleFormat(file.path);
     final moduleSha256 = crypto.sha256
@@ -1592,6 +1668,7 @@ final class _Run {
     if (url == null) {
       return (null, [problem], null);
     }
+    numbering.released(id, version, reading);
     xtLinked += outcome.links.linked;
     xtByHref += outcome.links.byHref;
     xtUnresolved += outcome.links.unresolved;
@@ -1661,6 +1738,20 @@ final class _Run {
         await pause(Duration(seconds: 2 << attempt));
       }
     }
+  }
+
+  // Как собранная Библия [id] в [file] считает стихи; `null` — не так, как
+  // выпущенная: версия задержана, причины — в [held], файл удалён.
+  Numbering? _reading(String id, File file) {
+    final reading = Numbering.ofFile(file.path);
+    final reasons = numbering.refusal(id, reading);
+    if (reasons == null) {
+      return reading;
+    }
+    held[id] = reasons;
+    _remove(file);
+
+    return null;
   }
 
   void _remove(File file) {

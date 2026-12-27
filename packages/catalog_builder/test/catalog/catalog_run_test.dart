@@ -30,6 +30,8 @@ CatalogRun regenerated(CatalogRun run, String? generator) {
     deletions: run.deletions,
     editionDigests: run.editionDigests,
     authorLocks: run.authorLocks,
+    numbering: run.numbering,
+    numberingHeld: run.numberingHeld,
   );
 }
 
@@ -66,6 +68,8 @@ void main() {
     translations: translations,
     previous: after?.index ?? CatalogIndex.empty(),
     lock: after?.lock ?? const SourcesLock({}),
+    numbering: after?.numbering ?? const {},
+    numberingHeld: after?.numberingHeld ?? const {},
     pending: pending ?? after?.deletions ?? const [],
     overrides: overrides,
     fetcher: fetcher,
@@ -525,6 +529,7 @@ void main() {
         index: first.index,
         lock: const SourcesLock({}),
         report: first.report,
+        numbering: first.numbering,
       );
 
       final second = await run(
@@ -569,6 +574,7 @@ void main() {
         index: first.index,
         lock: const SourcesLock({}),
         report: first.report,
+        numbering: first.numbering,
       );
 
       final second = await run(
@@ -727,7 +733,12 @@ void main() {
 
     final second = await run(
       [offer('aaa')],
-      after: CatalogRun(index: broken, lock: first.lock, report: first.report),
+      after: CatalogRun(
+        index: broken,
+        lock: first.lock,
+        report: first.report,
+        numbering: first.numbering,
+      ),
       rebuild: {'aaa'},
       now: DateTime.utc(2026, 12),
     );
@@ -754,6 +765,7 @@ void main() {
         index: second.index,
         lock: const SourcesLock({}),
         report: second.report,
+        numbering: second.numbering,
       ),
       now: DateTime.utc(2027),
     );

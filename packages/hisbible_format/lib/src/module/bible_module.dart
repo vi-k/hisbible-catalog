@@ -127,6 +127,24 @@ BookSchemes schemesOfBooks(
   );
 }
 
+/// Дом Молитвы Манассии у Библии, чьи последние стихи глав — [lastVerses]
+/// (номер книги → глава → стих): есть книга 145 — [ManassehHome.book]; иначе
+/// у 2 Пар 36 больше 23 стихов — [ManassehHome.chronicles36]; иначе есть
+/// 2 Пар 37 — [ManassehHome.chronicles37]; иначе [ManassehHome.book].
+ManassehHome manassehHomeOf(Map<int, Map<int, int>> lastVerses) {
+  if (lastVerses.containsKey(_manassehBook)) {
+    return ManassehHome.book;
+  }
+  final chronicles = lastVerses[_chroniclesBook] ?? const {};
+  if ((chronicles[36] ?? 0) > 23) {
+    return ManassehHome.chronicles36;
+  }
+
+  return chronicles.containsKey(37)
+      ? ManassehHome.chronicles37
+      : ManassehHome.book;
+}
+
 /// Ключ куска стиха в главе: стих, которым он начинается, и часть этого
 /// стиха; пустая часть — стих целиком.
 typedef PieceKey = ({int verse, String part});
@@ -459,12 +477,9 @@ final class BibleModule {
   /// ([ModuleBook.chapterSchemes]), с которыми модуль читают;
   /// [BookSchemes.uncertain] пуст.
   ///
-  /// Дом Молитвы Манассии [BookSchemes.manasseh]: есть книга 145 —
-  /// [ManassehHome.book]; иначе у 2 Пар 36 больше 23 стихов —
-  /// [ManassehHome.chronicles36]; иначе есть 2 Пар 37 —
-  /// [ManassehHome.chronicles37]; иначе [ManassehHome.book]. Сусанна и Вил
-  /// в главах второго Даниила — [BookSchemes.danielLxxOf], главы вторых книг
-  /// — [BookSchemes.secondChaptersOf].
+  /// Дом Молитвы Манассии [BookSchemes.manasseh] — [manassehHomeOf]. Сусанна
+  /// и Вил в главах второго Даниила — [BookSchemes.danielLxxOf], главы вторых
+  /// книг — [BookSchemes.secondChaptersOf].
   BookSchemes get schemes =>
       schemesOfBooks(books, manasseh: _manasseh, lastVerses: _lastVerses);
 
@@ -480,20 +495,8 @@ final class BibleModule {
     manasseh: _manasseh,
   );
 
-  // Дом Молитвы Манассии по книгам и главам модуля; правило — у [schemes].
-  ManassehHome get _manasseh {
-    if (_byNumber.containsKey(_manassehBook)) {
-      return ManassehHome.book;
-    }
-    final chronicles = _lastVerses[_chroniclesBook] ?? const {};
-    if ((chronicles[36] ?? 0) > 23) {
-      return ManassehHome.chronicles36;
-    }
-
-    return chronicles.containsKey(37)
-        ? ManassehHome.chronicles37
-        : ManassehHome.book;
-  }
+  // Дом Молитвы Манассии по книгам и главам модуля.
+  ManassehHome get _manasseh => manassehHomeOf(_lastVerses);
 
   /// Есть ли в стихах `<p/>`: ключ `meta` `paragraphs` равен `1`.
   ///
@@ -505,6 +508,10 @@ final class BibleModule {
     for (final MapEntry(:key, :value) in _lastVerses.entries)
       key: Map<int, int>.of(value),
   };
+
+  /// Ода → первый её стих с текстом — то, по чему [readingChapterSchemes]
+  /// узнаёт счёт од; нет книги Од — пусто.
+  Map<int, int> odeStarts() => _odeStartsOf(_db, books);
 
   /// Куски стихов главы по их месту в главе (`position`); у файла версии 1
   /// — стихи по возрастанию номеров, без частей.
@@ -828,14 +835,7 @@ final class BibleModule {
     final reading = readingChapterSchemes(
       schemesOfBooks(books),
       lastVerses,
-      odeStarts: books.any((book) => book.number == Versification.odesBook)
-          ? _readOdeStarts(
-              db,
-              books
-                  .firstWhere((book) => book.number == Versification.odesBook)
-                  .code,
-            )
-          : const {},
+      odeStarts: _odeStartsOf(db, books),
     );
 
     return [
@@ -851,6 +851,13 @@ final class BibleModule {
           book,
     ];
   }
+
+  // Первые стихи од, если среди [books] есть их книга.
+  static Map<int, int> _odeStartsOf(Database db, List<ModuleBook> books) => {
+    for (final book in books)
+      if (book.number == Versification.odesBook)
+        ..._readOdeStarts(db, book.code),
+  };
 
   // Ода книги [code] → первый её стих с текстом. Пустые стихи до начала песни
   // держат модули, где песнь стоит под номерами источника; пуст и стих
