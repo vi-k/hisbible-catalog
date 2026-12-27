@@ -67,7 +67,7 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.eng, VerseScheme.rso):
       '$_repentance$_question$_healing$_grave$_burial$_captain'
       '$_merciful',
-  (VerseScheme.engalt, VerseScheme.vul): '$_ownVulgate$_denKingSpeaks',
+  (VerseScheme.engalt, VerseScheme.vul): _ownVulgate,
   (VerseScheme.engalt, VerseScheme.rso): _ownSynodal,
   (VerseScheme.engalt, VerseScheme.org):
       '$_ownHebrew$_ownNameApart$_ownFarewell',
@@ -76,16 +76,17 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.engalt, VerseScheme.greek):
       '$_ownNameAlone$_ownCrampon$_ownSight$_ownLetter$_ownFarewell',
   (VerseScheme.engalt, VerseScheme.greekalt):
-      '$_ownDouay$_ownSight$_ownFarewell$_denKingSpeaks',
+      '$_ownDouay$_ownSight$_ownFarewell',
   (VerseScheme.engalt, VerseScheme.engalt2):
       '$_ownWycliffe$_ownCroatian$_ownFarewell',
-  (VerseScheme.engalt2, VerseScheme.vul): _wycliffeVulgate,
+  (VerseScheme.engalt2, VerseScheme.vul): '$_wycliffeVulgate$_denKingSpeaks',
   (VerseScheme.engalt2, VerseScheme.rso):
       '$_wycliffeSlave$_wycliffeWatch$_croatianSynodal',
   (VerseScheme.engalt2, VerseScheme.org): _wycliffeSlave,
   (VerseScheme.engalt2, VerseScheme.lxx): '$_wycliffeSlave$_nineveh',
   (VerseScheme.engalt2, VerseScheme.rsc): _wycliffeHuli,
-  (VerseScheme.engalt2, VerseScheme.greekalt): _wycliffeCrampon,
+  (VerseScheme.engalt2, VerseScheme.greekalt):
+      '$_wycliffeCrampon$_denKingSpeaks',
   (VerseScheme.dutch, VerseScheme.eng): _dutchMerciful,
   (VerseScheme.dutch, VerseScheme.vul):
       '$_dutchVulTobit$_dutchFear$_dutchVulJudith$_dutchVulMaccabees'

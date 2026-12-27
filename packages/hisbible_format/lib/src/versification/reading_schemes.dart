@@ -274,7 +274,7 @@ void _songChapters(
   if ((stored.of(_daniel), end(_daniel, 3), end(_daniel, 14)) ==
           (VerseScheme.rso, 97, 42) &&
       daniel == (31, 28)) {
-    put(_daniel, 14, VerseScheme.engalt2);
+    put(_daniel, 14, VerseScheme.engalt);
   }
   final last = end(_song, 1);
   if (last != null && last >= 90) {
@@ -674,8 +674,9 @@ void _vulgateChapters(
   if (end(_daniel, 13) == 65) {
     put(_daniel, 13, vul);
     // У нидерландской Библии 1939 года глава короче: стихи 40 и 41 Вульгаты
-    // в ней — один.
-    put(_daniel, 14, end(_daniel, 14) == 41 ? VerseScheme.engalt : vul);
+    // в ней — один. Схема — `engalt2`: у неё нет Вила отдельной книгой,
+    // и сборник читает его из этой главы тем же счётом.
+    put(_daniel, 14, end(_daniel, 14) == 41 ? VerseScheme.engalt2 : vul);
   }
   if ((end(_esther, 11), end(_esther, 15)) case (12, 19)) {
     for (var chapter = 10; chapter <= 16; chapter++) {

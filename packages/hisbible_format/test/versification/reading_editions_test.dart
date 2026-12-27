@@ -173,7 +173,7 @@ void main() {
     test('Bel after Susanna of 65 verses', () {
       expect(read('DAN 13:65, DAN 14:42'), {vul: 'DAN 13, DAN 14'});
       // Библия 1939 года.
-      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13', engalt: 'DAN 14'});
+      expect(read('DAN 13:65, DAN 14:41'), {vul: 'DAN 13', engalt2: 'DAN 14'});
       expect(read('DAN 13:64, DAN 14:42', other: rso), isEmpty);
     });
 
@@ -252,7 +252,7 @@ void main() {
       const daniel = 'DAN 3:97, DAN 5:31, DAN 6:28';
       expect(read('$daniel, DAN 14:42', other: rso), {
         greekalt: 'DAN 3',
-        engalt2: 'DAN 14',
+        engalt: 'DAN 14',
       });
       // У Синодального в третьей главе сто стихов.
       expect(
@@ -844,7 +844,7 @@ void main() {
         (eng, 'BAR 6:16', engalt, 'BAR 6:17'),
         (org, 'SIR 12:18', engalt, 'SIR 12:17'),
         (org, 'SIR 47:25', engalt, 'SIR 47:24'),
-        (eng, 'DAN 14:40', engalt, 'BEL 1:41'),
+        (eng, 'DAN 14:40', engalt2, 'BEL 1:41'),
       ]) {
         final verse = at(own);
         final schemes = BookSchemes(
@@ -881,7 +881,7 @@ void main() {
       (engalt, 'SIR 47:24', 'SIR 47:25'),
       (engalt, 'BAR 6:16', 'BAR 6:15'),
       (engalt, 'BAR 6:17', 'BAR 6:16'),
-      (engalt, 'BEL 1:42', 'DAN 14:40'),
+      (engalt2, 'BEL 1:42', 'DAN 14:40'),
       // Crampon.
       (greek, 'SIR 10:19', 'SIR 10:19'),
       (greek, 'SIR 10:20', 'SIR 10:20'),
@@ -1086,10 +1086,10 @@ void main() {
 
     final bel = BookCatalog.numberOfCode('BEL')!;
     for (final (verse, own, chapter, inside) in const [
-      (0, 0, 13, 65),
-      (1, 1, 13, 65),
-      (2, 2, 14, 1),
-      (12, 11, 14, 11),
+      (0, 0, 14, 0),
+      (1, 1, 14, 1),
+      (2, 2, 14, 2),
+      (12, 11, 14, 12),
     ]) {
       final place = VerseRef(bel, 1, verse);
       expect(vs.fromCanonical(place, engalt), VerseRef(bel, 1, own));
