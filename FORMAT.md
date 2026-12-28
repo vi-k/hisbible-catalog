@@ -567,13 +567,14 @@ The words that repeat the verse stand in a paragraph of their own, right before
 a plain paragraph of the commentary:
 
 ```html
-<p class="hisbible-verse" title="по-славянски"><i>И изшедше…</i></p>
-<p>О том, что апостолы…</p>
+<p class="hisbible-verse" title="по-славянски"><i>И изшедше…</i></p><p>О том, что апостолы…</p>
 ```
 
 HisBible folds such a paragraph into a button at the start of the next one:
 the reader already has the verse on the screen. `title` is the label of the
-button, in the language of the commentary; both attributes are required. A
+button, in the language of the commentary; both attributes are required, in this
+order. The paragraph stands at the top level of the article, not inside another
+tag, and nothing separates it from the next one, not even a line break. A
 reader that does not know the class shows the words as a paragraph. A paragraph
 that is not followed by a plain `<p>`, is empty, or has an empty `title` is
 shown as it is.

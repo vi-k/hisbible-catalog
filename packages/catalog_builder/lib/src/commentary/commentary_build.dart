@@ -164,12 +164,13 @@ CommentaryOutcome buildCommentary(
         ifAbsent: () => 1,
       );
       if (article.number != (expected == 1 ? null : expected)) {
-        problems.add(
-          article.number == null
-              ? '${article.place}: a second article'
-              : '${article.place}: article number ${article.number}, '
-                    'not $expected',
-        );
+        problems.add(switch ((expected, article.number)) {
+          (_, null) => '${article.place}: a second article',
+          (1, final number) =>
+            '${article.place}: article number $number on the first article',
+          (_, final number) =>
+            '${article.place}: article number $number, not $expected',
+        });
       }
       check.article(article);
     }
@@ -530,6 +531,15 @@ final _verseAttributes = RegExp(
   '^ class="$commentaryVerseClass" title="([^"]*)"\$',
 );
 
+// Слова стиха до конца своего абзаца и начало обычного абзаца сразу за ним.
+final _verseWords = RegExp(r'((?:(?!</?p\b).)*)</p>(<p>)?', dotAll: true);
+
+// Пробел, записанный сущностью.
+final _spaceEntity = RegExp(
+  '&(?:nbsp|#0*(?:32|160)|#x0*(?:20|a0));',
+  caseSensitive: false,
+);
+
 final _href = RegExp(r'^ href="ref:([^"]+)"$');
 
 // Проверка статей: место, теги, ссылки.
@@ -613,18 +623,20 @@ final class _Checker {
   // Абзац слов стиха: свёрнутый, он виден только плашкой в начале абзаца
   // за ним.
   void _verse(String place, String html, Match tag, {required bool nested}) {
-    if (_verseAttributes.firstMatch(tag[3]!)![1]!.trim().isEmpty) {
+    if (_blank(_verseAttributes.firstMatch(tag[3]!)![1]!)) {
       _problems.add('$place: a verse paragraph without a title');
     }
-    final end = html.indexOf('</p>', tag.end);
-    if (nested || end < 0 || !html.startsWith('<p>', end + 4)) {
+    final words = _verseWords.matchAsPrefix(html, tag.end);
+    if (nested || words?[2] == null) {
       _problems.add('$place: no paragraph after the verse');
     }
-    if (end >= 0 &&
-        html.substring(tag.end, end).replaceAll(_tag, '').trim().isEmpty) {
+    if (words != null && _blank(words[1]!)) {
       _problems.add('$place: an empty verse paragraph');
     }
   }
+
+  bool _blank(String html) =>
+      html.replaceAll(_tag, '').replaceAll(_spaceEntity, ' ').trim().isEmpty;
 
   /// Ссылка предисловия.
   void prefaceLink(RefRange range) {

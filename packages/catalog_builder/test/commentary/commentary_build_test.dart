@@ -178,7 +178,20 @@ void main() {
       ('$verse<i>а</i></p>', 'no paragraph after'),
       ('$verse<i>а</i></p><h4>б</h4><p>в</p>', 'no paragraph after'),
       ('$verse<i>а</i></p>$verse<i>б</i></p><p>в</p>', 'no paragraph after'),
+      ('$verse<i>а</i></p>\n<p>в</p>', 'no paragraph after'),
+      ('$verse<i>а</i></p ><p>б</p><p>в</p>', 'no paragraph after'),
+      ('$verseа<p>б</p><p>в</p></p>', 'no paragraph after'),
       ('$verse</p><p>в</p>', 'empty verse'),
+      ('$verse<i></i></p><p>в</p>', 'empty verse'),
+      ('$verse<i>&#32;&nbsp;&#xA0;</i></p><p>в</p>', 'empty verse'),
+      (
+        '<p class="hisbible-verse" title="&nbsp;"><i>а</i></p><p>в</p>',
+        'without a title',
+      ),
+      (
+        '<p title="а" class="hisbible-verse"><i>а</i></p><p>в</p>',
+        'attributes',
+      ),
       (
         '<p class="hisbible-verse" title=" "><i>а</i></p><p>в</p>',
         'without a title',
@@ -218,7 +231,8 @@ void main() {
     );
     expect(() => build([null, null]), fails('a second article'));
     expect(() => build([null, 3]), fails('article number 3, not 2'));
-    expect(() => build([2]), fails('article number 2, not 1'));
+    expect(() => build([1]), fails('number 1 on the first article'));
+    expect(() => build([2]), fails('number 2 on the first article'));
     expect(() => build([null, 1]), fails('article number 1, not 2'));
     expect(() => build([null, '2']), fails('not an article'));
   });
