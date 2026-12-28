@@ -43,6 +43,20 @@ void main() {
     expect(parseCliOptions(['--author', 'lxx', 'a.zip']), isNull);
   });
 
+  test('--accept-numbering takes an id and a fingerprint or --rules', () {
+    expect(parseCliOptions(['--accept-numbering', 'aaa', '12ab'])?.options, {
+      '--accept-numbering': 'aaa',
+      numberingFingerprintKey: '12ab',
+    });
+    expect(parseCliOptions(['--accept-numbering', '--rules'])?.options, {
+      '--accept-numbering': '--rules',
+    });
+    expect(parseCliOptions(['--accept-numbering', 'aaa']), isNull);
+    expect(parseCliOptions(['--fill-numbering'])?.options, {
+      '--fill-numbering': '',
+    });
+  });
+
   test('--author that cannot read the archive is not built', () async {
     final err = StringBuffer();
     final missing = p.join(Directory.systemTemp.path, 'no-such-archive.zip');
@@ -206,6 +220,10 @@ void main() {
       ['--one', 'a.zip', '--csv', 'a.csv', '--rebuild-before', '2026-10-29'],
       ['--apply-deletions', 'd.json', '--rebuild-before', '2026-10-29'],
       ['--accept-new-source'],
+      ['--accept-numbering', 'aaa'],
+      ['--accept-numbering', 'aaa', '12ab', '--dry-run'],
+      ['--accept-numbering', '--rules', '--rebuild', 'aaa'],
+      ['--fill-numbering', '--limit', '5'],
       ['--openbible', 'o.hb', '--dry-run'],
       ['--openbible', 'o.hb', '--rebuild', 'aaa'],
     ]) {

@@ -104,7 +104,7 @@ final class Versification {
     },
     canonical: const {
       VerseScheme.vul: vulgateVrs,
-      VerseScheme.lxx: lxxOwnVrs,
+      VerseScheme.lxx: '$lxxOwnVrs\n$lxxProverbsVrs',
       VerseScheme.rsc: rscOwnVrs,
     },
     named: namedVrs,
@@ -150,7 +150,7 @@ final class Versification {
     VerseScheme.rsc: '$numbers26Vrs\n$rscVrs',
     VerseScheme.lxx:
         '$lxxDanielVrs\n$lxxDaniel6Vrs\n$lxxSongVrs\n$lxxJeremiahVrs\n'
-        '$lxxVrs',
+        '$lxxVrs\n$lxxJeremiahGapsVrs',
     VerseScheme.vul:
         '$numbers26Vrs\n$vulMatthew17Vrs\n$vulEzraVrs\n'
         '$vulDanielVrs\n$_vulFixed\n$_vulPsalmLengths',
@@ -1273,7 +1273,7 @@ S3Y 1:38-68 = DAG 3:60-90
       'PRO': {13, 18, 24, 29, 31},
       'SNG': {5, 6, 7},
       'ISA': {3, 9, 45, 46, 64},
-      'JER': {9, 25, 29, 30, 32, 37, 46},
+      'JER': {9, 25, 29, 30, 32, 33, 37, 39, 46},
       'LAM': {3},
       'EZK': {7, 21},
       'DAN': {3, 4, 5, 6, 13, 14},

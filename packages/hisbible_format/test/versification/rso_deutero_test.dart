@@ -74,6 +74,32 @@ List<(int, int)> _verses(String spec) {
 }
 
 void main() {
+  // «Много высоких и славных, но тайны открываются смиренным»: номер
+  // у Синодального и KJV один, а греческий по Ральфсу его пропускает (#87).
+  test('Sirach 3:19 is the same verse in the numberings that have it', () {
+    final verse = r(280, 3, 19);
+    const schemes = [
+      VerseScheme.rso,
+      VerseScheme.eng,
+      VerseScheme.lxx,
+      VerseScheme.rsc,
+    ];
+    for (final from in schemes) {
+      for (final to in schemes) {
+        final reason = '${from.name} → ${to.name}';
+        expect(
+          vs.fromCanonical(canonical(verse, from), to),
+          verse,
+          reason: reason,
+        );
+        expect(vs.versesIn(verse, from, to), [verse], reason: reason);
+      }
+    }
+    // Соседний стих остаётся на месте.
+    expect(toOrg(r(280, 3, 18)), r(280, 3, 18));
+    expect(fromOrg(r(280, 3, 18)), r(280, 3, 18));
+  });
+
   final tables = Directory('tool/rso_deutero')
       .listSync()
       .whereType<File>()

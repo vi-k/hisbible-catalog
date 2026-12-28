@@ -27,8 +27,8 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.vul, VerseScheme.org):
       '$_vulGreek$_letter$_vulHotSoul$_holyName$_supper$_vulStarts',
   (VerseScheme.vul, VerseScheme.greek):
-      '$_vulTobias$_letter$_vulCrampon$_vulBrenton$_oil$_consecration'
-      '$_jewels',
+      '$_vulTobias$_vulMeal$_letter$_vulCrampon$_vulBrenton$_oil'
+      '$_consecration$_jewels',
   (VerseScheme.vul, VerseScheme.eng): '$_vulEnglish$_mercifulLatin$_jewels',
   (VerseScheme.greekalt, VerseScheme.rso):
       '$_douay$_shameSynodal$_farewell$_dutchSynodal$_watch$_fool'
@@ -56,7 +56,8 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.greek, VerseScheme.org):
       '$_suretyApart$_holyName$_shameAlone$_garments$_oilGreek$_daughters'
       '$_blessing',
-  (VerseScheme.greek, VerseScheme.greekalt): '$_shameSecrets$_blessing',
+  (VerseScheme.greek, VerseScheme.greekalt):
+      '$_shameSecrets$_blessing$_mealDouay',
   (VerseScheme.org, VerseScheme.rso):
       '$_greekSynodal$_tearsDried$_holyNameSynodal$_synodalStarts',
   (VerseScheme.eng, VerseScheme.org): '$_weeping$_jonathan',
@@ -392,6 +393,18 @@ TOB 11:14-15 = TOB 11:12
 TOB 11:14 = TOB 11:11
 TOB 11:16 = TOB 11:14
 TOB 11:17 = TOB 11:14-15
+''';
+
+// «Не попробую здесь ничего», Тов 7: у Винокурова — начало стиха 12, а у KJV,
+// через которую идёт общий счёт, — конец стиха 11.
+const _vulMeal = '''
+TOB 7:10 = TOB 7:12
+TOB 7:14 = TOB 7:12
+''';
+
+const _mealDouay = '''
+TOB 7:12 = TOB 7:10
+TOB 7:12 = TOB 7:14
 ''';
 
 // «Стыдитесь», Сир 41: Брентон, хорватский и другие переводы делят перечень

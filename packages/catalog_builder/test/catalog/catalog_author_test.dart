@@ -104,6 +104,8 @@ void main() {
     int? limit,
     Set<String> rebuild = const {},
     String? rebuildBefore,
+    Map<String, NumberingRecord>? numbering,
+    Map<String, HeldNumbering>? held,
   }) {
     final scan = scanAuthors(root);
 
@@ -112,6 +114,8 @@ void main() {
       translations: translations,
       previous: after?.index ?? previous,
       lock: after?.lock ?? const SourcesLock({}),
+      numbering: numbering ?? after?.numbering ?? const {},
+      numberingHeld: held ?? after?.numberingHeld ?? const {},
       pending: after?.deletions ?? const [],
       brokenEditions: brokenEditions,
       editionDigests: editionDigests,
@@ -253,6 +257,39 @@ void main() {
         (release: 'sources-2026-12-24', asset: '$authorId-2026-12-24.zip'),
       ]),
     );
+  });
+
+  test('a module that counts verses differently is held', () async {
+    final first = await run();
+    site(changed());
+    final numbering = {
+      authorId: NumberingRecord(
+        '2026-12-24',
+        Numbering.fromJson({
+          ...first.numbering[authorId]!.numbering.toJson(),
+          'GEN': 'eng 3=greek 1=greek',
+        }, 'test'),
+      ),
+    };
+
+    final second = await run(after: first, now: later, numbering: numbering);
+
+    expect(entry(second), entry(first));
+    expect(second.authorLocks[authorId], same(first.authorLocks[authorId]));
+    expect(second.lock.entries[authorId], first.lock.entries[authorId]);
+    expect(second.deletions, isEmpty);
+    expect(second.report.authorsFailed, isEmpty);
+    expect(second.report.failed, isEmpty);
+    expect(second.report.numberingHeld.keys, [authorId]);
+    expect(catalogExitCode(second.report), redRunExitCode);
+
+    final third = await run(
+      after: second,
+      now: later,
+      held: {authorId: second.numberingHeld[authorId]!.allow()},
+    );
+    expect(third.report.built, [authorId]);
+    expect(third.numberingHeld, isEmpty);
   });
 
   test('changed settings rebuild the module from the same copy', () async {

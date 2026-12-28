@@ -584,11 +584,9 @@ void main() {
       'SIR 19:29-SIR 19:29',
       'SIR 20:2-SIR 20:2',
     ]);
-    // Номеров 32:1–12, 32:14 и 46:4–13 у Септуагинты нет.
-    expect(pieces('JER 46:1', 'JER 46:16', lxx), [
-      'JER 39:1-JER 39:3',
-      'JER 39:14-JER 39:16',
-    ]);
+    // Номеров 32:1–12, 32:14 и 46:4–13 у Септуагинты нет; слова общих
+    // 39:4–13 она пропускает, и диапазон вокруг них цел.
+    expect(pieces('JER 46:1', 'JER 46:16', lxx), ['JER 39:1-JER 39:16']);
     expect(pieces('JER 31:44', 'JER 32:16', lxx), [
       'JER 48:44-JER 48:44',
       'JER 25:13-JER 25:13',
@@ -670,6 +668,27 @@ void main() {
     expect(vs.fromCanonicalIn(at('DAN 4:1'), with3(97)), at('DAN 4:1'));
     expect(vs.fromCanonicalIn(at('DAN 4:1'), with3(100)), at('DAN 3:98'));
     expect(vs.fromCanonicalIn(at('DAN 3:30'), with3(97)), at('DAN 3:97'));
+  });
+
+  // «Ленивого низлагает страх» греческого текста и «слова наушника»
+  // еврейского стоят под одним номером: место общее, текст — нет (#89).
+  test('Proverbs 18:8 of the Septuagint shares no text with 18:8', () {
+    final verse = at('PRO 18:8');
+    for (final other in [VerseScheme.eng, VerseScheme.org, VerseScheme.rsc]) {
+      for (final (from, to) in [
+        (VerseScheme.lxx, other),
+        (other, VerseScheme.lxx),
+      ]) {
+        final reason = '${from.name} → ${to.name}';
+        expect(vs.versesIn(verse, from, to), isEmpty, reason: reason);
+        expect(
+          vs.fromCanonical(vs.toCanonical(verse, from), to),
+          verse,
+          reason: reason,
+        );
+      }
+    }
+    expect(vs.versesIn(verse, VerseScheme.lxx, VerseScheme.rso), [verse]);
   });
 
   test('Tobit 10 of Vinokurov goes by its own words', () {

@@ -552,6 +552,33 @@ void main() {
     expect(home('no2ch', {(10, 1, 1): 'а'}), ManassehHome.book);
   });
 
+  test('the odes tell their first verses with text', () {
+    writeBibleFixture(
+      path,
+      books: const [FixtureBook(20, 'Исход'), FixtureBook(245, 'Оды')],
+      verses: const {
+        (20, 1, 5): 'а',
+        (245, 1, 1): '',
+        (245, 1, 9): 'б',
+        (245, 5, 1): 'в',
+        (245, 7, 1): '',
+      },
+    );
+    final odes = BibleModule.open(path);
+    addTearDown(odes.close);
+    expect(odes.odeStarts(), {1: 9, 5: 1});
+
+    final other = '${dir.path}/no-odes.hb';
+    writeBibleFixture(
+      other,
+      books: const [FixtureBook(20, 'Исход')],
+      verses: const {(20, 1, 5): 'а'},
+    );
+    final without = BibleModule.open(other);
+    addTearDown(without.close);
+    expect(without.odeStarts(), isEmpty);
+  });
+
   test('schemes know the last verses of the text', () {
     writeBibleFixture(
       path,

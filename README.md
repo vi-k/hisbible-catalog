@@ -33,13 +33,18 @@ root after `dart pub get`:
 dart run catalog_builder:build [--csv <path or url>] [--limit <N>] [--deadline <minutes>] [--rebuild <id>]... [--rebuild-before <YYYY-MM-DD>] [--allow-mass-withdrawal] [--dry-run] [--work <dir>]
 dart run catalog_builder:build --one <zip> --csv <csv> [--out <file>]
 dart run catalog_builder:build --apply-deletions <deletions.json>
+dart run catalog_builder:build --accept-numbering <id> <fingerprint>
+dart run catalog_builder:build --accept-numbering --rules
+dart run catalog_builder:build --fill-numbering
 ```
 
-- Without `--one` or `--apply-deletions`, the command builds the catalog. It
+- Without `--one`, `--apply-deletions` or a numbering key, the command builds
+  the catalog. It
   publishes through `gh release` (credentials from `GH_TOKEN`) and writes
   `index/index.json`, `sources/sources.lock.json`,
-  `sources/pending-deletions.json`, `sources/editions.lock.json`, and
-  `out/report.md`. `--limit` caps the number of translation builds in one run,
+  `sources/pending-deletions.json`, `sources/editions.lock.json`,
+  `sources/numbering.lock.json`, `sources/numbering-held.json` (see "A module
+  that counts verses differently"), and `out/report.md`. `--limit` caps the number of translation builds in one run,
   and the rest wait for the next run (commentaries, editions and authors'
   translations do not count toward it); `--work` is the folder for downloaded
   archives and built modules (default `out/work`).
@@ -126,6 +131,77 @@ with a scheme in `overrides.json` is not checked. To check modules already
 built, download them into a folder and run
 `dart run catalog_builder:scheme_doubts <folder> overrides.json <out.tsv>` in
 `packages/catalog_builder`: a line per doubtful book.
+
+### A module that counts verses differently
+
+Bookmarks, notes and links keep a place by verse number, so a new version that
+counts the verses of a chapter differently moves them without a word. The
+builder keeps, in `sources/numbering.lock.json`, how each released Bible counts
+its verses: per book, the numbering of the book and the last verse of every
+chapter, with the numbering of a chapter after `:` (stored in the module) or
+`=` (found by the reading rules) when it is another one. A run compares every
+Bible it builds with this record before the upload. A chapter changed when a
+verse number of it leads to another place in any other numbering, or a place of
+another numbering leads to another verse of it. Another number of verses alone,
+a new chapter or a new book is not a change.
+
+A changed version is not published: the previous one stays in the catalog, the
+new reading goes to `sources/numbering-held.json`, the report lists the
+chapters under "Numbering changed", and the run ends with exit code 3, so the
+`build` workflow commits the index and then turns red. The rest of the catalog
+is built as usual. Read the chapters in both versions. If the new count is
+right, run the command from the report and push `sources/`:
+
+```
+dart run catalog_builder:build --accept-numbering <id> <fingerprint>
+```
+
+The command takes a version held by `--dry-run` too, from `out/dry-run/`.
+The next run releases that version first, past `--limit`. If the version has
+changed again by then, it goes out when its changes are among the allowed ones,
+and is held again otherwise. If the count is wrong, correct the builder or
+`overrides.json`; a version that counts verses as before goes out by itself.
+
+A change of the reading rules in `hisbible_format` can move places in modules
+that are already released, without any build. `dart test` fails then: run
+`--accept-numbering --rules`, which reads every record again and prints the
+chapters that count verses differently, read them, and commit the file with the
+change of the rules.
+
+`--fill-numbering` writes the records that are missing or belong to another
+version, from the released modules; it downloads them. `--edition` and
+`--author` compare the module they build as well, when they run in the root of
+this repository, and exit with code 3 when the next build would hold it: accept
+it before the push.
+
+### A verse without its number
+
+A source may lose the number of a verse: the verse then stands inside the one
+before it, and a link to it opens the next verse. In `grclxx` the number is
+often plain text ("δόλου. 29 κατὰ"), or a verse carries only the first number
+of two ("1" for 1–2); Brenton has "23a" for 24. Or it divides a verse no
+numbering divides: a place past the end of the chapter leads nowhere, so the
+two stand under one number ("42–43"). Correct the text in `overrides.json`:
+`"fixes": {"<translationId>": {"<code in the source> <chapter>": [["<was>",
+"<becomes>"]]}}`, for example
+`"1MA 8": [["δόλου. \u00a029 κατὰ", "δόλου.\n\\v 29 κατὰ"]]` or
+`"1SA 13": [["\\v 1 ", "\\v 1-2 "]]`, and rebuild the module.
+
+A source may also end a chapter in the wrong place: `eng-lxx2012` keeps Genesis
+37:1 as 36:44. Give such a fix both chapters, `"GEN 36-37"`, and one piece that
+holds the end of the first and the `\c` of the second. Never move the marker with
+two fixes, one for each chapter: when the source changes, one of them may be made
+without the other, and the module loses a chapter.
+
+A fix is an exact replacement in the USFM text of its chapters, before it is
+read; the code of the book is the one in the source, whatever `books` says. The
+piece must stand in that text exactly once. Otherwise the module is built
+without the fix and the report warns: the source has changed, so check the
+place and correct or remove the line. Change numbers only, never the words of a
+translation. Leave a merged verse alone where the numbering of the edition
+already opens it by its present number: Tobit 4:7a–7l of Brenton are 4:7 in the
+tables, and 4:8–18 would lead a link to the wrong verse. Give such a verse a
+range at most.
 
 ### Copyright line of a module
 
