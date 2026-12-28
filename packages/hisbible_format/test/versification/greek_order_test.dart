@@ -110,6 +110,14 @@ List<_Row> _table(String code, VerseScheme scheme) {
   ];
 }
 
+// Стихи, чьи связи с `eng` названы поимённо (`named_vrs.dart`), а таблица
+// ведёт их для прочих схем: Ис 8:23 Винокурова у KJV — начало 9:1.
+final _linkedByName = <(VerseScheme, VerseRef), Set<VerseRef>>{
+  (VerseScheme.greekalt, const VerseRef(290, 8, 23)): {
+    const VerseRef(290, 9, 1),
+  },
+};
+
 void main() {
   List<String> namesIn(String folder) => [
     for (final file in Directory('tool/$folder').listSync())
@@ -197,9 +205,12 @@ void main() {
           // Чис 25:19 есть только у еврейского счёта, у общего такого стиха
           // нет, и в ответ он не входит.
           // Надписание псалма — тоже начало главы.
-          final places = {...own, ...part}
-            ..remove(const VerseRef(40, 25, 19))
-            ..removeWhere((place) => place.verse == 0);
+          final places =
+              {
+                  ...(_linkedByName[(scheme, verse)] ?? {...own, ...part}),
+                }
+                ..remove(const VerseRef(40, 25, 19))
+                ..removeWhere((place) => place.verse == 0);
           expect(
             vs.versesIn(verse, scheme, VerseScheme.eng).toSet(),
             containsAll(places),

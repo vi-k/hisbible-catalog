@@ -380,6 +380,7 @@ void main() {
       'TOB 11:1',
       'DAN 3:1',
       'S3Y 1:1',
+      'ISA 8:23',
     ]) {
       expect(Versification.isRenumbered(at(chapter)), isTrue, reason: chapter);
     }
@@ -689,6 +690,51 @@ void main() {
       }
     }
     expect(vs.versesIn(verse, VerseScheme.lxx, VerseScheme.rso), [verse]);
+  });
+
+  // «Но не всегда будет мрак там, где теперь он сгустел» — его 8:23.
+  test('Isaiah 8:23 of Vinokurov goes by its own words', () {
+    final isaiah = n('ISA');
+    final own = BookSchemes(
+      schemes: {isaiah: rsc},
+      chapters: {
+        isaiah: const {8: greekalt},
+      },
+      lastVerses: {
+        isaiah: const {8: 23, 9: 21},
+      },
+    );
+    expect(vs.toCanonicalIn(at('ISA 8:23'), own), at('ISA 8:22'));
+    // Остальной текст английского 9:1 — у него тоже 9:1, и стих остаётся там.
+    for (final (common, there) in [
+      ('ISA 8:21', 'ISA 8:21'),
+      ('ISA 8:22', 'ISA 8:22'),
+      ('ISA 9:1', 'ISA 9:1'),
+      ('ISA 9:2', 'ISA 9:2'),
+    ]) {
+      expect(vs.fromCanonicalIn(at(common), own), at(there), reason: common);
+      expect(
+        vs.placeIn(
+          own,
+          isaiah,
+          (scheme) =>
+              vs.between(at(common), eng, scheme) ??
+              vs.fromCanonical(at(common), scheme),
+          canonical: at(common),
+        ),
+        at(there),
+        reason: common,
+      );
+    }
+    for (final scheme in [rsc, rso, lxx]) {
+      expect(vs.versesIn(at('ISA 8:22'), scheme, greekalt), [
+        at('ISA 8:22'),
+        at('ISA 8:23'),
+      ], reason: scheme.name);
+      expect(vs.versesIn(at('ISA 8:23'), greekalt, scheme), [
+        at('ISA 8:22'),
+      ], reason: scheme.name);
+    }
   });
 
   test('Tobit 10 of Vinokurov goes by its own words', () {

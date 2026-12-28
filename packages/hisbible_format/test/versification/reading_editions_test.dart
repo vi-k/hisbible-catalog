@@ -164,6 +164,12 @@ void main() {
       expect(read(common), isEmpty);
     });
 
+    test('Isaiah 8 goes by Sirach 24', () {
+      expect(read('ISA 8:22, SIR 24:47'), {rsc: 'ISA 8'});
+      expect(read('ISA 8:23, SIR 24:47'), isEmpty);
+      expect(read('ISA 8:22, SIR 24:34'), isEmpty);
+    });
+
     test('Hosea 6 goes by Sirach 24', () {
       const stored = {'HOS': rsc};
       expect(read('HOS 6:11, SIR 24:47', stored: stored), {vul: 'HOS 6'});
@@ -237,6 +243,12 @@ void main() {
         rsc: 'SIR 14, SIR 17, SIR 20, SIR 23, S3Y 1',
       });
       expect(read(sirach), isEmpty);
+      expect(read('$own, ISA 8:22', stored: const {'TOB': vul}), {
+        rsc: 'ISA 8, S3Y 1',
+      });
+      expect(read('$own, ISA 8:23', stored: const {'TOB': vul}), {
+        rsc: 'S3Y 1',
+      });
       const slave = 'SIR 32:24, SIR 33:31';
       expect(read('$own, $slave', stored: const {'TOB': vul}), {
         rsc: 'S3Y 1',
@@ -497,6 +509,12 @@ void main() {
       expect(first('GEN 36:43', greek), genesis(37, 1));
     });
 
+    test('LXX2012: Isaiah 8 ends as in the Synodal', () {
+      const lxx2012 = '1KI 7:51, JOS 9:33';
+      expect(edition('$lxx2012, ISA 8:22')[rsc], 'ISA 8');
+      expect(edition('$lxx2012, ISA 8:23')[rsc], isNull);
+    });
+
     test('Brenton', () {
       const all =
           'LEV 8, NUM 27, JOS 9, JOS 19, 1KI 8, EZR 17, PRO 24, SIR 30, '
@@ -585,12 +603,20 @@ void main() {
       expect(edition('$ends, PRO 18:24')[lxx], isNull);
     });
 
+    test('Vinokurov: the last verse of Isaiah 8 is its own', () {
+      const ends = 'EXO 36:38, JOS 9:27, JOS 24:34';
+      expect(edition('$ends, ISA 8:23, ISA 9:21')[greekalt], 'ISA 8');
+      // Без лишнего стиха и с еврейским счётом глава считает, как книга.
+      expect(edition('$ends, ISA 8:22, ISA 9:21')[greekalt], isNull);
+      expect(edition('$ends, ISA 8:23, ISA 9:20')[greekalt], isNull);
+    });
+
     test('its chapters stand in the tables they are given', () {
       for (final own in const [
         '1KI 7:51, JOS 9:33',
         'SIR 30:40, JOS 9:27',
         'JOS 8:29, JOS 9:33',
-        'EXO 36:38, JOS 9:27, JOS 24:34, SIR 43:35',
+        'EXO 36:38, JOS 9:27, JOS 24:34, SIR 43:35, ISA 8:23, ISA 9:21',
       ]) {
         for (final MapEntry(key: scheme, :value) in edition(own).entries) {
           for (final place in value.split(', ')) {
