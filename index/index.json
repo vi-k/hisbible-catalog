@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "modules": [
     {
       "id": "aai",
@@ -9647,6 +9647,32 @@
       "sha256": "95762d4b2668b19bcc2137c88fcbdd4eb98ff42d006659574a03e1ba9124cc65",
       "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-04/far-2017-11-13.15.hb",
       "version": "2017-11-13.15",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
+      "id": "feofilakt",
+      "type": "commentaries",
+      "source": "commentary",
+      "abbreviation": "Феоф",
+      "name": "Феофилакт Болгарский. Благовестник",
+      "description": "Толкования блаженного Феофилакта, архиепископа Болгарского (XI–XII века), на Евангелия в русском переводе Казанской духовной академии. Текст прочитан со скана казанского издания 1874–1875 годов и передан в современной орфографии; явные опечатки исправлены.",
+      "language": "ru",
+      "languageName": "русский",
+      "languageNameEnglish": "Russian",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "license": "PD",
+      "copyright": "Блаж. Феофилакт Болгарский; перевод издан в Казани в 1874–1875 годах. Срок охраны истёк.",
+      "books": {
+        "ot": 0,
+        "nt": 4,
+        "dc": 0
+      },
+      "size": 4481024,
+      "sha256": "160786dec035b3b70dc473064a22a48aacb4dd841dad5b1dc55cca17ad5ca846",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/feofilakt-2026-12-28.hb",
+      "version": "2026-12-28",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31200,10 +31226,10 @@
         "nt": 27,
         "dc": 17
       },
-      "size": 40386560,
-      "sha256": "c6920b0ed4e381ff0267bc6747dd6204600f39c52faa80de9f87ec0b0a94dcbd",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-grc-2026-12-27.hb",
-      "version": "2026-12-27",
+      "size": 40370176,
+      "sha256": "74101712864afb5466a7d5cecc3e7ca889b2fa3443cb2e9afd4a653ba8ea801a",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-2026-12-29.hb",
+      "version": "2026-12-29",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31230,9 +31256,9 @@
         "dc": 17
       },
       "size": 38731776,
-      "sha256": "00ada8969d29e031975e79b2c3b0a8ab5b59b0e6a68ba29c6631e85e8181e3db",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-grc-en-2026-12-27.hb",
-      "version": "2026-12-27",
+      "sha256": "dbb20855a4ceff9e038b5df3b7cf1ba884c2291fd9552d2313bf6ade699cc99d",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-en-2026-12-29.hb",
+      "version": "2026-12-29",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31259,9 +31285,9 @@
         "dc": 17
       },
       "size": 40058880,
-      "sha256": "6799e58f53cbd903cfdf3143dd316f416e201441bb5fd5fc652bbb778f26cfc2",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-grc-uk-2026-12-27.hb",
-      "version": "2026-12-27",
+      "sha256": "11d31c36438b59217e842dea78341cf48cd908293612faccdc5c0cad9464795f",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-uk-2026-12-29.hb",
+      "version": "2026-12-29",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31362,10 +31388,10 @@
         "nt": 0,
         "dc": 16
       },
-      "size": 20541440,
-      "sha256": "03f001f006094ba992a61528c85178544074fd0cf7be46d0c7e7359df07d0868",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-lxx-2026-12-27.hb",
-      "version": "2026-12-27",
+      "size": 20525056,
+      "sha256": "45413a923ba609a062c508d1fcc83f0e904e51369e7857e95d5a91c67ad0e185",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-lxx-2026-12-29.hb",
+      "version": "2026-12-29",
       "moduleFormat": 2,
       "generator": "catalog_builder 0.4.0"
     },

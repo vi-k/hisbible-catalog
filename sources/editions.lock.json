@@ -1,4 +1,7 @@
 {
+  "feofilakt": {
+    "digest": "e2a84eed9ab68783e742d8c494af26763ed6e48198b13232b7f446ab2faae55f"
+  },
   "lopukhin": {
     "digest": "3b4002bc920895c8042079f5bc0c8a734d0352f00d64c6d547c94092b9fb92ae"
   },
@@ -12,22 +15,28 @@
     "digest": "06bb2f3fabafbd89762837972fc6f9aa1587b82879ca5387fec59546c1e68d55"
   },
   "vinokurov-grc": {
-    "digest": "d0f08077d9a067415e99d02404b3a96ad9376b61f4a5acf8b01aa190cbe0c3fd",
-    "archive": "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de",
-    "revised": "2026-12-26",
-    "replaced": []
+    "digest": "6f1d862276d51da08ce871e107479ae33f4bdf27f9a32b31857c8d1b68e6d265",
+    "archive": "e2d1a2ab18074aa2b817d1ee9affc2e938987089d11bb52002003cfa02cb042c",
+    "revised": "2026-12-28",
+    "replaced": [
+      "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de"
+    ]
   },
   "vinokurov-grc-en": {
-    "digest": "76491a36b92c3534fa8a09c30238805bcaf836833055c0be0d6ac2f3593b632e",
-    "archive": "bbc43688abd537c5d4fe45d66a79a52010397ec907e0ae6bb65d36c806ee6319",
-    "revised": "2026-12-26",
-    "replaced": []
+    "digest": "4732ed0db74ba466092f96de05da1a970614f12aa8be7d5b0114e87c3498ce46",
+    "archive": "3b31ab7391c48479007a5c4bf5b3cc927807217195f7d7a899d34936cd3ccdf0",
+    "revised": "2026-12-28",
+    "replaced": [
+      "bbc43688abd537c5d4fe45d66a79a52010397ec907e0ae6bb65d36c806ee6319"
+    ]
   },
   "vinokurov-grc-uk": {
-    "digest": "07fe328865199818a0e524d199892d6724df1395f8c1f66124195c0b625e236b",
-    "archive": "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d",
-    "revised": "2026-12-26",
-    "replaced": []
+    "digest": "ae75d71c02c74997c59f766409a88f1a3333c3cf2f4dc06cdb78df0d15d99c9f",
+    "archive": "ee8081fa646ee6a921248c452872b22746aa7fddbe15fa0b4b332bcf2fa84934",
+    "revised": "2026-12-28",
+    "replaced": [
+      "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d"
+    ]
   },
   "vinokurov-hbo": {
     "digest": "380724052120eaa5f33ff55cacbebbe783ac7c4e3f7fd4d5aa1c59a55c7f1b02",
@@ -48,11 +57,12 @@
     "replaced": []
   },
   "vinokurov-lxx": {
-    "digest": "a7807951b3b451358c22e819afd867e5cbc33c1e63a6ff86aacb8dec40db7c4c",
-    "archive": "df437756e8c8178f69c34a1051dbb211962207e378189be2d0bc071634effcd3",
-    "revised": "2026-12-26",
+    "digest": "d470dc7a65313fb181cdb494897669d1f74542f0968046a3b393bc6003daacc5",
+    "archive": "cebed634ef8d2c76def1c678d67b1b335b2ee113e971d4efdb4c42e489091352",
+    "revised": "2026-12-28",
     "replaced": [
-      "8547071390359cfa2889b7cdb51bfe75105617a92e2125dc33f8ce40c2e9d640"
+      "8547071390359cfa2889b7cdb51bfe75105617a92e2125dc33f8ce40c2e9d640",
+      "df437756e8c8178f69c34a1051dbb211962207e378189be2d0bc071634effcd3"
     ]
   }
 }
