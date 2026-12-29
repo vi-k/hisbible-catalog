@@ -36,13 +36,13 @@ const Map<(VerseScheme, VerseScheme), String> namedVrs = {
   (VerseScheme.greekalt, VerseScheme.vul):
       '$_douayLatin$_shameLatin$_lxx2012Latin$_crampon$_dutchLatin'
       '$_lxx2012Law$_sightLatin$_guideHired$_leaveLatin$_widow',
-  (VerseScheme.greekalt, VerseScheme.eng): _shameKing,
+  (VerseScheme.greekalt, VerseScheme.eng): '$_shameKing$_gloom',
   (VerseScheme.greekalt, VerseScheme.lxx): '$_court$_roast$_nineveh$_leaveSoon',
   (VerseScheme.rso, VerseScheme.greek):
       '$_letterSynodal$_surety$_ark$_synodalCrampon$_sightSynodal',
   (VerseScheme.rsc, VerseScheme.rso): '$_watch$_holyNameWycliffe',
   (VerseScheme.greekalt, VerseScheme.org):
-      '$_departure$_tears$_roast$_garments$_leaveSoon',
+      '$_departure$_tears$_roast$_garments$_leaveSoon$_gloomHebrew',
   (VerseScheme.greek, VerseScheme.rsc):
       '$_ashes$_garments$_oilGreek$_daughters$_holyNameCrampon',
   (VerseScheme.vul, VerseScheme.rsc): '$_power$_vulLaw$_vulHuli$_vulWycliffe',
@@ -874,6 +874,21 @@ SIR 41:18-19 = SIR 41:18
 SIR 41:19-21 = SIR 41:19
 SIR 41:21-22 = SIR 41:20
 SIR 41:22-23 = SIR 41:21
+''';
+
+// «Но не всегда будет мрак там, где теперь он сгустел», Ис 8–9: у Винокурова
+// это место — свой стих 8:23, у KJV — начало 9:1, в еврейском счёте — 8:23.
+// Там, где эти слова — конец 8:22 (Синодальный, Септуагинта, Вульгата), стих
+// ведёт общий счёт. Остальной текст 9:1 у Винокурова — под тем же номером,
+// и место 9:1 остаётся там.
+const _gloom = '''
+ISA 9:1 = ISA 9:1
+ISA 8:23 = ISA 9:1
+''';
+
+const _gloomHebrew = '''
+ISA 9:1 = ISA 8:23
+ISA 8:23 = ISA 8:23
 ''';
 
 // «Снялись бельма» и «увидел сына», Тов 11: у Синодального — один стих, 12,

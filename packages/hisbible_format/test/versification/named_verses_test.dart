@@ -9,6 +9,18 @@ import 'package:test/test.dart';
 /// с 16 и 17, `20>16()` — открывает 16, а общего текста у них нет: вставка
 /// Вульгаты. Стих другой главы — с её номером: `23>22(22,7:1)`.
 const named = <(String, String), String>{
+  ('greekalt', 'eng'): '''
+ISA 8: 23>9:1
+''',
+  ('eng', 'greekalt'): '''
+ISA 9: 1>1(8:23,1)
+''',
+  ('greekalt', 'org'): '''
+ISA 8: 23>23
+''',
+  ('org', 'greekalt'): '''
+ISA 8: 23>9:1(23,9:1)
+''',
   ('greek', 'greekalt'): '''
 TOB 7: 12>10(10,14)
 ''',
@@ -462,6 +474,16 @@ const reached = <(String, String, String, String)>[
   ('greekalt', 'PSA 10:2', 'vul', 'PSA 10:2'),
   // «Перстни и ожерелья», Ис 3.
   ('greekalt', 'ISA 3:21', 'org', 'ISA 3:22'),
+  // «Но не всегда будет мрак там, где теперь он сгустел»: у Винокурова — свой
+  // стих, а у Синодального, Септуагинты и Вульгаты — конец 8:22.
+  ('greekalt', 'ISA 8:23', 'rsc', 'ISA 8:22'),
+  ('greekalt', 'ISA 8:23', 'rso', 'ISA 8:22'),
+  ('greekalt', 'ISA 8:23', 'lxx', 'ISA 8:22'),
+  ('greekalt', 'ISA 8:23', 'vul', 'ISA 8:22'),
+  ('greekalt', 'ISA 8:23', 'eng', 'ISA 9:1'),
+  ('greekalt', 'ISA 8:23', 'org', 'ISA 8:23'),
+  ('rsc', 'ISA 8:22', 'greekalt', 'ISA 8:22'),
+  ('lxx', 'ISA 8:22', 'greekalt', 'ISA 8:22'),
   // Ковчег и смарагды скинии.
   ('greekalt', 'EXO 35:12', 'lxx', 'EXO 35:12'),
   ('greekalt', 'EXO 35:14', 'lxx', 'EXO 35:12'),

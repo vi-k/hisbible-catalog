@@ -68,6 +68,10 @@ final int _secondCorinthians = BookCatalog.numberOfCode('2CO')!;
 ///   (а обновлённого — ещё и Притч 30 из 33: в греческом этой главы нет),
 ///   LXX2012 — 3 Цар 7 из 51, греческую из каталога — Нав 8 из 29 вместе
 ///   с Нав 9 из 33, Винокурова — Исх 36 из 38 вместе с Нав 24 из 34;
+/// - Ис 8 — по тому, где у издания «но не всегда будет мрак там, где теперь
+///   он сгустел»: у Винокурова это свой стих 23 — `greekalt`, а у LXX2012,
+///   Вульгаты и Уиклифа — конец стиха 22, как у Синодального, — `rsc`, хотя
+///   книга записана счётом `eng`, где это начало 9:1;
 /// - Вульгату выдаёт Сир 24 из 47 стихов; главы её счёта у переводов,
 ///   записанных иначе, узнают по длине;
 /// - нидерландские переводы со счётом Statenvertaling выдают Исх 5 из 24
@@ -291,6 +295,8 @@ void _songChapters(
   } else if (last == 68 && stored.of(_tobit) == VerseScheme.vul) {
     // Уиклиф переводил с Вульгаты: порядок стихов песни — её.
     put(_song, 1, VerseScheme.rsc);
+    // И конец Ис 8 — её.
+    put(_isaiah, 8, const {22: VerseScheme.rsc}[end(_isaiah, 8)]);
     // Эти главы той же длины, что у KJV, а стихи в них делятся, как у неё.
     if (stored.of(_sirach) == VerseScheme.eng) {
       for (final (chapter, last) in const [
@@ -656,6 +662,10 @@ void _vulgateChapters(
     put(_daniel, 3, const {100: vul}[end(_daniel, 3)]);
     // Ос 6 начинается у неё, как в Синодальном, но первый стих разделён.
     put(_hosea, 6, const {11: vul}[end(_hosea, 6)]);
+    // «Non poterit avolare de angustia sua» — конец 8:22, а у KJV — начало
+    // 9:1. Не `vul`: у SIL её 8:22 вмещает и весь еврейский 8:23, и он
+    // открывался бы на нём, а не на 9:1.
+    put(_isaiah, 8, const {22: VerseScheme.rsc}[end(_isaiah, 8)]);
   }
   // Строки `vul` этих глав — счёт Douay-Rheims; главы обычной длины считают
   // как все.
@@ -739,6 +749,9 @@ void _editionChapters(
     // Слова 37:1 у прежних его модулей стоят стихом 36:44, а глава 37
     // начинается стихом «1–2».
     put(_genesis, 37, end(_genesis, 36) == 44 ? VerseScheme.greekalt : greek);
+    // «Не всегда будет мрак» — конец 8:22, как у Синодального, а у KJV —
+    // начало 9:1.
+    put(_isaiah, 8, const {22: VerseScheme.rsc}[end(_isaiah, 8)]);
     // Конец KJV 41:23–24 стоит у него в 42:1.
     if (end(_sirach, 41) == 22) {
       put(_sirach, 42, greek);
@@ -810,6 +823,11 @@ void _editionChapters(
     // Стих 18:8 у него — «Ленивцев повергает страх», как в греческом.
     if (end(_proverbs, 18) == 22) {
       put(_proverbs, 18, VerseScheme.lxx);
+    }
+    // «Не всегда будет мрак» — свой стих, 8:23,
+    // а глава 9 начинается, как в Синодальном.
+    if ((end(_isaiah, 8), end(_isaiah, 9)) case (23, 21)) {
+      put(_isaiah, 8, VerseScheme.greekalt);
     }
     // Сир 20:1–3 он делит, как Брентон, а не как Синодальный.
     if (end(_sirach, 20) == 31) {
