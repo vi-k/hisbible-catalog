@@ -1,4 +1,11 @@
 {
+  "feofilakt": {
+    "url": "https://github.com/vi-k/hisbible-catalog/releases/download/commentaries/feofilakt-2026-12-28.zip",
+    "sha256": "e2a84eed9ab68783e742d8c494af26763ed6e48198b13232b7f446ab2faae55f",
+    "version": "2026-12-28",
+    "published": "2026-12-29",
+    "withdrawn": []
+  },
   "lopukhin": {
     "url": "https://github.com/vi-k/hisbible-catalog/releases/download/commentaries/lopukhin-2026-12-25.zip",
     "sha256": "3b4002bc920895c8042079f5bc0c8a734d0352f00d64c6d547c94092b9fb92ae",
