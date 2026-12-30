@@ -6,6 +6,7 @@ lead: Download a translation once and read it anywhere, whether you are on a pla
 shots:
   - name: catalog
     alt: The list of languages in the app's catalog
+    under: No connection needed
 ---
 
 ## No connection needed

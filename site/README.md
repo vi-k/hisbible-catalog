@@ -20,7 +20,7 @@ Run them in this folder, with Node no older than `package.json` asks for:
 | `site.json` | the address and `base`; every link is built from them |
 | `src/lib/site.mjs` | languages and pages: the menu, language pairs and sitemap read them here |
 | `src/content/home/` | the texts of the home page |
-| `src/content/pages/` | topic pages; `title`, `description` and screenshots are in the front matter |
+| `src/content/pages/` | topic pages; `title`, `description` and screenshots are in the front matter; `under` is the section a screenshot belongs to: on a narrow screen it stands at the end of that section |
 | `src/content/releases/` | “What's new”, one file per version |
 | `src/data/app.json` | the App Store version and the platforms: a new platform is a new entry with the store's name and, if there is one, its badge |
 | `src/data/strings.json` | labels of the menu, buttons and service pages |

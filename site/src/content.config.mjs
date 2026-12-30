@@ -4,7 +4,9 @@ import { z } from 'astro/zod';
 
 const id = ({ entry }) => entry.replace(/\.md$/, '');
 
-const shot = z.object({ name: z.string(), alt: z.string() });
+// `under` — заголовок раздела, к которому относится снимок: на узком экране
+// он стоит в конце этого раздела, на широком все снимки сбоку.
+const shot = z.object({ name: z.string(), alt: z.string(), under: z.string() });
 
 const pages = defineCollection({
   loader: glob({ base: './src/content/pages', pattern: '*/*.md', generateId: id }),

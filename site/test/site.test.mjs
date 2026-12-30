@@ -106,6 +106,21 @@ test('у доступной платформы своя подпись мага�
   assert.doesNotMatch(read('../src/data/strings.json'), /App Store"/);
 });
 
+test('на узком экране снимок стоит в своём разделе, а не в конце страницы', () => {
+  const names = (images) => images.map((img) => img.getAttribute('alt')).sort();
+  for (const { path, html } of pages) {
+    const side = html.querySelectorAll('.shots img');
+    assert.deepEqual(names(html.querySelectorAll('.prose .inline img')), names(side), path);
+  }
+  for (const lang of LANGS) {
+    const { html } = pages.find((page) => page.lang === lang && page.slug === 'parallel');
+    const order = html
+      .querySelectorAll('.prose h2, .prose .inline')
+      .map((node) => (node.tagName === 'H2' ? 'раздел' : 'снимок'));
+    assert.deepEqual(order, ['раздел', 'снимок', 'раздел', 'раздел', 'снимок']);
+  }
+});
+
 test('у снимка с тёмным вариантом описание годится обоим', () => {
   const both = pages.flatMap(({ html }) =>
     html.querySelectorAll('picture').filter((picture) => picture.querySelector('source')),

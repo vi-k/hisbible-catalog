@@ -35,4 +35,16 @@ export function render(lang, text, { skipTitle = false } = {}) {
   return marked.parse(skipTitle ? text.replace(/^# .*\n/, '') : text);
 }
 
+/** Делит HTML страницы на разделы по `<h2>` и раздаёт им снимки. */
+export function sections(html, shots) {
+  const parts = html.split(/(?=<h2>)/).map((part) => ({ html: part, shots: [] }));
+  for (const shot of shots) {
+    const heading = `<h2>${new Marked().parseInline(shot.under)}</h2>`;
+    const part = parts.find(({ html }) => html.startsWith(heading));
+    if (!part) throw new Error(`Нет раздела «${shot.under}» для снимка ${shot.name}`);
+    part.shots.push(shot);
+  }
+  return parts;
+}
+
 export const titleOf = (text) => /^# (.*)$/m.exec(text)[1];

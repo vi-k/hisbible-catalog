@@ -6,6 +6,7 @@ lead: Can't find the translation you need in the catalog? Open your own file.
 shots:
   - name: own-files
     alt: The list of installed modules, with a note below it about the files you can add
+    under: How to add them
 ---
 
 ## Which files work

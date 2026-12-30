@@ -6,6 +6,7 @@ lead: The app is free, and there is nothing to sign up for.
 shots:
   - name: card
     alt: The card of the World English Bible in the catalog
+    under: What happens next
 ---
 
 ## What happens next

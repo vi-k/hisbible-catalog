@@ -6,6 +6,7 @@ lead: A commentary opens below the text and follows your reading. Move to anothe
 shots:
   - name: windows
     alt: The Bible text with a window below it showing Adam Clarke's commentary
+    under: How to open a commentary
 ---
 
 ## Available commentaries

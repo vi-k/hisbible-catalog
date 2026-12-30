@@ -6,8 +6,10 @@ lead: Open a second translation below the first, and they scroll together. You c
 shots:
   - name: windows
     alt: Two translations and a commentary, one below the other
+    under: How to open a second translation
   - name: compilation
     alt: A compilation, your own Bible made of books from different translations
+    under: Your own Bible from several translations
 ---
 
 ## How to open a second translation

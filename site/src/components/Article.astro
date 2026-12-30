@@ -1,11 +1,13 @@
 ---
+import { sections } from '../lib/markdown.mjs';
 import { t } from '../lib/strings.mjs';
 import Install from './Install.astro';
 import Platforms from './Platforms.astro';
 import Sample from './Sample.astro';
 import Shot from './Shot.astro';
 
-// Внутренняя страница: лента, заголовок, установка, текст и снимки сбоку.
+// Внутренняя страница: лента, заголовок, установка, текст и снимки. На широком
+// экране снимки сбоку, на узком — каждый в конце своего раздела.
 // `html` — готовый текст, `top` — установка под заголовком или под текстом.
 const { lang, h1, lead, html, shots = [], sample = false, platforms = false, top = true } = Astro.props;
 const text = t(lang);
@@ -25,14 +27,26 @@ const text = t(lang);
         </div>
       )
     }
-    <div class="prose"><Fragment set:html={html} /><slot /></div>
+    <div class="prose">
+      {
+        sections(html, shots).map((section) => (
+          <>
+            <Fragment set:html={section.html} />
+            {section.shots.map(({ name, alt }) => (
+              <Shot class="inline" lang={lang} name={name} alt={alt} />
+            ))}
+          </>
+        ))
+      }
+      <slot />
+    </div>
     {!top && <Install lang={lang} />}
   </div>
   {
     shots.length > 0 && (
       <div class="shots">
-        {shots.map((shot, index) => (
-          <Shot lang={lang} name={shot.name} alt={shot.alt} eager={index === 0} />
+        {shots.map(({ name, alt }) => (
+          <Shot lang={lang} name={name} alt={alt} />
         ))}
       </div>
     )
@@ -119,10 +133,19 @@ const text = t(lang);
     overflow-wrap: anywhere;
   }
 
+  /* Чтобы `.SQLite3` не рвалось, но и крупный шрифт не сжимал соседа. */
+  .prose :global(td:first-child) {
+    min-width: min(5.6em, 30vw);
+  }
+
   .shots {
     display: grid;
     gap: 2.5rem;
     padding-top: 3.5rem;
+  }
+
+  .prose :global(.inline) {
+    display: none;
   }
 
   @media (max-width: 60rem) {
@@ -141,10 +164,14 @@ const text = t(lang);
     }
 
     .shots {
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
-      justify-items: center;
-      padding-top: 2.5rem;
+      display: none;
+    }
+
+    .prose :global(.inline) {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      margin: 1.9rem auto 2.6rem;
     }
   }
 
