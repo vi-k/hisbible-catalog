@@ -1,4 +1,5 @@
 ---
+import Install from '../components/Install.astro';
 import Page from '../layouts/Page.astro';
 import { href, LANGS } from '../lib/site.mjs';
 import { t } from '../lib/strings.mjs';
@@ -24,6 +25,7 @@ import { t } from '../lib/strings.mjs';
             <p>
               {text} <a href={href(lang, '')}>{home}</a>
             </p>
+            <Install lang={lang} />
           </div>
         );
       })

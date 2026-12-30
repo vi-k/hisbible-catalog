@@ -36,6 +36,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
     defaults:
       run:
         working-directory: site
@@ -45,6 +47,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      - id: source
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -64,11 +68,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Повтор одной выкладки берёт старую сборку: пускаем её, только пока
+      # исходники сайта в main те же.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - run: bash site/fresh.sh "$COMMIT"
+        env:
+          COMMIT: ${{ needs.build.outputs.commit }}
       - id: deployment
         uses: actions/deploy-pages@v5

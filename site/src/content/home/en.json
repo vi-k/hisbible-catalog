@@ -3,12 +3,12 @@
   "description": "A free Bible app for iPhone: over {translations} translations, commentaries, Greek and Hebrew interlinears, cross-references. No ads, no account, works offline.",
   "h1": "A Bible app for reading and study",
   "lead": "A second translation and a commentary open right below the text and follow your reading. Cross-references are one tap away. Free, with no ads and no account.",
-  "heroAlt": "The reading screen with the first chapter of John",
+  "heroAlt": "The reading screen: a Bible chapter with reference marks at the verses",
   "sections": [
     {
       "kind": "shot",
       "title": "Translations side by side",
-      "text": "A second translation opens below the first and stays on the same verse, even where its verses are numbered differently. You can also build your own Bible from books of different translations.",
+      "text": "A second translation opens below the first and follows it, even where its verses are numbered differently. You can also build your own Bible from books of different translations.",
       "shot": {
         "name": "windows",
         "alt": "Two translations and a commentary, one below the other"

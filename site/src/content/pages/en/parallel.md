@@ -1,6 +1,6 @@
 ---
 title: Compare Bible translations side by side on iPhone — HisBible
-description: Open two or more Bible translations one below the other. They scroll together and stay on the same verse. You can also build your own Bible from several translations.
+description: Open two or more Bible translations one below the other. They scroll together, even where their verses are numbered differently. You can also build your own Bible from several translations.
 h1: Bible translations side by side
 lead: Open a second translation below the first, and they scroll together. You can open more than two.
 shots:
@@ -21,6 +21,8 @@ Scroll any of the translations, and the others follow. The ✕ in a window's hea
 ## The same verse, not the same number
 
 Translations number verses differently. Psalm 23 in most English Bibles is Psalm 22 in the Septuagint and in Russian Bibles. HisBible knows this and opens the same text alongside, not the same number.
+
+In some chapters a translation may have its own verse order, and a different verse can open alongside. Exodus 36–39 in the [Greek interlinear](page:interlinear) is one example, and its card in the catalog says so.
 
 ## Your own Bible from several translations
 

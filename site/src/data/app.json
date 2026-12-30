@@ -8,6 +8,11 @@
       "name": "iPhone",
       "state": "live",
       "url": "https://apps.apple.com/app/id6846506227",
+      "store": { "en": "App Store", "ru": "App Store" },
+      "badge": {
+        "file": "app-store",
+        "alt": { "en": "Download on the App Store", "ru": "Загрузите в App Store" }
+      },
       "note": { "en": "iOS 15 or later", "ru": "iOS 15 и новее" }
     },
     {

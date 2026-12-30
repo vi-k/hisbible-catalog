@@ -1,7 +1,9 @@
 // Проверки собранного сайта: `npm run build && npm test`. Читают `dist/`,
 // как его увидит браузер.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -82,11 +84,74 @@ for (const { lang, slug, path, html } of pages) {
     assert.ok(existsSync(fileOf(new URL(meta(html, 'og:image')).pathname)));
   });
 
-  test(`${path}: до установки одно нажатие`, () => {
+  if (slug === 'parallel' || slug === 'interlinear') {
+    test(`${path}: сказано, что рядом может открыться другой стих`, () => {
+      assert.match(html.querySelector('main').textContent, /(Исх|Exodus) 36–39/);
+    });
+  }
+}
+
+for (const { path, html } of [...pages, lost]) {
+  test(`${path}: до установки одно нажатие, со значком магазина`, () => {
     assert.equal(meta(html, 'apple-itunes-app'), `app-id=${app.appStoreId}`);
-    assert.ok(html.querySelectorAll('main a').some((a) => a.getAttribute('href') === store));
+    const links = html.querySelectorAll('main a').filter((a) => a.getAttribute('href') === store);
+    assert.ok(links.some((a) => a.querySelector('img[src*="badges/"]')));
   });
 }
+
+test('у доступной платформы своя подпись магазина', () => {
+  for (const { state, store: name } of app.platforms) {
+    if (state === 'live') for (const lang of LANGS) assert.ok(name[lang]);
+  }
+  assert.doesNotMatch(read('../src/data/strings.json'), /App Store"/);
+});
+
+test('у снимка с тёмным вариантом описание годится обоим', () => {
+  const both = pages.flatMap(({ html }) =>
+    html.querySelectorAll('picture').filter((picture) => picture.querySelector('source')),
+  );
+  assert.ok(both.length > 0);
+  for (const picture of both) {
+    assert.doesNotMatch(picture.querySelector('img').getAttribute('alt'), /Иоанн|Псал|John|Psalm/);
+  }
+});
+
+test('выкладка берёт сборку, только пока исходники в main те же', () => {
+  const deploy = read('../../.github/workflows/site.yml').split('\n  deploy:')[1];
+  const check = deploy.indexOf('site/fresh.sh');
+  assert.ok(check > 0 && check < deploy.indexOf('actions/deploy-pages'));
+
+  const repo = mkdtempSync(join(tmpdir(), 'site-fresh-'));
+  try {
+    const git = (...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+      }).trim();
+    const commit = (file) => {
+      writeFileSync(join(repo, file), `${file} ${Math.random()}`);
+      git('add', '-A');
+      git('commit', '-qm', file);
+      return git('rev-parse', 'HEAD');
+    };
+    const fresh = (built) => spawnSync('bash', [here('../fresh.sh'), built], { cwd: repo }).status;
+
+    git('init', '-q');
+    mkdirSync(join(repo, 'site'));
+    mkdirSync(join(repo, 'index'));
+    let built = commit('site/a');
+    assert.equal(fresh(built), 0);
+    commit('README.md');
+    assert.equal(fresh(built), 0);
+    for (const file of ['PRIVACY.ru.md', 'SUPPORT.md', 'site/a', 'index/index.json']) {
+      commit(file);
+      assert.equal(fresh(built), 1, file);
+      built = git('rev-parse', 'HEAD');
+    }
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 for (const { path, html } of [...pages, lost]) {
   test(`${path}: ссылки живы, чужого и скриптов нет`, () => {

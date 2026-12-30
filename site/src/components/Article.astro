@@ -16,7 +16,7 @@ const text = t(lang);
   <div class="body">
     <h1>{h1}</h1>
     {lead && <p class="lead">{lead}</p>}
-    {top && (platforms ? <Platforms lang={lang} /> : <Install lang={lang} />)}
+    {top && (platforms ? <Platforms lang={lang} badges /> : <Install lang={lang} />)}
     {
       sample && (
         <div class="samples">

@@ -1,0 +1,18 @@
+---
+import { asset } from '../lib/site.mjs';
+
+// Значок магазина со ссылкой на приложение.
+const { platform, lang } = Astro.props;
+const { file, alt } = platform.badge;
+---
+
+<a href={platform.url}>
+  <img src={asset(`badges/${file}-${lang}.svg`)} alt={alt[lang]} width="156" height="52" />
+</a>
+
+<style>
+  img {
+    width: 9.75rem;
+    height: auto;
+  }
+</style>

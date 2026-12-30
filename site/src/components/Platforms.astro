@@ -1,8 +1,10 @@
 ---
 import app from '../data/app.json';
 import { t } from '../lib/strings.mjs';
+import Badge from './Badge.astro';
 
-const { lang } = Astro.props;
+// `badges` — значок магазина вместо ссылки с его названием.
+const { lang, badges = false } = Astro.props;
 const text = t(lang);
 ---
 
@@ -11,7 +13,15 @@ const text = t(lang);
     app.platforms.map((platform) => (
       <li>
         <b>{platform.name}</b>
-        {platform.state === 'live' ? <a href={platform.url}>{text.store}</a> : <span>{text.soon}</span>}
+        {
+          platform.state !== 'live' ? (
+            <span>{text.soon}</span>
+          ) : badges && platform.badge ? (
+            <Badge platform={platform} lang={lang} />
+          ) : (
+            <a href={platform.url}>{platform.store[lang]}</a>
+          )
+        }
         {platform.note && <small>{platform.note[lang]}</small>}
       </li>
     ))

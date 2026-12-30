@@ -22,7 +22,7 @@ Run them in this folder, with Node no older than `package.json` asks for:
 | `src/content/home/` | the texts of the home page |
 | `src/content/pages/` | topic pages; `title`, `description` and screenshots are in the front matter |
 | `src/content/releases/` | “What's new”, one file per version |
-| `src/data/app.json` | the App Store version and the platforms: a new platform is a new entry |
+| `src/data/app.json` | the App Store version and the platforms: a new platform is a new entry with the store's name and, if there is one, its badge |
 | `src/data/strings.json` | labels of the menu, buttons and service pages |
 | `src/assets/shots/` | app screenshots, WebP, 900 px wide |
 | `sample/` | the interlinear sample |
@@ -76,7 +76,8 @@ cwebp -q 88 -resize 900 0 <screenshot>.png -o src/assets/shots/<language>/<name>
 or `SUPPORT*.md`, and publishes it from `main`. It also runs after each catalog
 build, since the numbers may have changed. It always builds the tip of `main`,
 even when an old run is repeated; otherwise an old privacy policy could come
-back. To roll back, `git revert` the change to the site.
+back. If only the deployment failed, `fresh.sh` lets it repeat just while the
+sources on `main` are the same; otherwise re-run all jobs. To roll back, `git revert` the change to the site.
 
 `main` is shared with the catalog, so pushing the site also pushes any catalog
 commits that have not been pushed yet. Look at `git log origin/main..<commit>`

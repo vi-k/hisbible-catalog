@@ -24,7 +24,7 @@ Each comes in three versions, with the words translated into English, Russian or
 2. Search for “interlinear” and download the one you need. The Russian version is listed as “подстрочный”, the Ukrainian as “підрядковий”.
 3. Pick it from the list of translations, like any other.
 
-To keep it next to an ordinary translation, open it [in a second window](page:parallel), and the two texts scroll together.
+To keep it next to an ordinary translation, open it [in a second window](page:parallel), and the two texts scroll together. In a few chapters of the Greek interlinear, such as Exodus 36–39, the verses come in a different order, and a different verse may open alongside.
 
 ## What else it can do
 
