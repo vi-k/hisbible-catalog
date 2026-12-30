@@ -1,0 +1,102 @@
+{
+  "en": {
+    "lang": "English",
+    "nav": {
+      "interlinear": "Interlinear",
+      "commentaries": "Commentaries",
+      "parallel": "Side by side",
+      "own-files": "Your files",
+      "offline": "Offline",
+      "install": "Install",
+      "whats-new": "What’s new",
+      "support": "Support",
+      "privacy": "Privacy policy"
+    },
+    "skip": "Skip to content",
+    "sections": "Sections",
+    "badge": "Download on the App Store",
+    "soonLine": "Android is coming soon",
+    "install": "Install HisBible",
+    "soon": "coming soon",
+    "store": "App Store",
+    "sampleNote": "A sample. The word translations are ours.",
+    "sampleGreek": "John 1:1, Greek",
+    "sampleHebrew": "Genesis 1:1, Hebrew, right to left",
+    "releases": {
+      "title": "What’s new in HisBible, a Bible app for iPhone",
+      "description": "What changed in each version of HisBible, the free Bible app for iPhone.",
+      "h1": "What’s new",
+      "version": "Version"
+    },
+    "documents": {
+      "support": {
+        "title": "HisBible support",
+        "description": "How to report a problem or ask a question about HisBible."
+      },
+      "privacy": {
+        "title": "HisBible privacy policy",
+        "description": "HisBible collects no data. What the app keeps on your phone, when it goes online and what this website does."
+      }
+    },
+    "aboutSite": {
+      "title": "About this website",
+      "text": "This website has no analytics, ads or cookies, and its pages load nothing from other addresses. GitHub Pages serves them, and like any host, GitHub sees the IP address of the visitor; this is governed by the [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "text": "There is no such page. Start from the home page.",
+      "home": "Home page"
+    },
+    "ogAlt": "HisBible, a Bible app for reading and study"
+  },
+  "ru": {
+    "lang": "Русский",
+    "nav": {
+      "interlinear": "Подстрочник",
+      "commentaries": "Толкования",
+      "parallel": "Переводы рядом",
+      "own-files": "Свои файлы",
+      "offline": "Без сети",
+      "install": "Установить",
+      "whats-new": "Что нового",
+      "support": "Поддержка",
+      "privacy": "Политика конфиденциальности"
+    },
+    "skip": "К содержанию",
+    "sections": "Разделы",
+    "badge": "Загрузите в App Store",
+    "soonLine": "Для Android — скоро",
+    "install": "Установить HisBible",
+    "soon": "скоро",
+    "store": "App Store",
+    "sampleNote": "Образец. Перевод слов наш.",
+    "sampleGreek": "Ин 1:1 по-гречески",
+    "sampleHebrew": "Быт 1:1 по-еврейски, справа налево",
+    "releases": {
+      "title": "Что нового в HisBible, приложении для чтения Библии на iPhone",
+      "description": "Что изменилось в каждой версии HisBible, бесплатного приложения для чтения Библии на iPhone.",
+      "h1": "Что нового",
+      "version": "Версия"
+    },
+    "documents": {
+      "support": {
+        "title": "Поддержка HisBible",
+        "description": "Как сообщить о проблеме в HisBible или задать вопрос."
+      },
+      "privacy": {
+        "title": "Политика конфиденциальности HisBible",
+        "description": "HisBible не собирает данных. Что приложение хранит на телефоне, когда ходит в сеть и что делает этот сайт."
+      }
+    },
+    "aboutSite": {
+      "title": "Об этом сайте",
+      "text": "На сайте нет счётчиков, рекламы и cookie, и страницы ничего не загружают с чужих адресов. Их отдаёт GitHub Pages, и, как любой хостинг, GitHub видит IP-адрес посетителя; что он с ним делает, сказано в [заявлении GitHub о конфиденциальности](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)."
+    },
+    "notFound": {
+      "title": "Страница не найдена",
+      "text": "Такой страницы нет. Начните с главной.",
+      "home": "Главная"
+    },
+    "ogAlt": "HisBible, приложение для чтения и изучения Библии"
+  }
+}

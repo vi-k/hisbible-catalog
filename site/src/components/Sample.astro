@@ -1,0 +1,64 @@
+---
+import words from '../../sample/words.json';
+import { t } from '../lib/strings.mjs';
+
+// `text` — greek или hebrew, `count` — сколько первых слов стиха показать.
+const { lang, text = 'greek', count, label } = Astro.props;
+const gloss = lang === 'ru' ? 1 : 2;
+const verse = words[text].verses[0].slice(0, count);
+const code = text === 'hebrew' ? 'hbo' : 'grc';
+---
+
+<figure>
+  <div class="words" dir={text === 'hebrew' ? 'rtl' : 'ltr'}>
+    {
+      verse.map((word) => (
+        <span class="word">
+          <span lang={code}>{word[0]}</span>
+          <small dir="ltr">{word[gloss]}</small>
+        </span>
+      ))
+    }
+  </div>
+  <figcaption>{label && `${label}. `}{t(lang).sampleNote}</figcaption>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  .words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.2rem;
+    max-width: 35rem;
+    font-size: 1.65rem;
+    line-height: 1.3;
+  }
+
+  .word {
+    display: grid;
+    text-align: center;
+  }
+
+  small {
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  [dir='rtl'] {
+    font-family: 'Times New Roman', 'SBL Hebrew', serif;
+    font-size: 1.9rem;
+  }
+
+  [dir='rtl'] small {
+    font-family: var(--serif);
+  }
+
+  figcaption {
+    margin-top: 0.9rem;
+    font: 0.88rem/1.4 var(--sans);
+    color: var(--soft);
+  }
+</style>

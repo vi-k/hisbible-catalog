@@ -1,0 +1,30 @@
+---
+import { getImage } from 'astro:assets';
+import { shotOf } from '../lib/shots.mjs';
+
+// `dark` — имя снимка для тёмной темы; `eager` — для первого экрана.
+const { lang, name, alt, dark, eager = false, class: className } = Astro.props;
+
+const variant = (file) =>
+  getImage({ src: file, format: 'webp', quality: 82, widths: [300, 600, 900], sizes: '300px' });
+
+const light = shotOf(lang, name);
+const image = await variant(light);
+const night = dark && (await variant(shotOf(lang, dark)));
+---
+
+<picture class={className}>
+  {night && <source media="(prefers-color-scheme: dark)" srcset={night.srcSet.attribute} sizes="300px" />}
+  <img
+    class="phone"
+    src={image.src}
+    srcset={image.srcSet.attribute}
+    sizes="300px"
+    width={light.width}
+    height={light.height}
+    alt={alt}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+  />
+</picture>

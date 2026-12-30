@@ -1,0 +1,73 @@
+---
+import { href, otherLang } from '../lib/site.mjs';
+import { t } from '../lib/strings.mjs';
+
+const { lang, slug } = Astro.props;
+const text = t(lang);
+const other = otherLang(lang);
+const topics = ['interlinear', 'commentaries', 'parallel', 'own-files', 'offline'];
+---
+
+<header>
+  <nav aria-label={text.sections}>
+    <a class="home" href={href(lang, '')} aria-current={slug === '' ? 'page' : undefined}>HisBible</a>
+    {
+      topics.map((topic) => (
+        <a class="topic" href={href(lang, topic)} aria-current={slug === topic ? 'page' : undefined}>
+          {text.nav[topic]}
+        </a>
+      ))
+    }
+    <span class="gap"></span>
+    <a href={href(other, slug)} hreflang={other} lang={other}>{t(other).lang}</a>
+  </nav>
+</header>
+
+<style>
+  nav {
+    --side: max(1.125rem, calc((100vw - 67.5rem) / 2 + 1.5rem));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    background: var(--bar-gap);
+    font: 500 0.94rem/1.2 var(--sans);
+  }
+
+  :where(nav > *) {
+    padding: 0.95rem min(1.1rem, 4.5vw);
+    background: var(--bar);
+    color: var(--bar-ink);
+    text-decoration: none;
+  }
+
+  a:hover,
+  [aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  a:focus-visible {
+    outline-color: var(--bar-ink);
+    outline-offset: -5px;
+  }
+
+  .home {
+    padding-left: var(--side);
+    font-weight: 650;
+  }
+
+  nav > a:last-child {
+    padding-right: var(--side);
+  }
+
+  .gap {
+    flex: 1;
+    padding: 0;
+  }
+
+  @media (max-width: 56rem) {
+    .topic {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+import Page from '../layouts/Page.astro';
+import { href, LANGS } from '../lib/site.mjs';
+import { t } from '../lib/strings.mjs';
+
+// GitHub Pages отдаёт одну страницу 404 на весь сайт, поэтому языка два.
+---
+
+<Page
+  lang="en"
+  slug=""
+  title={`${t('en').notFound.title} — HisBible`}
+  description={t('en').notFound.text}
+  indexed={false}
+>
+  <div class="wrap lost">
+    {
+      LANGS.map((lang, index) => {
+        const { title, text, home } = t(lang).notFound;
+        const Title = index === 0 ? 'h1' : 'h2';
+        return (
+          <div lang={lang}>
+            <Title>{title}</Title>
+            <p>
+              {text} <a href={href(lang, '')}>{home}</a>
+            </p>
+          </div>
+        );
+      })
+    }
+  </div>
+</Page>
+
+<style>
+  .lost {
+    display: grid;
+    gap: 2rem;
+    padding-block: 5rem;
+  }
+</style>

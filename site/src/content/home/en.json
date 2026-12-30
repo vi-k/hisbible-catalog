@@ -1,0 +1,105 @@
+{
+  "title": "HisBible — a free Bible app for iPhone, for reading and study",
+  "description": "A free Bible app for iPhone: over {translations} translations, commentaries, Greek and Hebrew interlinears, cross-references. No ads, no account, works offline.",
+  "h1": "A Bible app for reading and study",
+  "lead": "A second translation and a commentary open right below the text and follow your reading. Cross-references are one tap away. Free, with no ads and no account.",
+  "heroAlt": "The reading screen with the first chapter of John",
+  "sections": [
+    {
+      "kind": "shot",
+      "title": "Translations side by side",
+      "text": "A second translation opens below the first and stays on the same verse, even where its verses are numbered differently. You can also build your own Bible from books of different translations.",
+      "shot": {
+        "name": "windows",
+        "alt": "Two translations and a commentary, one below the other"
+      },
+      "link": {
+        "slug": "parallel",
+        "text": "How to read side by side"
+      }
+    },
+    {
+      "kind": "shot",
+      "title": "Commentaries",
+      "text": "Adam Clarke and Keil & Delitzsch in English, Lopukhin and Theophylact of Ohrid in Russian. The commentary sits below the text and follows your reading.",
+      "shot": {
+        "name": "windows",
+        "alt": "Adam Clarke's commentary below the Bible text",
+        "focus": "bottom"
+      },
+      "link": {
+        "slug": "commentaries",
+        "text": "See the commentaries"
+      }
+    },
+    {
+      "kind": "sample",
+      "title": "Interlinear Bible",
+      "text": "Each word of the Greek or Hebrew text with its translation below, in English, Russian or Ukrainian.",
+      "link": {
+        "slug": "interlinear",
+        "text": "More about the interlinear"
+      }
+    },
+    {
+      "kind": "refs",
+      "title": "Cross-references",
+      "text": "OpenBible.info references come built in. Tap the mark at a verse, and a list of related passages slides up with their text. Open any of them in a window of its own.",
+      "refs": [
+        [
+          "Gen 1:1",
+          "In the beginning, God created the heavens and the earth."
+        ],
+        [
+          "1 John 1:1",
+          "That which was from the beginning, that which we have heard…"
+        ],
+        [
+          "Rev 19:13",
+          "…His name is called “The Word of God.”"
+        ]
+      ],
+      "refsTitle": "References for John 1:1"
+    },
+    {
+      "kind": "shot",
+      "title": "Search",
+      "text": "Finds whole words and similar ones, fixes typos and shows how many matches each book has.",
+      "shot": {
+        "name": "search",
+        "alt": "Search: a grid of books with the number of matches in each"
+      }
+    },
+    {
+      "kind": "files",
+      "title": "Your own files",
+      "text": "The app opens USFM translations and MyBible modules.",
+      "link": {
+        "slug": "own-files",
+        "text": "How to add a file"
+      },
+      "files": [
+        [
+          ".usfm",
+          "one book of a translation"
+        ],
+        [
+          ".zip",
+          "a whole USFM translation"
+        ],
+        [
+          ".SQLite3",
+          "a MyBible module"
+        ]
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Offline and private",
+    "text": "The catalog has over {translations} translations in about {languages} languages. A downloaded translation works offline. The app collects no data: your reading positions, bookmarks and the log stay on your phone.",
+    "link": {
+      "slug": "offline",
+      "text": "How it works"
+    }
+  }
+}

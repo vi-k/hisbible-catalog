@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f1e3c4;
+  --edge: #e4d3ae;
+  --ink: #2b2118;
+  --accent: #7a4d0b;
+  --soft: #5f4c36;
+  --line: #cdb88d;
+  --bar: #5c4329;
+  --bar-gap: #3f2d1b;
+  --bar-ink: #f0f0f0;
+  --ribbon: #9b1c1c;
+  --frame: #17120c;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Literata Variable', Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #2a2117;
+    --edge: #211910;
+    --ink: #e4d5b6;
+    --accent: #d0a464;
+    --soft: #b9a684;
+    --line: #4d3d29;
+    --bar: #4a3621;
+    --bar-gap: #22180e;
+    --ribbon: #d24a42;
+    --frame: #0e0a06;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.6 var(--serif);
+  overflow-wrap: break-word;
+}
+
+img,
+picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+  hyphens: auto;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(min(2.1rem, 11vw), 5vw, 3.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.wrap {
+  max-width: 67.5rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.lead {
+  max-width: 33em;
+  margin: 0 0 1.8rem;
+  font-size: 1.3rem;
+}
+
+.ribbon {
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 87%, 0 100%);
+}
+
+.phone {
+  width: 18.75rem;
+  border: 5px solid var(--frame);
+  border-radius: 2.6rem;
+}
+
+@media (max-width: 47.5rem) {
+  body {
+    font-size: 1.0625rem;
+  }
+
+  .wrap {
+    padding-inline: 1.125rem;
+  }
+
+  .lead {
+    font-size: 1.2rem;
+  }
+}

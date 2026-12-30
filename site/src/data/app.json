@@ -1,0 +1,19 @@
+{
+  "name": "HisBible",
+  "version": "1.1.0",
+  "appStoreId": "6846506227",
+  "platforms": [
+    {
+      "id": "iphone",
+      "name": "iPhone",
+      "state": "live",
+      "url": "https://apps.apple.com/app/id6846506227",
+      "note": { "en": "iOS 15 or later", "ru": "iOS 15 и новее" }
+    },
+    {
+      "id": "android",
+      "name": "Android",
+      "state": "soon"
+    }
+  ]
+}

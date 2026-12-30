@@ -1,0 +1,74 @@
+name: site
+
+# Сайт приложения из site/: на ветках и в запросах — сборка и проверка,
+# из main — ещё и выкладка в GitHub Pages.
+on:
+  push:
+    paths:
+      - 'site/**'
+      - 'PRIVACY*.md'
+      - 'SUPPORT*.md'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'PRIVACY*.md'
+      - 'SUPPORT*.md'
+      - '.github/workflows/site.yml'
+  # На сайте — числа каталога. Пуш самой сборки каталога других workflow
+  # не будит (он идёт с GITHUB_TOKEN), поэтому сайт ждёт её конца, и красной
+  # тоже: указатель она записывает и тогда.
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Выкладки идут по одной: старая сборка не ляжет поверх новой.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      # Из main собирается его вершина, а не коммит события: повтор старого
+      # прогона не вернёт на сайт старую политику.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

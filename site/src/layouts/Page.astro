@@ -1,0 +1,90 @@
+---
+import '@fontsource-variable/literata/wght.css';
+import '../styles.css';
+import app from '../data/app.json';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { absolute, asset, DEFAULT_LANG, href, LANGS } from '../lib/site.mjs';
+import { t } from '../lib/strings.mjs';
+
+const { lang, slug, title, description, indexed = true } = Astro.props;
+const url = absolute(href(lang, slug));
+const picture = absolute(asset(`og/${lang}.png`));
+const iphone = app.platforms.find(({ id }) => id === 'iphone');
+
+const card = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: app.name,
+  description,
+  url,
+  image: picture,
+  applicationCategory: 'ReferenceApplication',
+  operatingSystem: 'iOS 15.0',
+  softwareVersion: app.version,
+  installUrl: iphone.url,
+  inLanguage: LANGS,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="apple-itunes-app" content={`app-id=${app.appStoreId}`} />
+    <meta name="theme-color" content="#5c4329" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#4a3621" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={asset('favicon.png')} type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
+    {
+      indexed ? (
+        <>
+          <link rel="canonical" href={url} />
+          {LANGS.map((other) => (
+            <link rel="alternate" hreflang={other} href={absolute(href(other, slug))} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={absolute(href(DEFAULT_LANG, slug))} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content="HisBible" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={url} />
+          <meta property="og:locale" content={lang === 'ru' ? 'ru_RU' : 'en_US'} />
+          <meta property="og:image" content={picture} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={t(lang).ogAlt} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+    {slug === '' && indexed && <script is:inline type="application/ld+json" set:html={JSON.stringify(card)} />}
+  </head>
+  <body>
+    <a class="skip" href="#content">{t(lang).skip}</a>
+    <Header lang={lang} slug={slug} />
+    <main id="content"><slot /></main>
+    <Footer lang={lang} slug={slug} />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: 0.5rem;
+    top: -10rem;
+    padding: 0.6rem 1rem;
+    background: var(--paper);
+  }
+
+  .skip:focus {
+    top: 0.5rem;
+    z-index: 1;
+  }
+</style>

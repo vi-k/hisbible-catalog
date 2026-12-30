@@ -1,0 +1,50 @@
+---
+import app from '../data/app.json';
+import { t } from '../lib/strings.mjs';
+
+const { lang } = Astro.props;
+const text = t(lang);
+---
+
+<ul class="platforms">
+  {
+    app.platforms.map((platform) => (
+      <li>
+        <b>{platform.name}</b>
+        {platform.state === 'live' ? <a href={platform.url}>{text.store}</a> : <span>{text.soon}</span>}
+        {platform.note && <small>{platform.note[lang]}</small>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .platforms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 1px;
+    max-width: 35rem;
+    margin: 1.25rem 0 0;
+    padding: 1px;
+    background: var(--line);
+    font: 1rem/1.45 var(--sans);
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    padding: 1rem 1.1rem;
+    background: var(--paper);
+  }
+
+  a {
+    padding-block: 0.15rem;
+  }
+
+  small {
+    font-size: 0.9rem;
+    color: var(--soft);
+  }
+</style>

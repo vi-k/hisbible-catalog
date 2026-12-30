@@ -1,0 +1,41 @@
+---
+import { href, PAGES } from '../lib/site.mjs';
+import { t } from '../lib/strings.mjs';
+
+const { lang, slug } = Astro.props;
+const text = t(lang);
+const pages = PAGES.filter((page) => page.slug !== '');
+---
+
+<footer>
+  <nav class="wrap" aria-label={text.nav.support}>
+    {
+      pages.map((page) => (
+        <a href={href(lang, page.slug)} aria-current={slug === page.slug ? 'page' : undefined}>
+          {text.nav[page.slug]}
+        </a>
+      ))
+    }
+    <a href="https://github.com/vi-k/hisbible-catalog">GitHub</a>
+  </nav>
+</footer>
+
+<style>
+  footer {
+    background: var(--edge);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.6rem;
+    padding-block: 1.5rem 2.4rem;
+    font: 0.94rem/1.5 var(--sans);
+  }
+
+  a {
+    min-width: 0;
+    hyphens: auto;
+    padding-block: 0.35rem;
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+import { getCollection, getEntry } from 'astro:content';
+import Article from '../components/Article.astro';
+import Home from '../components/Home.astro';
+import Page from '../layouts/Page.astro';
+import en from '../content/home/en.json';
+import ru from '../content/home/ru.json';
+import { fill, render, titleOf } from '../lib/markdown.mjs';
+import { LANGS, PAGES, pathOf } from '../lib/site.mjs';
+import { t } from '../lib/strings.mjs';
+import { documents } from '../lib/documents.mjs';
+
+export const getStaticPaths = () =>
+  LANGS.flatMap((lang) =>
+    PAGES.map((page) => ({
+      params: { path: pathOf(lang, page.slug) || undefined },
+      props: { lang, page },
+    })),
+  );
+
+const { lang, page } = Astro.props;
+const text = t(lang);
+
+let head;
+let article;
+if (page.kind === 'home') {
+  head = { en, ru }[lang];
+} else if (page.kind === 'releases') {
+  head = text.releases;
+  const releases = (await getCollection('releases'))
+    .filter(({ id }) => id.startsWith(`${lang}/`))
+    .sort((a, b) => b.data.date - a.data.date);
+  const day = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' });
+  article = {
+    h1: head.h1,
+    html: releases
+      .map(
+        ({ data, body }) =>
+          `<h2>${text.releases.version} ${data.version}</h2><p>${day.format(data.date)}</p>${render(lang, body)}`,
+      )
+      .join(''),
+  };
+} else if (page.kind === 'document') {
+  head = text.documents[page.slug];
+  const source = documents[page.file][lang];
+  article = { h1: titleOf(source), html: render(lang, source, { skipTitle: true }), top: false };
+  if (page.slug === 'privacy') {
+    article.after = `<h2>${text.aboutSite.title}</h2>${render(lang, text.aboutSite.text)}`;
+  }
+} else {
+  const { data, body } = await getEntry('pages', `${lang}/${page.slug}`);
+  head = data;
+  article = { ...data, html: render(lang, fill(lang, body)), platforms: page.kind === 'install' };
+}
+---
+
+<Page lang={lang} slug={page.slug} title={head.title} description={fill(lang, head.description)}>
+  {
+    article ? (
+      <Article lang={lang} {...article}>
+        {article.after && <Fragment set:html={article.after} />}
+      </Article>
+    ) : (
+      <Home lang={lang} />
+    )
+  }
+</Page>
