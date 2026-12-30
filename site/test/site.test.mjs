@@ -201,6 +201,21 @@ for (const { path, html } of [...pages, lost]) {
   });
 }
 
+test('условия ширины понимает Safari старше 16.4', () => {
+  const folder = join(dist, '_astro');
+  const styles = [
+    ...readdirSync(folder)
+      .filter((name) => name.endsWith('.css'))
+      .map((name) => readFileSync(join(folder, name), 'utf8')),
+    ...[...pages, lost].flatMap(({ html }) =>
+      html.querySelectorAll('style').map((style) => style.textContent),
+    ),
+  ];
+  const conditions = styles.flatMap((css) => css.match(/@media[^{]*/g) ?? []);
+  assert.ok(conditions.some((condition) => condition.includes('max-width')));
+  for (const condition of conditions) assert.doesNotMatch(condition, /[<>]/);
+});
+
 test('стили не ходят на чужие адреса', () => {
   const folder = join(dist, '_astro');
   for (const file of readdirSync(folder).filter((name) => name.endsWith('.css'))) {

@@ -11,4 +11,7 @@ export default defineConfig({
   trailingSlash: 'always',
   build: { format: 'directory' },
   devToolbar: { enabled: false },
+  // Приложение работает с iOS 15. Без этого сборка пишет условия ширины так,
+  // как их понимает только Safari 16.4, и на старом iPhone вёрстка ломается.
+  vite: { build: { cssTarget: ['ios15'] } },
 });
