@@ -4,7 +4,7 @@ import { z } from 'astro/zod';
 
 const id = ({ entry }) => entry.replace(/\.md$/, '');
 
-const shot = z.object({ name: z.string(), alt: z.string(), caption: z.string().optional() });
+const shot = z.object({ name: z.string(), alt: z.string() });
 
 const pages = defineCollection({
   loader: glob({ base: './src/content/pages', pattern: '*/*.md', generateId: id }),

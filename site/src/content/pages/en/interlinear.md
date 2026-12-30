@@ -7,7 +7,6 @@ sample: true
 shots:
   - name: interlinear
     alt: The interlinear in the app, with the Greek words of John 1 and an English translation under each
-    caption: A sample. The word translations are ours.
 ---
 
 ## Available interlinears

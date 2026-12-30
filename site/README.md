@@ -49,7 +49,7 @@ numbers in by hand; a test looks for that.
 
 `sample/words.json` holds John 1:1–5 in the Greek text of the module `grcbyz`
 and Genesis 1:1–3 in the Hebrew text of `hebwlc`, both in the public domain.
-The word translations are our own, which is why the page calls it a sample.
+The word translations are our own.
 For the screenshot, build modules from it at the root of the repository:
 
 ```sh

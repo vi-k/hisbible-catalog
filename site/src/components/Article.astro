@@ -32,10 +32,7 @@ const text = t(lang);
     shots.length > 0 && (
       <div class="shots">
         {shots.map((shot, index) => (
-          <figure>
-            <Shot lang={lang} name={shot.name} alt={shot.alt} eager={index === 0} />
-            {shot.caption && <figcaption>{shot.caption}</figcaption>}
-          </figure>
+          <Shot lang={lang} name={shot.name} alt={shot.alt} eager={index === 0} />
         ))}
       </div>
     )
@@ -126,17 +123,6 @@ const text = t(lang);
     display: grid;
     gap: 2.5rem;
     padding-top: 3.5rem;
-  }
-
-  figure {
-    margin: 0;
-  }
-
-  figcaption {
-    margin-top: 0.7rem;
-    font: 0.88rem/1.4 var(--sans);
-    color: var(--soft);
-    text-align: center;
   }
 
   @media (max-width: 60rem) {
