@@ -1,36 +1,52 @@
 {
   "deletions": [
     {
+      "release": "sources-2026-12-29",
+      "asset": "vinokurov-grc-2026-12-29.zip"
+    },
+    {
+      "release": "build-2026-12-29",
+      "asset": "vinokurov-grc-2026-12-29.hb"
+    },
+    {
+      "release": "sources-2026-12-29",
+      "asset": "vinokurov-grc-en-2026-12-29.zip"
+    },
+    {
+      "release": "build-2026-12-29",
+      "asset": "vinokurov-grc-en-2026-12-29.hb"
+    },
+    {
+      "release": "sources-2026-12-29",
+      "asset": "vinokurov-grc-uk-2026-12-29.zip"
+    },
+    {
+      "release": "build-2026-12-29",
+      "asset": "vinokurov-grc-uk-2026-12-29.hb"
+    },
+    {
       "release": "sources-2026-12-27",
-      "asset": "vinokurov-grc-2026-12-27.zip"
+      "asset": "vinokurov-hbo-2026-12-27.zip"
     },
     {
       "release": "build-2026-12-27",
-      "asset": "vinokurov-grc-2026-12-27.hb"
+      "asset": "vinokurov-hbo-2026-12-27.hb"
     },
     {
       "release": "sources-2026-12-27",
-      "asset": "vinokurov-grc-en-2026-12-27.zip"
+      "asset": "vinokurov-hbo-en-2026-12-27.zip"
     },
     {
       "release": "build-2026-12-27",
-      "asset": "vinokurov-grc-en-2026-12-27.hb"
+      "asset": "vinokurov-hbo-en-2026-12-27.hb"
     },
     {
       "release": "sources-2026-12-27",
-      "asset": "vinokurov-grc-uk-2026-12-27.zip"
+      "asset": "vinokurov-hbo-uk-2026-12-27.zip"
     },
     {
       "release": "build-2026-12-27",
-      "asset": "vinokurov-grc-uk-2026-12-27.hb"
-    },
-    {
-      "release": "sources-2026-12-27",
-      "asset": "vinokurov-lxx-2026-12-27.zip"
-    },
-    {
-      "release": "build-2026-12-27",
-      "asset": "vinokurov-lxx-2026-12-27.hb"
+      "asset": "vinokurov-hbo-uk-2026-12-27.hb"
     }
   ]
 }

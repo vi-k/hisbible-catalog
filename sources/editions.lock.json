@@ -14,47 +14,59 @@
   "russyn": {
     "digest": "06bb2f3fabafbd89762837972fc6f9aa1587b82879ca5387fec59546c1e68d55"
   },
+  "tyndale": {
+    "digest": "ca8b277caf53071835e7708d709e5453cd2b66e8825e6bb3467513f185bac56c"
+  },
   "vinokurov-grc": {
-    "digest": "6f1d862276d51da08ce871e107479ae33f4bdf27f9a32b31857c8d1b68e6d265",
-    "archive": "e2d1a2ab18074aa2b817d1ee9affc2e938987089d11bb52002003cfa02cb042c",
-    "revised": "2026-12-28",
+    "digest": "f18f8f8867f728032153ac25814114eaa08ace21f5352f40f8ad4f50dcb186cd",
+    "archive": "bc426d284213d6d67015f68fd3c9eb3a03596b78ee2d590bcf6f977b90bcc76c",
+    "revised": "2026-12-31",
     "replaced": [
-      "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de"
+      "8e813ba5867d32d21a1bd21ff35d572d827ff05514aeaa0e6417cad7551b81de",
+      "e2d1a2ab18074aa2b817d1ee9affc2e938987089d11bb52002003cfa02cb042c"
     ]
   },
   "vinokurov-grc-en": {
-    "digest": "4732ed0db74ba466092f96de05da1a970614f12aa8be7d5b0114e87c3498ce46",
-    "archive": "3b31ab7391c48479007a5c4bf5b3cc927807217195f7d7a899d34936cd3ccdf0",
-    "revised": "2026-12-28",
+    "digest": "c984e6841d374330de178613edacd938dd2ca7ee25e233f7d7e2590136b42108",
+    "archive": "59e63378e4ab4afa6b57b051696fe7caba2f96e93f9c712449d808a46d362f15",
+    "revised": "2026-12-31",
     "replaced": [
+      "3b31ab7391c48479007a5c4bf5b3cc927807217195f7d7a899d34936cd3ccdf0",
       "bbc43688abd537c5d4fe45d66a79a52010397ec907e0ae6bb65d36c806ee6319"
     ]
   },
   "vinokurov-grc-uk": {
-    "digest": "ae75d71c02c74997c59f766409a88f1a3333c3cf2f4dc06cdb78df0d15d99c9f",
-    "archive": "ee8081fa646ee6a921248c452872b22746aa7fddbe15fa0b4b332bcf2fa84934",
-    "revised": "2026-12-28",
+    "digest": "c87f1a51f2002e73fca94f3522e70d466b12037fc664672f476e8478e83ae37d",
+    "archive": "ca8303dd65b46a98998fcd389f9b96d9cee120e240dc29937cd4604fde0ad44d",
+    "revised": "2026-12-31",
     "replaced": [
-      "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d"
+      "1cb9a6cbafcce1c0e76f42d8bf2a9e9d79de50af7c4333dc2ec524877fa9d25d",
+      "ee8081fa646ee6a921248c452872b22746aa7fddbe15fa0b4b332bcf2fa84934"
     ]
   },
   "vinokurov-hbo": {
-    "digest": "380724052120eaa5f33ff55cacbebbe783ac7c4e3f7fd4d5aa1c59a55c7f1b02",
-    "archive": "81cc36ea15982952aaeb05db6f03761f398fd7675d17788a57672fcc74b7432d",
-    "revised": "2026-12-25",
-    "replaced": []
+    "digest": "e9b626d6d5fa67c38253a0a2631e0f6dd0e27c21d70403aef823a23b5ffcff8a",
+    "archive": "198f3184a7827cc4e493da7ec020ce9fad6af387a489c0ff4771fd775df619d2",
+    "revised": "2026-12-31",
+    "replaced": [
+      "81cc36ea15982952aaeb05db6f03761f398fd7675d17788a57672fcc74b7432d"
+    ]
   },
   "vinokurov-hbo-en": {
-    "digest": "da30d16da20305eaffb59ea4c527586a72442f5623508e0b9604496998966f4b",
-    "archive": "61706db6fea66142791658f7a2a1f0d2bfbfdb28830ce01e671e89df0f083f8d",
-    "revised": "2026-12-18",
-    "replaced": []
+    "digest": "28eb29e739c96801210a0b11c7a6dc47734ed0a1d025cc6735432e932e771052",
+    "archive": "cbe15261fd61a73aeda2c7a4aa098d5641c2d7aa9bdaf8afa98b50ca0803dcd2",
+    "revised": "2026-12-31",
+    "replaced": [
+      "61706db6fea66142791658f7a2a1f0d2bfbfdb28830ce01e671e89df0f083f8d"
+    ]
   },
   "vinokurov-hbo-uk": {
-    "digest": "08a53608bfd10465bde3badf6bef456983247f14d5fc25989b101fffcbdd8d6f",
-    "archive": "72fb707cd24265174d491ee75dd8cc3ccfc37d4e346cdfd7cc2497ac810be392",
-    "revised": "2026-12-23",
-    "replaced": []
+    "digest": "1260674eeabbb05fed34da8ea19c4d3f2fe1de04a7d6b6cfa39aab0e60bf4e9a",
+    "archive": "10ff10333719038d9b800a243c1a11f0610e34e0058733cb7daaf4f652842920",
+    "revised": "2026-12-31",
+    "replaced": [
+      "72fb707cd24265174d491ee75dd8cc3ccfc37d4e346cdfd7cc2497ac810be392"
+    ]
   },
   "vinokurov-lxx": {
     "digest": "d470dc7a65313fb181cdb494897669d1f74542f0968046a3b393bc6003daacc5",

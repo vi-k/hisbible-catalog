@@ -2,7 +2,7 @@
   "format": 1,
   "catalog": "hisbible",
   "name": "HisBible",
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "modules": [
     {
       "id": "aai",
@@ -29905,6 +29905,32 @@
       "generator": "catalog_builder 0.4.0"
     },
     {
+      "id": "tyndale",
+      "type": "commentaries",
+      "source": "commentary",
+      "abbreviation": "Tyndale",
+      "name": "Tyndale Open Study Notes",
+      "description": "Study notes on the whole Bible by a team of Protestant scholars (Tyndale House Publishers, 2022), with an introduction to each book and articles on themes and people of the Bible. Words of the Bible in the notes are quoted from the New Living Translation. Changed for this module: the layout, the links and a few misprints; all corrections are listed in the preface. Adapted from Tyndale Open Study Notes. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com.",
+      "language": "en",
+      "languageName": "English",
+      "languageNameEnglish": "English",
+      "script": "Latn",
+      "direction": "ltr",
+      "license": "CC-BY-SA-4.0",
+      "copyright": "Copyright © 2022 by Tyndale House Publishers",
+      "books": {
+        "ot": 39,
+        "nt": 27,
+        "dc": 0
+      },
+      "size": 9678848,
+      "sha256": "69b4ec90ea8ecfe99865e28662f66e6fa911a7197d46fb7c3ca31856c4f72c43",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/tyndale-2026-12-31.hb",
+      "version": "2026-12-31",
+      "moduleFormat": 2,
+      "generator": "catalog_builder 0.4.0"
+    },
+    {
       "id": "tyx",
       "type": "bible",
       "source": "ebible",
@@ -31227,9 +31253,9 @@
         "dc": 17
       },
       "size": 40370176,
-      "sha256": "74101712864afb5466a7d5cecc3e7ca889b2fa3443cb2e9afd4a653ba8ea801a",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-2026-12-29.hb",
-      "version": "2026-12-29",
+      "sha256": "4b5c1244e5ed07e62ead94badfb96548ccb5020ed45246312a8953bd8b6b95e8",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-grc-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31256,9 +31282,9 @@
         "dc": 17
       },
       "size": 38731776,
-      "sha256": "dbb20855a4ceff9e038b5df3b7cf1ba884c2291fd9552d2313bf6ade699cc99d",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-en-2026-12-29.hb",
-      "version": "2026-12-29",
+      "sha256": "7fe6399f320e0045fcd5bfc4c409fd9d7fbab14c96306f47990b75d46433ec84",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-grc-en-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31285,9 +31311,9 @@
         "dc": 17
       },
       "size": 40058880,
-      "sha256": "11d31c36438b59217e842dea78341cf48cd908293612faccdc5c0cad9464795f",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-29/vinokurov-grc-uk-2026-12-29.hb",
-      "version": "2026-12-29",
+      "sha256": "cbce989cc4c04ce15a26cdb5196697eecd04ecfcda41cf20cf51f4093180df01",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-grc-uk-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31311,9 +31337,9 @@
         "dc": 0
       },
       "size": 19890176,
-      "sha256": "95e27d695a2439ad17c2f5575c017b21abd4b7e729978e311d4d831a0ea90d42",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-hbo-2026-12-27.hb",
-      "version": "2026-12-27",
+      "sha256": "4823a5072391e5657f8e82d25d0feb8a62e943085958228385c033071422acc2",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-hbo-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31337,9 +31363,9 @@
         "dc": 0
       },
       "size": 18563072,
-      "sha256": "154331462336a8fab267c934aff73039e807512418a7f49a155b83c4a274fa19",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-hbo-en-2026-12-27.hb",
-      "version": "2026-12-27",
+      "sha256": "55354d02fbbe6a50253a2fd75a69805ab2417d2f4c96a0ba36fcb58be71b1344",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-hbo-en-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
@@ -31363,9 +31389,9 @@
         "dc": 0
       },
       "size": 19873792,
-      "sha256": "a101a6b5cfbcbbbd5367dc379eb9284e3a70d180fe84a1f11aa90b2d3e2241ef",
-      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-27/vinokurov-hbo-uk-2026-12-27.hb",
-      "version": "2026-12-27",
+      "sha256": "21cc94291612c7fc39fcd1e46ae898f85c54d3e29ce978981a34e9ab16b9a7aa",
+      "url": "https://github.com/vi-k/hisbible-catalog/releases/download/build-2026-12-31/vinokurov-hbo-uk-2026-12-31.hb",
+      "version": "2026-12-31",
       "moduleFormat": 3,
       "generator": "catalog_builder 0.4.0"
     },
