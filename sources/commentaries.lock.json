@@ -12,5 +12,12 @@
     "version": "2026-12-25",
     "published": "2026-12-25",
     "withdrawn": []
+  },
+  "tyndale": {
+    "url": "https://github.com/vi-k/hisbible-catalog/releases/download/commentaries/tyndale-2026-12-31.zip",
+    "sha256": "ca8b277caf53071835e7708d709e5453cd2b66e8825e6bb3467513f185bac56c",
+    "version": "2026-12-31",
+    "published": "2026-12-31",
+    "withdrawn": []
   }
 }
