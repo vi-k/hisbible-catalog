@@ -1,52 +1,180 @@
 {
   "deletions": [
     {
-      "release": "sources-2026-12-29",
-      "asset": "vinokurov-grc-2026-12-29.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-grc-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-29",
-      "asset": "vinokurov-grc-2026-12-29.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-grc-2026-12-31.hb"
     },
     {
-      "release": "sources-2026-12-29",
-      "asset": "vinokurov-grc-en-2026-12-29.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-grc-en-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-29",
-      "asset": "vinokurov-grc-en-2026-12-29.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-grc-en-2026-12-31.hb"
     },
     {
-      "release": "sources-2026-12-29",
-      "asset": "vinokurov-grc-uk-2026-12-29.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-grc-uk-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-29",
-      "asset": "vinokurov-grc-uk-2026-12-29.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-grc-uk-2026-12-31.hb"
     },
     {
-      "release": "sources-2026-12-27",
-      "asset": "vinokurov-hbo-2026-12-27.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-hbo-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-27",
-      "asset": "vinokurov-hbo-2026-12-27.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-hbo-2026-12-31.hb"
     },
     {
-      "release": "sources-2026-12-27",
-      "asset": "vinokurov-hbo-en-2026-12-27.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-hbo-en-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-27",
-      "asset": "vinokurov-hbo-en-2026-12-27.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-hbo-en-2026-12-31.hb"
     },
     {
-      "release": "sources-2026-12-27",
-      "asset": "vinokurov-hbo-uk-2026-12-27.zip"
+      "release": "sources-2026-12-31",
+      "asset": "vinokurov-hbo-uk-2026-12-31.zip"
     },
     {
-      "release": "build-2026-12-27",
-      "asset": "vinokurov-hbo-uk-2026-12-27.hb"
+      "release": "build-2026-12-31",
+      "asset": "vinokurov-hbo-uk-2026-12-31.hb"
+    },
+    {
+      "release": "sources-2026-10-26",
+      "asset": "ahr-2025-07-11_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "ahr-2025-07-11.15.hb"
+    },
+    {
+      "release": "sources-2026-10-26",
+      "asset": "alw-2025-04-26_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "alw-2025-04-26.15.hb"
+    },
+    {
+      "release": "sources-2026-10-26",
+      "asset": "apuNT-2014-04-21_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "apuNT-2014-04-21.15.hb"
+    },
+    {
+      "release": "sources-2026-10-26",
+      "asset": "asg-2025-07-09_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "asg-2025-07-09.15.hb"
+    },
+    {
+      "release": "sources-2026-11-11",
+      "asset": "engmet-2026-11-06_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "engmet-2026-11-06.14.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "gvs-2026-12-24_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "gvs-2026-12-24.hb"
+    },
+    {
+      "release": "sources-2026-10-26",
+      "asset": "hatbsa-2026-06-11_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-04",
+      "asset": "hatbsa-2026-06-11.15.hb"
+    },
+    {
+      "release": "sources-2026-12-23",
+      "asset": "jpnm-2026-12-19_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-23",
+      "asset": "jpnm-2026-12-19.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "ksj-2026-12-25_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "ksj-2026-12-25.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "latbse-2026-12-24_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "latbse-2026-12-24.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "mkj-2026-12-25_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "mkj-2026-12-25.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "nldov-2026-12-26_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "nldov-2026-12-26.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "nldow-2026-12-26_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "nldow-2026-12-26.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "nss-2026-12-25_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "nss-2026-12-25.hb"
+    },
+    {
+      "release": "sources-2026-12-23",
+      "asset": "rmyArli-2026-12-23_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-23",
+      "asset": "rmyArli-2026-12-23.hb"
+    },
+    {
+      "release": "sources-2026-12-28",
+      "asset": "turytc-2026-12-24_usfm.zip"
+    },
+    {
+      "release": "build-2026-12-28",
+      "asset": "turytc-2026-12-24.hb"
     }
   ]
 }
